@@ -1,0 +1,551 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:myhealthtrackr/services/api_client.dart';
+import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/water_service.dart';
+import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/app_snack.dart';
+
+const _accent = AppColours.accentHydration;
+
+/// Water progress for one day, with one-tap logging.
+///
+/// The card talks to the API itself and hands the updated day back through
+/// [onChanged], so the page can redraw without reloading everything.
+class WaterTrackerCard extends StatefulWidget {
+  const WaterTrackerCard({
+    super.key,
+    required this.data,
+    required this.onChanged,
+    this.showEntries = true,
+    this.waterService = const WaterService(),
+  });
+
+  final WaterDayData data;
+  final ValueChanged<WaterDayData> onChanged;
+
+  /// Lists each drink so it can be edited or removed.
+  final bool showEntries;
+  final WaterService waterService;
+
+  @override
+  State<WaterTrackerCard> createState() => _WaterTrackerCardState();
+}
+
+class _WaterTrackerCardState extends State<WaterTrackerCard> {
+  bool _isSaving = false;
+
+  WaterDayData get _data => widget.data;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = _data.targetMl;
+    final total = _data.totalMl;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColours.secondary.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColours.panelBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColours.shadowSoft,
+            blurRadius: 16,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: _accent.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  AppIcons.waterDropRounded,
+                  color: _accent,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Water',
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      target == null
+                          ? '${WaterService.formatAmount(total)} logged'
+                          : '${WaterService.formatAmount(total)} of '
+                                '${WaterService.formatAmount(target)}',
+                      style: AppTextStyles.bodyMuted.copyWith(
+                        color: AppColours.textSubtle,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_isSaving)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: _accent,
+                  ),
+                )
+              else if (_data.progress != null)
+                _buildProgressPill(),
+            ],
+          ),
+          if (_data.progress != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: _data.progress,
+                minHeight: 10,
+                backgroundColor: AppColours.surfaceTrack,
+                valueColor: const AlwaysStoppedAnimation<Color>(_accent),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _data.targetReached
+                  ? 'Hydration target reached.'
+                  : '${WaterService.formatAmount(_data.remainingMl!)} to go',
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: _data.targetReached
+                    ? AppColours.success
+                    : AppColours.textSubtle,
+                fontSize: 14,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (final amount in WaterService.quickAddAmountsMl) ...[
+                Expanded(
+                  child: _buildQuickAddButton(
+                    label: '+$amount',
+                    semanticLabel: 'Add $amount millilitres of water',
+                    onPressed: () => _add(amount),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: _buildQuickAddButton(
+                  label: 'Other',
+                  semanticLabel: 'Add a custom amount of water',
+                  filled: true,
+                  onPressed: _addCustom,
+                ),
+              ),
+            ],
+          ),
+          if (widget.showEntries && _data.entries.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            for (final entry in _data.entries.reversed) _buildEntryRow(entry),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressPill() {
+    final percent = (_data.totalMl / _data.targetMl! * 100).round();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: _data.targetReached
+            ? AppColours.success.withValues(alpha: 0.18)
+            : AppColours.background.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$percent%',
+        style: AppTextStyles.label.copyWith(
+          color: _data.targetReached ? AppColours.success : AppColours.onDark,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAddButton({
+    required String label,
+    required String semanticLabel,
+    required VoidCallback onPressed,
+    bool filled = false,
+  }) {
+    final style = filled
+        ? ElevatedButton.styleFrom(
+            backgroundColor: _accent,
+            foregroundColor: AppColours.onDark,
+            elevation: 0,
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(0, 48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          )
+        : OutlinedButton.styleFrom(
+            foregroundColor: AppColours.onDark,
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(0, 48),
+            side: BorderSide(color: _accent.withValues(alpha: 0.55)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          );
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: AppTextStyles.button.copyWith(fontSize: 15),
+      ),
+    );
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 48,
+        child: filled
+            ? ElevatedButton(
+                onPressed: _isSaving ? null : onPressed,
+                style: style,
+                child: text,
+              )
+            : OutlinedButton(
+                onPressed: _isSaving ? null : onPressed,
+                style: style,
+                child: text,
+              ),
+      ),
+    );
+  }
+
+  Widget _buildEntryRow(WaterEntryData entry) {
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(entry.loggedAt),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: AppColours.background.withValues(alpha: 0.40),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _isSaving ? null : () => _edit(entry),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Text(
+                  WaterService.formatAmount(entry.amountMl),
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    time,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMuted.copyWith(
+                      color: AppColours.textSubtle,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  AppIcons.editOutlined,
+                  size: 18,
+                  color: AppColours.textSubtle,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _add(int amountMl) async {
+    final created = await _run(
+      (session) => widget.waterService.addEntry(
+        session: session,
+        amountMl: amountMl,
+        date: _data.date,
+      ),
+      failureMessage: 'Unable to log water right now. Please try again.',
+    );
+    if (created == null || !mounted) return;
+    _publish([..._data.entries, created]);
+    AppSnack.success(
+      context,
+      'Logged ${WaterService.formatAmount(amountMl)} of water.',
+    );
+  }
+
+  Future<void> _addCustom() async {
+    final result = await showWaterAmountDialog(context, title: 'Log water');
+    if (result is! WaterAmountChanged) return;
+    await _add(result.amountMl);
+  }
+
+  Future<void> _edit(WaterEntryData entry) async {
+    final result = await showWaterAmountDialog(
+      context,
+      title: 'Edit water',
+      initialAmountMl: entry.amountMl,
+      allowDelete: true,
+    );
+    if (result == null || !mounted) return;
+
+    switch (result) {
+      case WaterAmountChanged(:final amountMl):
+        if (amountMl == entry.amountMl) return;
+        final updated = await _run(
+          (session) => widget.waterService.updateEntry(
+            session: session,
+            waterEntryId: entry.id,
+            amountMl: amountMl,
+          ),
+          failureMessage: 'Unable to update water right now. Please try again.',
+        );
+        if (updated == null || !mounted) return;
+        _publish([
+          for (final existing in _data.entries)
+            existing.id == entry.id ? updated : existing,
+        ]);
+        AppSnack.success(context, 'Water entry updated.');
+      case WaterAmountDeleted():
+        final deleted = await _run(
+          (session) async {
+            await widget.waterService.deleteEntry(
+              session: session,
+              waterEntryId: entry.id,
+            );
+            return true;
+          },
+          failureMessage: 'Unable to remove water right now. Please try again.',
+        );
+        if (deleted == null || !mounted) return;
+        _publish([
+          for (final existing in _data.entries)
+            if (existing.id != entry.id) existing,
+        ]);
+        AppSnack.success(context, 'Water entry removed.');
+    }
+  }
+
+  void _publish(List<WaterEntryData> entries) {
+    widget.onChanged(
+      WaterDayData(
+        date: _data.date,
+        entries: entries,
+        targetMl: _data.targetMl,
+      ),
+    );
+  }
+
+  Future<T?> _run<T>(
+    Future<T> Function(AuthSession session) action, {
+    required String failureMessage,
+  }) async {
+    setState(() => _isSaving = true);
+    try {
+      return await AuthScope.of(context).withAuthenticatedSession(action);
+    } on ApiFailure catch (error) {
+      if (mounted) AppSnack.error(context, error.message);
+    } catch (_) {
+      if (mounted) AppSnack.error(context, failureMessage);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+    return null;
+  }
+}
+
+sealed class WaterAmountResult {
+  const WaterAmountResult();
+}
+
+class WaterAmountChanged extends WaterAmountResult {
+  const WaterAmountChanged(this.amountMl);
+  final int amountMl;
+}
+
+class WaterAmountDeleted extends WaterAmountResult {
+  const WaterAmountDeleted();
+}
+
+/// Asks for an amount in millilitres, optionally offering to delete.
+Future<WaterAmountResult?> showWaterAmountDialog(
+  BuildContext context, {
+  required String title,
+  int? initialAmountMl,
+  bool allowDelete = false,
+}) {
+  return showDialog<WaterAmountResult>(
+    context: context,
+    builder: (dialogContext) => _WaterAmountDialog(
+      title: title,
+      initialAmountMl: initialAmountMl,
+      allowDelete: allowDelete,
+    ),
+  );
+}
+
+class _WaterAmountDialog extends StatefulWidget {
+  const _WaterAmountDialog({
+    required this.title,
+    required this.initialAmountMl,
+    required this.allowDelete,
+  });
+
+  final String title;
+  final int? initialAmountMl;
+  final bool allowDelete;
+
+  @override
+  State<_WaterAmountDialog> createState() => _WaterAmountDialogState();
+}
+
+class _WaterAmountDialogState extends State<_WaterAmountDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialAmountMl?.toString() ?? '',
+  );
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = int.tryParse(_controller.text.trim());
+    if (value == null || value <= 0) {
+      setState(() => _errorText = 'Enter an amount greater than zero.');
+      return;
+    }
+    if (value > WaterService.maxAmountMl) {
+      setState(() => _errorText = 'Log at most 5000 ml at a time.');
+      return;
+    }
+    Navigator.of(context).pop(WaterAmountChanged(value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColours.secondary,
+      title: Text(
+        widget.title,
+        style: AppTextStyles.title.copyWith(
+          color: AppColours.onDark,
+          fontSize: 22,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            style: const TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              color: AppColours.onDark,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Millilitres',
+              labelStyle: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+              ),
+              hintText: 'e.g. 250',
+              hintStyle: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+              ),
+              errorText: _errorText,
+              suffixText: 'ml',
+              suffixStyle: AppTextStyles.body.copyWith(
+                color: AppColours.textMuted,
+                fontWeight: FontWeight.w700,
+              ),
+              filled: true,
+              fillColor: AppColours.background.withValues(alpha: 0.65),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: AppColours.borderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: AppColours.primary),
+              ),
+            ),
+          ),
+        ],
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      actions: [
+        if (widget.allowDelete)
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).pop(const WaterAmountDeleted()),
+            style: TextButton.styleFrom(foregroundColor: AppColours.danger),
+            child: const Text('Delete'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            'Cancel',
+            style: AppTextStyles.button.copyWith(color: AppColours.textMuted),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColours.primary,
+            foregroundColor: AppColours.onDark,
+          ),
+          child: Text(widget.allowDelete ? 'Save' : 'Add'),
+        ),
+      ],
+    );
+  }
+}

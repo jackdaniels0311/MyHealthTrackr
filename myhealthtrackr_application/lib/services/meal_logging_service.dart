@@ -7,20 +7,16 @@ class MealLoggingService {
   const MealLoggingService({ApiClient? apiClient})
     : _apiClient = apiClient ?? const ApiClient();
 
-  static const String waterMealType = 'Water';
-  static const int waterCupMl = 250;
-
+  // Water has its own entries now (see WaterService), so every diary meal
+  // counts towards calories.
   static const List<String> mealTypes = <String>[
     'Breakfast',
     'Lunch',
     'Dinner',
     'Snacks',
-    waterMealType,
   ];
 
-  static List<String> get calorieMealTypes => mealTypes
-      .where((mealType) => mealType != waterMealType)
-      .toList(growable: false);
+  static List<String> get calorieMealTypes => mealTypes;
 
   final ApiClient _apiClient;
 
@@ -145,108 +141,6 @@ class MealLoggingService {
     if (response == null) {
       throw const ApiFailure(
         'The server returned an empty meal item response.',
-      );
-    }
-  }
-
-  Future<void> addWaterEntry({
-    required AuthSession session,
-    required double amountMl,
-    DateTime? logDate,
-  }) async {
-    if (amountMl <= 0) {
-      throw const ApiFailure('Please enter a water amount greater than zero.');
-    }
-
-    final userId = await _fetchCurrentUserId(session: session);
-    final targetDate = logDate ?? DateTime.now();
-    final foodLogId = await _ensureFoodLogForDate(
-      session: session,
-      userId: userId,
-      date: targetDate,
-    );
-    final mealLogId = await _ensureMealLog(
-      session: session,
-      userId: userId,
-      foodLogId: foodLogId,
-      mealType: waterMealType,
-      mealLoggedAt: targetDate,
-    );
-
-    final existingItems = await _apiClient.getJsonList(
-      AppConfig.userMealItemsUri(userId, mealLogId: mealLogId),
-      session: session,
-    );
-
-    final waterItems = existingItems
-        .where((item) {
-          final name = item['meal_name']?.toString().trim().toLowerCase();
-          return name == null || name.isEmpty || name == 'water';
-        })
-        .toList(growable: false);
-
-    final existingTotalMl = waterItems.fold<double>(
-      0,
-      (sum, item) => sum + _readWaterAmountMl(item),
-    );
-    final totalMl = (existingTotalMl + amountMl).round();
-
-    Map<String, dynamic>? response;
-    if (waterItems.isNotEmpty) {
-      final primaryItemId = _readNullableInt(waterItems.first['meal_item_id']);
-      if (primaryItemId == null) {
-        throw const ApiFailure('The server returned an invalid water entry.');
-      }
-
-      response = await _apiClient.putJson(
-        AppConfig.userMealItemUri(userId, primaryItemId),
-        session: session,
-        body: {
-          'meal_log_id': mealLogId,
-          'meal_name': 'Water',
-          'serving_size': totalMl,
-          'quantity': 1,
-          'calories': 0,
-          'protein': 0,
-          'carbs': 0,
-          'fat': 0,
-          'fibre': 0,
-          'sugar': 0,
-          'meal_logged_at': targetDate.toIso8601String(),
-        },
-      );
-
-      for (final duplicate in waterItems.skip(1)) {
-        final duplicateId = _readNullableInt(duplicate['meal_item_id']);
-        if (duplicateId == null) continue;
-        await _apiClient.delete(
-          AppConfig.userMealItemUri(userId, duplicateId),
-          session: session,
-        );
-      }
-    } else {
-      response = await _apiClient.postJson(
-        AppConfig.userMealItemsUri(userId),
-        session: session,
-        body: {
-          'meal_log_id': mealLogId,
-          'meal_name': 'Water',
-          'serving_size': totalMl,
-          'quantity': 1,
-          'calories': 0,
-          'protein': 0,
-          'carbs': 0,
-          'fat': 0,
-          'fibre': 0,
-          'sugar': 0,
-          'meal_logged_at': targetDate.toIso8601String(),
-        },
-      );
-    }
-
-    if (response == null) {
-      throw const ApiFailure(
-        'The server returned an empty water entry response.',
       );
     }
   }
@@ -550,15 +444,6 @@ class MealLoggingService {
     if (rightTimestamp == null) return -1;
     return leftTimestamp.compareTo(rightTimestamp);
   }
-
-  static double _readWaterAmountMl(Map<String, dynamic> item) {
-    final servingSize = _readServingSizeValue(item['serving_size'])?.toDouble();
-    final quantity = _parseNullableDouble(item['quantity']) ?? 1;
-    if (servingSize == null || servingSize <= 0 || quantity <= 0) {
-      return 0;
-    }
-    return servingSize * quantity;
-  }
 }
 
 class DiaryDayData {
@@ -596,18 +481,11 @@ class DiaryDayData {
   double get totalSugar =>
       sections.fold(0, (sum, section) => sum + section.totalSugar);
 
-  double get totalWaterCups =>
-      sections.fold(0, (sum, section) => sum + section.totalWaterCups);
-
-  double get totalWaterMl =>
-      sections.fold(0, (sum, section) => sum + section.totalWaterMl);
-
   int get totalItems =>
       sections.fold(0, (sum, section) => sum + section.items.length);
 
-  int get mealsLogged => sections
-      .where((section) => !section.isWaterSection && section.items.isNotEmpty)
-      .length;
+  int get mealsLogged =>
+      sections.where((section) => section.items.isNotEmpty).length;
 }
 
 class DiaryMealSection {
@@ -633,26 +511,7 @@ class DiaryMealSection {
   double get totalSugar =>
       items.fold(0, (sum, item) => sum + (item.sugar ?? 0));
 
-  double get totalWaterCups =>
-      items.fold(0, (sum, item) => sum + (item.waterCupsLogged ?? 0));
-
-  double get totalWaterMl =>
-      items.fold(0, (sum, item) => sum + (item.waterMillilitresLogged ?? 0));
-
-  bool get isWaterSection => mealType == MealLoggingService.waterMealType;
-
   String get loggedSummary {
-    if (isWaterSection) {
-      if (items.isEmpty) {
-        return 'No water logged';
-      }
-
-      final mlLabel = totalWaterMl == totalWaterMl.roundToDouble()
-          ? totalWaterMl.toStringAsFixed(0)
-          : totalWaterMl.toStringAsFixed(1);
-      return '$mlLabel ml logged';
-    }
-
     final caloriesLabel = totalCalories == totalCalories.roundToDouble()
         ? totalCalories.toStringAsFixed(0)
         : totalCalories.toStringAsFixed(1);
@@ -703,32 +562,11 @@ class DiaryMealItem {
 
   int? get servingSize => _readServingSizeValue(_servingSize);
 
-  bool get isWaterEntry => mealType == MealLoggingService.waterMealType;
   bool get isGroupedSavedMealItem =>
       mealGroupId != null &&
       mealGroupId!.trim().isNotEmpty &&
       mealGroupName != null &&
       mealGroupName!.trim().isNotEmpty;
-
-  double? get waterMillilitresLogged {
-    if (!isWaterEntry) return null;
-    return totalGramsLogged;
-  }
-
-  double? get waterCupsLogged {
-    final totalAmount = waterMillilitresLogged;
-    if (totalAmount == null || totalAmount <= 0) return null;
-    return totalAmount / MealLoggingService.waterCupMl;
-  }
-
-  String? get waterAmountLabel {
-    final millilitres = waterMillilitresLogged;
-    if (millilitres == null || millilitres <= 0) return null;
-    final label = millilitres == millilitres.roundToDouble()
-        ? millilitres.toStringAsFixed(0)
-        : millilitres.toStringAsFixed(1);
-    return '$label ml';
-  }
 
   factory DiaryMealItem.fromApi(
     Map<String, dynamic> json, {

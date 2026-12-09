@@ -123,6 +123,39 @@ class WeightEntryUpdate(BaseModel):
     recorded_at: datetime | None = None
 
 
+class WaterEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    water_entry_id: int
+    user_id: int
+    amount_ml: int
+    log_day: date
+    logged_at: datetime
+    created_at: datetime
+
+
+class WaterEntryCreate(BaseModel):
+    amount_ml: int = Field(gt=0, le=5000)
+    log_day: date
+    # Defaults to now. Only used for ordering and display.
+    logged_at: datetime | None = None
+
+
+class WaterEntryUpdate(BaseModel):
+    amount_ml: int | None = Field(default=None, gt=0, le=5000)
+    log_day: date | None = None
+    logged_at: datetime | None = None
+
+
+class WaterDaySummary(BaseModel):
+    log_day: date
+    total_ml: int
+    # The user's hydration target, if one has been calculated.
+    target_ml: int | None = None
+    remaining_ml: int | None = None
+    entries: list[WaterEntryOut]
+
+
 class UserGoalBase(BaseModel):
     goal_type: GoalType
     goal_start_weight: float = Field(ge=0, le=1000)

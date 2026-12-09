@@ -112,6 +112,11 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    water_entries: Mapped[list["WaterEntry"]] = relationship(
+        "WaterEntry",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
 
 class UserProfile(Base):
@@ -342,6 +347,41 @@ class WeightEntry(Base):
     )
 
     user: Mapped[User] = relationship("User", back_populates="weight_entries")
+
+
+class WaterEntry(Base):
+    """One drink logged against a diary day."""
+
+    __tablename__ = "water_entries"
+    __table_args__ = (
+        CheckConstraint("amount_ml > 0", name="ck_water_entries_amount_positive"),
+    )
+
+    water_entry_id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    amount_ml: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Diary day the drink counts towards, as chosen in the app.
+    log_day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    logged_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    user: Mapped[User] = relationship("User", back_populates="water_entries")
 
 
 class MealLog(Base):

@@ -10,6 +10,7 @@ from .models import (
     User,
     UserGoal,
     UserProfile,
+    WaterEntry,
     WeightEntry,
 )
 
@@ -138,3 +139,15 @@ def require_weight_entry(db: Session, user_id: int, weight_entry_id: int) -> Wei
     if not weight_entry:
         raise HTTPException(status_code=404, detail="Weight entry not found")
     return weight_entry
+
+
+def require_water_entry(db: Session, user_id: int, water_entry_id: int) -> WaterEntry:
+    water_entry = db.execute(
+        select(WaterEntry).where(
+            WaterEntry.user_id == user_id,
+            WaterEntry.water_entry_id == water_entry_id,
+        )
+    ).scalar_one_or_none()
+    if not water_entry:
+        raise HTTPException(status_code=404, detail="Water entry not found")
+    return water_entry

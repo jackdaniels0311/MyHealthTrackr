@@ -11,12 +11,14 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
+import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
+import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 
 class DiaryPage extends StatefulWidget {
   const DiaryPage({super.key});
@@ -30,16 +32,17 @@ class DiaryPage extends StatefulWidget {
 class _DiaryPageState extends State<DiaryPage> {
   static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
-  static const double _quickAddWaterMl = 500;
 
   final MealLoggingService _mealLoggingService = const MealLoggingService();
   final NutritionTargetsService _nutritionTargetsService =
       const NutritionTargetsService();
+  final WaterService _waterService = const WaterService();
   final ScrollController _scrollController = ScrollController();
   final Set<String> _expandedMealGroupIds = <String>{};
 
   DateTime _selectedDate = DateTime.now();
   DiaryDayData? _dayData;
+  WaterDayData? _waterData;
   NutritionTargets? _nutritionTargets;
   bool _hasLoadedDiary = false;
   bool _isLoading = true;
@@ -171,16 +174,26 @@ class _DiaryPageState extends State<DiaryPage> {
           date: _selectedDate,
         );
         final targetsFuture = _fetchNutritionTargetsOrNull(session: session);
+        final waterFuture = _waterService.fetchDay(
+          session: session,
+          date: _selectedDate,
+        );
 
         final diary = await diaryFuture;
         final nutritionTargets = await targetsFuture;
+        final water = await waterFuture;
 
-        return _DiarySnapshot(diary: diary, nutritionTargets: nutritionTargets);
+        return _DiarySnapshot(
+          diary: diary,
+          nutritionTargets: nutritionTargets,
+          water: water.withFallbackTarget(nutritionTargets?.recommendedWaterMl),
+        );
       });
 
       if (!mounted) return;
       setState(() {
         _dayData = snapshot.diary;
+        _waterData = snapshot.water;
         _nutritionTargets = snapshot.nutritionTargets;
         _isLoading = false;
       });
@@ -554,12 +567,16 @@ class _DiaryPageState extends State<DiaryPage> {
         _buildMealCard(context, section),
         const SizedBox(height: 16),
       ],
+      WaterTrackerCard(
+        data: _waterData ?? WaterDayData.empty(_selectedDate),
+        onChanged: (water) => setState(() => _waterData = water),
+      ),
+      const SizedBox(height: 16),
     ];
   }
 
   Widget _buildMealCard(BuildContext context, DiaryMealSection section) {
     final meta = MealVisuals.forType(section.mealType);
-    final isWaterSection = section.mealType == MealLoggingService.waterMealType;
     final displayEntries = _buildMealDisplayEntries(section);
 
     return Container(
@@ -636,9 +653,7 @@ class _DiaryPageState extends State<DiaryPage> {
           const SizedBox(height: 16),
           if (section.items.isEmpty) ...[
             Text(
-              isWaterSection
-                  ? 'No water logged for this date yet.'
-                  : 'Nothing logged for ${section.mealType.toLowerCase()} on this date yet.',
+              'Nothing logged for ${section.mealType.toLowerCase()} on this date yet.',
               style: AppTextStyles.bodyMuted.copyWith(
                 color: _mutedText,
                 fontSize: 15,
@@ -654,9 +669,7 @@ class _DiaryPageState extends State<DiaryPage> {
             const SizedBox(height: 16),
           ],
           Text(
-            isWaterSection
-                ? 'Log water intake'
-                : 'Add ${section.mealType} item',
+            'Add ${section.mealType} item',
             style: AppTextStyles.label.copyWith(
               color: _mutedText,
               fontSize: 14,
@@ -664,130 +677,78 @@ class _DiaryPageState extends State<DiaryPage> {
             ),
           ),
           const SizedBox(height: 10),
-          if (isWaterSection)
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 54,
-                    child: OutlinedButton(
-                      onPressed: () =>
-                          _addWaterEntry(amountMl: _quickAddWaterMl),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColours.onDark,
-                        side: BorderSide(
-                          color: meta.accent.withValues(alpha: 0.55),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openSearchForMeal(section.mealType),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColours.onDark,
+                      side: BorderSide(
+                        color: meta.accent.withValues(alpha: 0.55),
                       ),
-                      child: Text(
-                        'Add 500ml',
-                        style: AppTextStyles.button.copyWith(fontSize: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
                       ),
+                    ),
+                    icon: const Icon(AppIcons.searchRounded, size: 20),
+                    label: Text(
+                      'Search',
+                      style: AppTextStyles.button.copyWith(fontSize: 15),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 54,
-                    child: ElevatedButton(
-                      onPressed: _promptCustomWaterEntry,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: meta.accent,
-                        foregroundColor: AppColours.onDark,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openScannerForMeal(section.mealType),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: meta.accent,
+                      foregroundColor: AppColours.onDark,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                      child: Text(
-                        'Custom Amount',
-                        style: AppTextStyles.button.copyWith(fontSize: 15),
-                      ),
+                    ),
+                    icon: const BarcodeScannerSymbolIcon(size: 20),
+                    label: Text(
+                      'Scan',
+                      style: AppTextStyles.button.copyWith(fontSize: 15),
                     ),
                   ),
                 ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 54,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openSearchForMeal(section.mealType),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColours.onDark,
-                        side: BorderSide(
-                          color: meta.accent.withValues(alpha: 0.55),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                      icon: const Icon(AppIcons.searchRounded, size: 20),
-                      label: Text(
-                        'Search',
-                        style: AppTextStyles.button.copyWith(fontSize: 15),
-                      ),
-                    ),
-                  ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildMealShortcutButton(
+                  icon: Icons.content_copy_rounded,
+                  label: 'Copy ${_previousDayLabel()}',
+                  accent: meta.accent,
+                  onPressed: _isCopying
+                      ? null
+                      : () => _copyFromPreviousDay(mealType: section.mealType),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 54,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _openScannerForMeal(section.mealType),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: meta.accent,
-                        foregroundColor: AppColours.onDark,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                      icon: const BarcodeScannerSymbolIcon(size: 20),
-                      label: Text(
-                        'Scan',
-                        style: AppTextStyles.button.copyWith(fontSize: 15),
-                      ),
-                    ),
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildMealShortcutButton(
+                  icon: Icons.bolt_rounded,
+                  label: 'Quick add',
+                  accent: meta.accent,
+                  onPressed: () => _promptQuickAdd(section.mealType),
                 ),
-              ],
-            ),
-          if (!isWaterSection) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMealShortcutButton(
-                    icon: Icons.content_copy_rounded,
-                    label: 'Copy ${_previousDayLabel()}',
-                    accent: meta.accent,
-                    onPressed: _isCopying
-                        ? null
-                        : () =>
-                              _copyFromPreviousDay(mealType: section.mealType),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildMealShortcutButton(
-                    icon: Icons.bolt_rounded,
-                    label: 'Quick add',
-                    accent: meta.accent,
-                    onPressed: () => _promptQuickAdd(section.mealType),
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -859,7 +820,6 @@ class _DiaryPageState extends State<DiaryPage> {
         : quantity == quantity.roundToDouble()
         ? quantity.toStringAsFixed(0)
         : quantity.toStringAsFixed(1);
-    final amountLabel = item.waterAmountLabel;
 
     return Container(
       width: double.infinity,
@@ -900,17 +860,7 @@ class _DiaryPageState extends State<DiaryPage> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (amountLabel != null)
-                Text(
-                  'Amount: $amountLabel',
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                    fontSize: 14,
-                  ),
-                ),
-              if (amountLabel == null &&
-                  servingSizeLabel != null &&
-                  servingSizeLabel.isNotEmpty)
+              if (servingSizeLabel != null && servingSizeLabel.isNotEmpty)
                 Text(
                   'Serving size: $servingSizeLabel',
                   style: AppTextStyles.bodyMuted.copyWith(
@@ -918,7 +868,7 @@ class _DiaryPageState extends State<DiaryPage> {
                     fontSize: 14,
                   ),
                 ),
-              if (amountLabel == null && quantityLabel != null)
+              if (quantityLabel != null)
                 Text(
                   'Quantity: $quantityLabel',
                   style: AppTextStyles.bodyMuted.copyWith(
@@ -1407,141 +1357,6 @@ class _DiaryPageState extends State<DiaryPage> {
     await _loadDiary();
   }
 
-  Future<void> _addWaterEntry({required double amountMl}) async {
-    final previousOffset = _scrollController.hasClients
-        ? _scrollController.offset
-        : 0.0;
-
-    try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
-        return _mealLoggingService.addWaterEntry(
-          session: session,
-          amountMl: amountMl,
-          logDate: _selectedDate,
-        );
-      });
-
-      if (!mounted) return;
-      final label = amountMl == amountMl.roundToDouble()
-          ? amountMl.toStringAsFixed(0)
-          : amountMl.toStringAsFixed(1);
-      AppSnack.success(context, 'Logged $label ml of water.');
-      await _loadDiary();
-      if (!mounted) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scrollController.hasClients) return;
-        final targetOffset = previousOffset.clamp(
-          0.0,
-          _scrollController.position.maxScrollExtent,
-        );
-        _scrollController.jumpTo(targetOffset.toDouble());
-      });
-    } on ApiFailure catch (error) {
-      if (!mounted) return;
-      AppSnack.error(context, error.message);
-    } catch (_) {
-      if (!mounted) return;
-      AppSnack.error(
-        context,
-        'Unable to log water right now. Please try again.',
-      );
-    }
-  }
-
-  Future<void> _promptCustomWaterEntry() async {
-    var draftValue = '500';
-    final amountMl = await showDialog<double>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColours.secondary,
-          title: Text(
-            'Log Water',
-            style: AppTextStyles.title.copyWith(
-              color: AppColours.onDark,
-              fontSize: 22,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                initialValue: draftValue,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.done,
-                onChanged: (value) => draftValue = value,
-                onFieldSubmitted: (_) => FocusScope.of(dialogContext).unfocus(),
-                onEditingComplete: () => FocusScope.of(dialogContext).unfocus(),
-                style: const TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColours.onDark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Millilitres',
-                  labelStyle: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                  ),
-                  hintText: 'Enter amount, e.g. 250 or 500',
-                  hintStyle: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                  ),
-                  suffixText: 'ml',
-                  suffixStyle: AppTextStyles.body.copyWith(
-                    color: AppColours.textMuted,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  filled: true,
-                  fillColor: AppColours.background.withValues(alpha: 0.65),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: AppColours.borderLight),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColours.primary),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                'Cancel',
-                style: AppTextStyles.button.copyWith(
-                  color: AppColours.textMuted,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final value = double.tryParse(draftValue.trim());
-                if (value == null || value <= 0) return;
-                Navigator.of(dialogContext).pop(value);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
-              ),
-              child: const Text('Add'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (amountMl == null) return;
-    await _addWaterEntry(amountMl: amountMl);
-  }
-
   Future<void> _openEditMealItem(DiaryMealItem item) async {
     final result = await Navigator.of(context).push<EditMealItemResult>(
       MaterialPageRoute<EditMealItemResult>(
@@ -1728,10 +1543,15 @@ class _DiaryPageState extends State<DiaryPage> {
 }
 
 class _DiarySnapshot {
-  const _DiarySnapshot({required this.diary, required this.nutritionTargets});
+  const _DiarySnapshot({
+    required this.diary,
+    required this.nutritionTargets,
+    required this.water,
+  });
 
   final DiaryDayData diary;
   final NutritionTargets? nutritionTargets;
+  final WaterDayData water;
 }
 
 class _DiaryMealDisplayEntry {
