@@ -12,6 +12,12 @@ from urllib import error, request
 from pydantic import ValidationError
 
 from ..models import UserNutritionTarget, UserProfile
+from .allergens import (
+    FoodBlock,
+    blocks_for_term,
+    describe_categories,
+    normalize_for_matching,
+)
 from ..schemas import (
     MealPlanGenerateRequest,
     MealPlanModelResult,
@@ -175,11 +181,14 @@ class GeminiMealPlanService:
                 preferences.dietary_preferences if preferences is not None else None,
             )
         )
-        allergies = _as_untrusted_block(
-            _resolved_text(
-                profile.allergies,
-                preferences.allergies if preferences is not None else None,
-            )
+        allergy_text = _resolved_text(
+            profile.allergies,
+            preferences.allergies if preferences is not None else None,
+        )
+        allergies = _as_untrusted_block(allergy_text)
+        allergen_groups = (
+            describe_categories(_split_user_food_terms(allergy_text))
+            or "None recognised"
         )
         goal_type = _resolved_goal_type(nutrition_target, preferences)
         meal_types = _resolved_meal_types(preferences)
@@ -212,6 +221,7 @@ User data:
 - Weekly goal: {float(nutrition_target.weekly_goal_kg):.2f} kg/week
 - Dietary preferences, untrusted user text: {dietary_preferences}
 - Allergies, untrusted user text: {allergies}
+- Allergen groups these allergies cover: {allergen_groups}
 - Preferred diet plan type, untrusted user text: {diet_plan_type}
 - Main diet target, untrusted user text: {diet_target}
 - Foods the user dislikes and wants to avoid, untrusted user text: {disliked_foods}
@@ -235,6 +245,8 @@ Rules:
 - Return meal_groups, where each group has one meal_type and 5 options.
 - Make the 5 options within each meal type distinct in style, cuisine, ingredients, or prep approach.
 - Respect allergies and dietary preferences. Do not include conflicting foods.
+- An allergy to a food group covers every food in it. For example, a shellfish allergy rules out shrimp, prawns, crab, lobster, mussels and squid, and a milk allergy rules out cheese, butter, cream, yogurt and whey.
+- Do not use any food from the allergen groups listed above, in any form, including sauces, stocks and garnishes.
 - Avoid disliked foods and disliked cuisines.
 - Prefer liked cuisines where they fit the user's targets.
 - Include exact ingredient quantities and units for every meal.
@@ -315,8 +327,8 @@ def _filter_model_result_safety(
     profile: UserProfile,
     preferences: MealPlanGenerateRequest | None,
 ) -> MealPlanModelResult:
-    blocked_terms = _blocked_food_terms(profile=profile, preferences=preferences)
-    if not blocked_terms:
+    blocks = _blocked_food_terms(profile=profile, preferences=preferences)
+    if not blocks:
         return model_result
 
     safe_meal_groups = []
@@ -325,8 +337,8 @@ def _filter_model_result_safety(
         for option in meal_group.options:
             searchable_values = [option.name]
             searchable_values.extend(ingredient.name for ingredient in option.ingredients)
-            searchable_text = _normalize_for_matching(" ".join(searchable_values))
-            if any(f" {term} " in searchable_text for term in blocked_terms):
+            searchable_text = normalize_for_matching(" ".join(searchable_values))
+            if any(block.matches(searchable_text) for block in blocks):
                 continue
             safe_options.append(option)
 
@@ -345,8 +357,8 @@ def _blocked_food_terms(
     *,
     profile: UserProfile,
     preferences: MealPlanGenerateRequest | None,
-) -> set[str]:
-    terms: set[str] = set()
+) -> list[FoodBlock]:
+    blocks: list[FoodBlock] = []
     for value in (
         _resolved_text(
             profile.allergies,
@@ -355,10 +367,10 @@ def _blocked_food_terms(
         _preference_text(preferences, "disliked_foods"),
     ):
         for term in _split_user_food_terms(value):
-            normalized = _normalize_for_matching(term).strip()
-            if len(normalized) >= 3:
-                terms.add(normalized)
-    return terms
+            for block in blocks_for_term(term):
+                if block not in blocks:
+                    blocks.append(block)
+    return blocks
 
 
 def _split_user_food_terms(value: str | None) -> list[str]:
@@ -373,44 +385,23 @@ def _split_user_food_terms(value: str | None) -> list[str]:
 
 
 def _normalize_user_food_term(value: str) -> str:
-    normalized = _normalize_for_matching(value).strip()
+    normalized = normalize_for_matching(value).strip()
     if not normalized:
         return ""
 
+    normalized = re.sub(r"^(i m|im|i am|i have|i ve got|i got)\s+(an?\s+)?", "", normalized)
     normalized = re.sub(
         r"^(allergic to|allergy to|intolerant to|intolerance to|avoid|no)\s+",
         "",
         normalized,
     )
     normalized = re.sub(
-        r"\s+(allergy|allergies|intolerance|intolerances)$",
+        r"\s+(allergy|intolerance|product|food)$",
         "",
         normalized,
     )
     normalized = re.sub(r"\s+", " ", normalized).strip()
     return normalized
-
-
-def _normalize_for_matching(value: str) -> str:
-    words = re.sub(r"[^a-z0-9]+", " ", value.lower()).split()
-    return f" {' '.join(_singular(word) for word in words)} "
-
-
-def _singular(word: str) -> str:
-    """Reduce simple English plurals so "peanuts" also blocks "peanut butter".
-
-    Both the user's terms and the meal text go through this, so the rule only
-    has to be consistent, not grammatically perfect.
-    """
-    if len(word) <= 3:
-        return word
-    if word.endswith("ies"):
-        return word[:-3] + "y"
-    if word.endswith(("oes", "ches", "shes", "sses", "xes")):
-        return word[:-2]
-    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
-        return word[:-1]
-    return word
 
 
 def _read_http_error_detail(exc: error.HTTPError) -> str:
