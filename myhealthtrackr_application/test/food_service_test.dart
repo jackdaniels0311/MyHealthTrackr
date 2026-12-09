@@ -1,0 +1,194 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:myhealthtrackr/services/api_client.dart';
+import 'package:myhealthtrackr/services/food_service.dart';
+
+import 'support/fake_api_client.dart';
+
+Map<String, dynamic> productJson({
+  Map<String, dynamic> nutrients = const {},
+  Object? servingQuantity,
+  String source = 'open_food_facts',
+  String name = 'Granola',
+  String? brand = 'Brand',
+}) => {
+  'source': source,
+  'source_id': '42',
+  'barcode': '5000000000001',
+  'name': name,
+  'brand': brand,
+  'quantity': '500 g',
+  'serving_quantity': servingQuantity,
+  'nutrients': nutrients,
+};
+
+void main() {
+  group('FoodProduct.fromApi', () {
+    test('parses numbers sent as ints, doubles or strings', () {
+      final product = FoodProduct.fromApi(
+        productJson(
+          servingQuantity: '45',
+          nutrients: {'calories_per_100g': 400, 'protein_per_100g': '9.5'},
+        ),
+      );
+      expect(product.servingQuantity, 45);
+      expect(product.nutrients.caloriesPer100g, 400);
+      expect(product.nutrients.proteinPer100g, 9.5);
+      expect(product.nutrients.fatPer100g, isNull);
+      expect(product.subtitle, 'Brand • 500 g');
+    });
+
+    test('rejects products missing required fields', () {
+      expect(
+        () => FoodProduct.fromApi({...productJson(), 'name': '  '}),
+        throwsA(isA<ApiFailure>()),
+      );
+    });
+
+    test('recent foods split the brand out of the logged name', () {
+      final product = FoodProduct.fromApi(
+        productJson(
+          source: 'user_history',
+          name: 'Granola (Tesco)',
+          brand: null,
+        ),
+      );
+      expect(product.isQuickAdd, isTrue);
+      expect(product.displayName, 'Granola');
+      expect(product.subtitle, 'Tesco');
+    });
+  });
+
+  group('nutrient maths', () {
+    const per100g = FoodProductNutrients(
+      caloriesPer100g: 400,
+      proteinPer100g: 10,
+      carbsPer100g: 60,
+      fatPer100g: 12,
+    );
+
+    test('scales per-100g values by grams eaten', () {
+      const product = FoodProduct(
+        barcode: '1',
+        name: 'Granola',
+        sourceId: '1',
+        source: 'open_food_facts',
+        nutrients: per100g,
+      );
+      final resolved = product.resolveNutrientsForQuantity(45);
+      expect(resolved.calories, closeTo(180, 1e-9));
+      expect(resolved.protein, closeTo(4.5, 1e-9));
+      expect(resolved.fibre, isNull);
+    });
+
+    test('prefers per-serving values when the serving size is known', () {
+      const product = FoodProduct(
+        barcode: '1',
+        name: 'Bar',
+        sourceId: '1',
+        source: 'open_food_facts',
+        servingQuantity: 30,
+        nutrients: FoodProductNutrients(
+          caloriesPer100g: 500,
+          caloriesPerServing: 140,
+        ),
+      );
+      expect(
+        product.resolveNutrientsForQuantity(60).calories,
+        closeTo(280, 1e-9),
+      );
+    });
+
+    test('serving size text in grams times number of servings', () {
+      const product = FoodProduct(
+        barcode: '1',
+        name: 'Oats',
+        sourceId: '1',
+        source: 'open_food_facts',
+        nutrients: per100g,
+      );
+      expect(
+        product.resolveNutrientsForServingSize('40g', 1.5).calories,
+        closeTo(240, 1e-9),
+      );
+      expect(
+        product.resolveNutrientsForServingSize('1 cup', 0).calories,
+        isNull,
+      );
+    });
+
+    test('parses grams from serving size text', () {
+      const product = FoodProduct(
+        barcode: '1',
+        name: 'x',
+        sourceId: '1',
+        source: 's',
+      );
+      expect(product.parseServingSizeGrams('30g'), 30);
+      expect(product.parseServingSizeGrams('1 bar (42.5 g)'), 42.5);
+      expect(product.parseServingSizeGrams('75'), 75);
+      expect(product.parseServingSizeGrams('1 cup'), isNull);
+      expect(product.parseServingSizeGrams(''), isNull);
+    });
+
+    test('scale multiplies every value', () {
+      final doubled = per100g.scale(2);
+      expect(doubled.caloriesPer100g, 800);
+      expect(doubled.fatPer100g, 24);
+      expect(doubled.sugarPer100g, isNull);
+    });
+
+    test('formatting', () {
+      expect(FoodService.formatCalories(180), '180 kcal');
+      expect(FoodService.formatCalories(180.25), '180.3 kcal');
+      expect(FoodService.formatCalories(null), '--');
+      expect(FoodService.formatMetric(4.5), '4.5g');
+      expect(FoodService.formatMetric(4, suffix: ' ml'), '4 ml');
+    });
+  });
+
+  group('FoodService', () {
+    test('signed-out search uses the public endpoint', () async {
+      final api = FakeApiClient({
+        'GET /foods/search': [productJson()],
+      });
+      final results = await FoodService(
+        apiClient: api,
+      ).searchFoods(' granola ');
+      expect(results.single.name, 'Granola');
+      expect(api.requests.single.uri.queryParameters['q'], 'granola');
+    });
+
+    test(
+      'signed-in search uses the personal endpoint with meal type',
+      () async {
+        final api = FakeApiClient({
+          'GET /users/me/foods/search': <Map<String, dynamic>>[],
+        });
+        await FoodService(
+          apiClient: api,
+        ).searchFoods('', session: fakeSession(), mealType: 'Lunch');
+        expect(api.requests.single.uri.queryParameters['meal_type'], 'Lunch');
+        expect(api.requests.single.session, isNotNull);
+      },
+    );
+
+    test('signed-out search needs two characters', () {
+      final api = FakeApiClient();
+      expect(
+        FoodService(apiClient: api).searchFoods('a'),
+        throwsA(isA<ApiFailure>()),
+      );
+      expect(api.requests, isEmpty);
+    });
+
+    test('barcode lookup', () async {
+      final api = FakeApiClient({
+        'GET /foods/barcode/5000000000001': productJson(),
+      });
+      final product = await FoodService(
+        apiClient: api,
+      ).lookupFoodByBarcode('5000000000001');
+      expect(product.barcode, '5000000000001');
+    });
+  });
+}
