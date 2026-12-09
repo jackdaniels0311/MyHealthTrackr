@@ -4,13 +4,14 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..core.api_docs import AUTH_RESPONSES
+from ..core.api_docs import AUTH_RESPONSES, RATE_LIMITED_RESPONSES
 from ..core.auth import (
     REFRESH_TOKEN_TYPE,
     create_access_token,
     create_refresh_token,
     decode_token_payload,
 )
+from ..core.rate_limit import limit_login, limit_token_refresh
 from ..database.session import get_db
 from ..models import User
 from ..schemas import AuthToken, RefreshTokenRequest
@@ -19,7 +20,12 @@ from ..core.security import verify_password
 router = APIRouter(tags=["Auth"], responses=AUTH_RESPONSES)
 
 
-@router.post("/auth/login", response_model=AuthToken)
+@router.post(
+    "/auth/login",
+    response_model=AuthToken,
+    dependencies=[Depends(limit_login)],
+    responses=RATE_LIMITED_RESPONSES,
+)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     email = form_data.username.lower()
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
@@ -37,7 +43,12 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     }
 
 
-@router.post("/auth/refresh", response_model=AuthToken)
+@router.post(
+    "/auth/refresh",
+    response_model=AuthToken,
+    dependencies=[Depends(limit_token_refresh)],
+    responses=RATE_LIMITED_RESPONSES,
+)
 def refresh_token(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
     credentials_exception = HTTPException(
         status_code=401,

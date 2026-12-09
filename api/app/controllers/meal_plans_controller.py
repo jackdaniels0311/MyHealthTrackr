@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..core.api_docs import MEAL_PLAN_RESPONSES
+from ..core.api_docs import MEAL_PLAN_RESPONSES, RATE_LIMITED_RESPONSES
 from ..core.auth import get_current_user
+from ..core.rate_limit import limit_meal_plan_generation
 from ..database.session import get_db
 from ..dependencies import enforce_user_scope, get_profile_by_user_id
 from ..models import User, UserMealRecommendationPreference
@@ -52,7 +53,12 @@ def update_meal_plan_preferences(
     return _preferences_out(preferences)
 
 
-@router.post("/users/{user_id}/meal-plans/generate", response_model=MealPlanOut)
+@router.post(
+    "/users/{user_id}/meal-plans/generate",
+    response_model=MealPlanOut,
+    dependencies=[Depends(limit_meal_plan_generation)],
+    responses=RATE_LIMITED_RESPONSES,
+)
 def generate_meal_plan(
     user_id: int,
     payload: MealPlanGenerateRequest | None = None,

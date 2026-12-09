@@ -100,6 +100,14 @@ MEAL_PLAN_RESPONSES = {
     503: {"description": "The meal plan provider is not configured."},
 }
 
+RATE_LIMITED_RESPONSES = {
+    429: {
+        "description": (
+            "Too many requests. The Retry-After header says how many seconds to wait."
+        )
+    },
+}
+
 
 def generate_operation_id(route: APIRoute) -> str:
     return route.name
