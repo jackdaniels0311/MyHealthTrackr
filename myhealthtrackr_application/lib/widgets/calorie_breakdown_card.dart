@@ -296,19 +296,28 @@ class _LegendItem extends StatelessWidget {
           decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: AppColours.textSubtle,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          value,
-          style: AppTextStyles.body.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
+        // One flexible text so a long label wraps on narrow screens or at
+        // large text sizes instead of overflowing the card.
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$label  ',
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 15,
+                  ),
+                ),
+                TextSpan(
+                  text: value,
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
