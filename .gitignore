@@ -64,3 +64,4 @@ caddy_config/
 *.dump
 *.backup
 *.sql
+backups/
