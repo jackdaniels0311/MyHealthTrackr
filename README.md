@@ -120,12 +120,22 @@ Caddy handles HTTPS certificates and forwards secure traffic to the internal Fas
 
 ## Testing
 
-Run the backend regression tests:
+The API tests need Python 3.11 and fail (rather than skip) if a dependency is missing. They use an in-memory SQLite database and never call Gemini or Open Food Facts:
 
 ```bash
 cd api
-python -m pytest
+pip install -r requirements-dev.txt
+python -m unittest discover -s tests
 ```
+
+Without a local Python 3.11, run them in the API image instead:
+
+```bash
+docker run --rm -v "$PWD/api":/app -w /app --entrypoint sh fyp-api \
+  -c "pip install -q -r requirements-dev.txt && python -m unittest discover -s tests"
+```
+
+GitHub Actions runs the API tests, `flutter analyze` and `flutter test` on every push and pull request (`.github/workflows/ci.yml`).
 
 Run the Flutter tests:
 
@@ -140,6 +150,7 @@ flutter test
 - Use a unique, randomly generated `JWT_SECRET` in every environment.
 - Keep PostgreSQL private and expose only the API or HTTPS reverse proxy.
 - Use HTTPS for release builds and deployed authentication traffic.
+- Login, token refresh, sign-up and meal plan generation are rate limited in memory (`api/app/core/rate_limit.py`). Login allows 10 attempts a minute per client and 20 per 15 minutes per email; meal plans allow 5 per 10 minutes and 30 a day per user. Override with `RATE_LIMIT_*` environment variables (for example `RATE_LIMIT_MEAL_PLAN_DAILY=50/86400`), or set `RATE_LIMIT_ENABLED=false`.
 
 ## Project Status
 

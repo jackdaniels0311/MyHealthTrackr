@@ -392,7 +392,25 @@ def _normalize_user_food_term(value: str) -> str:
 
 
 def _normalize_for_matching(value: str) -> str:
-    return f" {' '.join(re.sub(r'[^a-z0-9]+', ' ', value.lower()).split())} "
+    words = re.sub(r"[^a-z0-9]+", " ", value.lower()).split()
+    return f" {' '.join(_singular(word) for word in words)} "
+
+
+def _singular(word: str) -> str:
+    """Reduce simple English plurals so "peanuts" also blocks "peanut butter".
+
+    Both the user's terms and the meal text go through this, so the rule only
+    has to be consistent, not grammatically perfect.
+    """
+    if len(word) <= 3:
+        return word
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    if word.endswith(("oes", "ches", "shes", "sses", "xes")):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
 
 
 def _read_http_error_detail(exc: error.HTTPError) -> str:
