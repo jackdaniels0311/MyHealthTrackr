@@ -5,7 +5,7 @@ API_VERSION = "0.1.0"
 API_DESCRIPTION = """
 Backend API for MyHealthTrackr, covering authentication, user profiles,
 nutrition goals, food search, diary logging, saved meals, meal recommendations,
-and weight history.
+weight history, and water intake.
 """
 
 OPENAPI_TAGS = [
@@ -64,6 +64,10 @@ OPENAPI_TAGS = [
     {
         "name": "Weight Entries",
         "description": "Weight history entries and profile weight synchronisation.",
+    },
+    {
+        "name": "Water Entries",
+        "description": "Water intake logged per diary day, with progress against the hydration target.",
     },
 ]
 

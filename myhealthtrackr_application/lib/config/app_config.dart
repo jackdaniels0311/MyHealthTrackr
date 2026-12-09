@@ -115,6 +115,15 @@ class AppConfig {
   static Uri userWeightEntryUri(int userId, int weightEntryId) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/weight-entries/$weightEntryId',
   );
+  static Uri userWaterEntriesUri(int userId) =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/water-entries');
+  static Uri userWaterEntryUri(int userId, int waterEntryId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/water-entries/$waterEntryId',
+  );
+  static Uri userWaterSummaryUri(int userId, {required String logDay}) =>
+      Uri.parse(
+        '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/water-summary',
+      ).replace(queryParameters: {'log_day': logDay});
 
   static String _normalizeBaseUrl(String value) {
     return value.endsWith('/') ? value.substring(0, value.length - 1) : value;

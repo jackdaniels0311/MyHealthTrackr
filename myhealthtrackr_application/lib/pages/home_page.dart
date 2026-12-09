@@ -12,6 +12,7 @@ import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
+import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
@@ -19,6 +20,7 @@ import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
 /// Home screen shown after successful login
@@ -49,12 +51,14 @@ class _HomePageState extends State<HomePage> {
   final ProfileService _profileService = const ProfileService();
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
+  final WaterService _waterService = const WaterService();
 
   int _navIndex = 0;
   bool _hasLoadedDashboard = false;
   bool _isLoadingDashboard = true;
   String? _dashboardErrorMessage;
   DiaryDayData? _todayDiary;
+  WaterDayData? _todayWater;
   NutritionTargets? _nutritionTargets;
   List<WeightEntryData> _weightEntries = const [];
 
@@ -107,8 +111,10 @@ class _HomePageState extends State<HomePage> {
       ),
       _ProgressStat(
         label: 'Water',
-        value: diary.totalWaterMl,
-        goal: _nutritionTargets?.recommendedWaterMl,
+        value: (_todayWater?.totalMl ?? 0).toDouble(),
+        goal:
+            _todayWater?.targetMl?.toDouble() ??
+            _nutritionTargets?.recommendedWaterMl,
         unit: 'ml',
         icon: AppIcons.waterDropRounded,
         accent: _waterColour,
@@ -188,6 +194,19 @@ class _HomePageState extends State<HomePage> {
                           _buildProgressGrid(
                             MediaQuery.sizeOf(context).width -
                                 (horizontalPadding * 2),
+                          ),
+                          const SizedBox(height: 16),
+                          WaterTrackerCard(
+                            data:
+                                _todayWater ??
+                                WaterDayData.empty(
+                                  DateTime.now(),
+                                ).withFallbackTarget(
+                                  _nutritionTargets?.recommendedWaterMl,
+                                ),
+                            showEntries: false,
+                            onChanged: (water) =>
+                                setState(() => _todayWater = water),
                           ),
                           const SizedBox(height: 28),
                           WeightProgressCard(
@@ -653,12 +672,20 @@ class _HomePageState extends State<HomePage> {
       final snapshot = await authController.withAuthenticatedSession((
         session,
       ) async {
+        final today = DateTime.now();
+        final waterFuture = _waterService.fetchDay(
+          session: session,
+          date: today,
+        );
         final diary = await _mealLoggingService.fetchDiaryDay(
           session: session,
-          date: DateTime.now(),
+          date: today,
         );
         final nutritionTargets = await _fetchNutritionTargetsOrNull(
           session: session,
+        );
+        final water = (await waterFuture).withFallbackTarget(
+          nutritionTargets?.recommendedWaterMl,
         );
         final profile = await _profileService.fetchProfile(session: session);
         final fetchedWeightEntries = await _weightHistoryService
@@ -670,6 +697,7 @@ class _HomePageState extends State<HomePage> {
 
         return _DashboardSnapshot(
           diary: diary,
+          water: water,
           nutritionTargets: nutritionTargets,
           weightEntries: weightEntries,
         );
@@ -679,6 +707,7 @@ class _HomePageState extends State<HomePage> {
 
       setState(() {
         _todayDiary = snapshot.diary;
+        _todayWater = snapshot.water;
         _nutritionTargets = snapshot.nutritionTargets;
         _weightEntries = snapshot.weightEntries;
         _isLoadingDashboard = false;
@@ -856,11 +885,13 @@ class _ProgressStat {
 class _DashboardSnapshot {
   const _DashboardSnapshot({
     required this.diary,
+    required this.water,
     required this.nutritionTargets,
     required this.weightEntries,
   });
 
   final DiaryDayData diary;
+  final WaterDayData water;
   final NutritionTargets? nutritionTargets;
   final List<WeightEntryData> weightEntries;
 }
