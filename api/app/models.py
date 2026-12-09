@@ -163,10 +163,13 @@ class UserProfile(Base):
     )
 
     user: Mapped[User] = relationship("User", back_populates="health_profile")
+    # Targets are derived from the profile, so they go when it goes. Without
+    # this the ORM tries to null the target's required profile_id instead.
     nutrition_target: Mapped["UserNutritionTarget | None"] = relationship(
         "UserNutritionTarget",
         back_populates="profile",
         uselist=False,
+        cascade="all, delete",
     )
 
 
