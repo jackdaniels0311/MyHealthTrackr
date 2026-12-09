@@ -16,6 +16,7 @@ from .controllers import (
     meal_logs_controller,
     meal_plans_controller,
     nutrition_targets_controller,
+    quick_logging_controller,
     saved_meals_controller,
     system_controller,
     user_goals_controller,
@@ -44,6 +45,7 @@ CONTROLLERS = [
     meal_items_controller.router,
     meal_plans_controller.router,
     saved_meals_controller.router,
+    quick_logging_controller.router,
     weight_entries_controller.router,
 ]
 

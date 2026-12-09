@@ -10,6 +10,7 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
+import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 
 class FoodSearchPage extends StatefulWidget {
@@ -62,6 +63,7 @@ class FoodSearchSelection {
 
 class _FoodSearchPageState extends State<FoodSearchPage> {
   final FoodService _foodService = const FoodService();
+  final MealLoggingService _mealLoggingService = const MealLoggingService();
   final SavedMealsService _savedMealsService = const SavedMealsService();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -76,6 +78,14 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   bool _isSearching = false;
   String? _errorMessage;
   String? _savedMealsErrorMessage;
+  final Set<String> _relogInProgress = <String>{};
+  final Map<String, int> _relogCounts = <String, int>{};
+
+  bool get _canOneTapLog {
+    final mealType = widget.initialMealType?.trim();
+    return mealType != null &&
+        MealLoggingService.calorieMealTypes.contains(mealType);
+  }
 
   MealVisual get _mealVisual {
     final mealType = widget.initialMealType?.trim();
@@ -184,7 +194,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     return Align(
       alignment: Alignment.centerLeft,
       child: GestureDetector(
-        onTap: () => Navigator.of(context).pop(),
+        onTap: _closePage,
         child: Container(
           width: 48,
           height: 48,
@@ -324,7 +334,22 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
     if (!_hasSearched) {
       if (_results.isNotEmpty) {
-        return _buildResultCards();
+        return [
+          if (_canOneTapLog && _results.any((p) => p.isQuickAdd)) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Tap + to log a recent food again with the same portion.',
+                style: AppTextStyles.bodyMuted.copyWith(
+                  color: AppColours.textMuted,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          ..._buildResultCards(),
+        ];
       }
       return <Widget>[
         _buildInfoCard(
@@ -623,9 +648,13 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                       children: [
                         _ResultPill(
                           icon: AppIcons.localFireDepartmentRounded,
-                          label: _formatCaloriesPer100g(
-                            product.nutrients.caloriesPer100g,
-                          ),
+                          label:
+                              product.isQuickAdd &&
+                                  product.nutrients.caloriesPerServing != null
+                              ? _formatLastPortion(product)
+                              : _formatCaloriesPer100g(
+                                  product.nutrients.caloriesPer100g,
+                                ),
                         ),
                       ],
                     ),
@@ -633,11 +662,14 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Icon(
-                AppIcons.chevronRightRounded,
-                color: AppColours.textSubtle,
-                size: 28,
-              ),
+              if (_canOneTapLog && product.isQuickAdd)
+                _buildRelogButton(product)
+              else
+                const Icon(
+                  AppIcons.chevronRightRounded,
+                  color: AppColours.textSubtle,
+                  size: 28,
+                ),
             ],
           ),
         ),
@@ -723,6 +755,109 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildRelogButton(FoodProduct product) {
+    final key = product.sourceId;
+    final isLogging = _relogInProgress.contains(key);
+    final timesAdded = _relogCounts[key] ?? 0;
+    final accent = _mealVisual.accent;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: IconButton.filled(
+            tooltip: 'Log again',
+            onPressed: isLogging ? null : () => _relogRecentFood(product),
+            style: IconButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: AppColours.onDark,
+              disabledBackgroundColor: accent.withValues(alpha: 0.45),
+            ),
+            icon: isLogging
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: AppColours.onDark,
+                    ),
+                  )
+                : Icon(
+                    timesAdded > 0 ? Icons.check_rounded : Icons.add_rounded,
+                    size: 26,
+                  ),
+          ),
+        ),
+        if (timesAdded > 0) ...[
+          const SizedBox(height: 4),
+          Text(
+            timesAdded == 1 ? 'Added' : 'Added ×$timesAdded',
+            style: AppTextStyles.label.copyWith(
+              color: accent,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _relogRecentFood(FoodProduct product) async {
+    final mealType = widget.initialMealType!.trim();
+    final key = product.sourceId;
+    setState(() => _relogInProgress.add(key));
+
+    try {
+      await AuthScope.of(context).withAuthenticatedSession((session) {
+        return _mealLoggingService.logRecentFood(
+          session: session,
+          product: product,
+          mealType: mealType,
+          logDate: widget.logDate,
+        );
+      });
+      if (!mounted) return;
+      setState(() {
+        _relogInProgress.remove(key);
+        _relogCounts[key] = (_relogCounts[key] ?? 0) + 1;
+      });
+      AppSnack.success(context, '${product.displayName} added to $mealType.');
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      setState(() => _relogInProgress.remove(key));
+      AppSnack.error(context, error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _relogInProgress.remove(key));
+      AppSnack.error(context, 'Unable to log that food right now.');
+    }
+  }
+
+  void _closePage() {
+    final mealType = widget.initialMealType?.trim();
+    if (_relogCounts.isNotEmpty && mealType != null && mealType.isNotEmpty) {
+      Navigator.of(context).pop(FoodSearchSelection.loggedMealType(mealType));
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
+  String _formatLastPortion(FoodProduct product) {
+    final calories = FoodService.formatCalories(
+      product.nutrients.caloriesPerServing,
+    );
+    final servingSize = product.servingSize;
+    final quantity = product.servingQuantity;
+    if (servingSize == null) return 'Last time: $calories';
+    final portion = quantity == null || quantity == 1
+        ? servingSize
+        : '${quantity == quantity.roundToDouble() ? quantity.toStringAsFixed(0) : quantity.toStringAsFixed(1)} × $servingSize';
+    return '$portion • $calories';
   }
 
   Future<void> _performSearch() async {

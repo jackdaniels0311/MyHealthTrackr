@@ -54,6 +54,10 @@ OPENAPI_TAGS = [
         "description": "Reusable saved meals and saved-meal logging workflows.",
     },
     {
+        "name": "Quick Logging",
+        "description": "One-tap re-logging of recent foods, copying meals between days, and quick-add calories.",
+    },
+    {
         "name": "Meal Plans",
         "description": "Meal recommendation preferences and generated meal plan options.",
     },

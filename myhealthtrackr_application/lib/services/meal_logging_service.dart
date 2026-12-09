@@ -251,6 +251,97 @@ class MealLoggingService {
     }
   }
 
+  /// Logs a food from the recent foods list again, with its last portion.
+  Future<void> logRecentFood({
+    required AuthSession session,
+    required FoodProduct product,
+    required String mealType,
+    DateTime? logDate,
+  }) async {
+    final historyItemId = int.tryParse(product.sourceId);
+    if (!product.isQuickAdd || historyItemId == null) {
+      throw const ApiFailure('Only recent foods can be logged in one tap.');
+    }
+    final normalizedMealType = normalizeMealTypeOrThrow(mealType);
+    final userId = await _fetchCurrentUserId(session: session);
+    final targetDate = logDate ?? DateTime.now();
+
+    final response = await _apiClient.postJson(
+      AppConfig.userRecentFoodLogUri(userId, historyItemId),
+      session: session,
+      body: {
+        'log_date': targetDate.toIso8601String(),
+        'meal_type': normalizedMealType,
+      },
+    );
+    if (response == null) {
+      throw const ApiFailure(
+        'The server returned an empty meal item response.',
+      );
+    }
+  }
+
+  /// Copies one meal ([mealType]) or every meal of [sourceDay] into
+  /// [targetDay]. Returns the number of items copied.
+  Future<int> copyDiaryEntries({
+    required AuthSession session,
+    required DateTime sourceDay,
+    required DateTime targetDay,
+    String? mealType,
+  }) async {
+    final userId = await _fetchCurrentUserId(session: session);
+    final response = await _apiClient.postJson(
+      AppConfig.userDiaryCopyUri(userId),
+      session: session,
+      body: {
+        'source_day': _formatLogDay(sourceDay),
+        'target_day': _formatLogDay(targetDay),
+        if (mealType != null) 'meal_type': normalizeMealTypeOrThrow(mealType),
+      },
+    );
+    return _readNullableInt(response?['items_copied']) ?? 0;
+  }
+
+  /// Logs calories (and optional macros) without choosing a food.
+  Future<void> quickAddCalories({
+    required AuthSession session,
+    required String mealType,
+    required double calories,
+    double? protein,
+    double? carbs,
+    double? fat,
+    String? label,
+    DateTime? logDate,
+  }) async {
+    if (calories <= 0) {
+      throw const ApiFailure('Please enter calories greater than zero.');
+    }
+    final normalizedMealType = normalizeMealTypeOrThrow(mealType);
+    final userId = await _fetchCurrentUserId(session: session);
+    final targetDate = logDate ?? DateTime.now();
+    final trimmedLabel = label?.trim();
+
+    final response = await _apiClient.postJson(
+      AppConfig.userQuickAddUri(userId),
+      session: session,
+      body: {
+        'log_date': targetDate.toIso8601String(),
+        'meal_type': normalizedMealType,
+        'calories': calories,
+        'protein': ?protein,
+        'carbs': ?carbs,
+        'fat': ?fat,
+        if (trimmedLabel != null && trimmedLabel.isNotEmpty)
+          'name': trimmedLabel,
+      },
+    );
+    if (response == null) {
+      throw const ApiFailure(
+        'The server returned an empty meal item response.',
+      );
+    }
+  }
+
   Future<void> deleteMealItem({
     required AuthSession session,
     required int mealItemId,

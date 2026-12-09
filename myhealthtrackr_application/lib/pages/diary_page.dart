@@ -43,6 +43,7 @@ class _DiaryPageState extends State<DiaryPage> {
   NutritionTargets? _nutritionTargets;
   bool _hasLoadedDiary = false;
   bool _isLoading = true;
+  bool _isCopying = false;
   String? _errorMessage;
 
   @override
@@ -107,12 +108,37 @@ class _DiaryPageState extends State<DiaryPage> {
                         else ...[
                           _buildSummaryCard(),
                           const SizedBox(height: 22),
-                          Text(
-                            'Meals',
-                            style: AppTextStyles.title.copyWith(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Meals',
+                                  style: AppTextStyles.title.copyWith(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: _isCopying
+                                    ? null
+                                    : () => _copyFromPreviousDay(),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColours.primary,
+                                ),
+                                icon: const Icon(
+                                  Icons.content_copy_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  'Copy ${_previousDayLabel()}',
+                                  style: AppTextStyles.button.copyWith(
+                                    fontSize: 14,
+                                    color: AppColours.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
                           ..._buildMealSections(context),
@@ -735,6 +761,33 @@ class _DiaryPageState extends State<DiaryPage> {
                 ),
               ],
             ),
+          if (!isWaterSection) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildMealShortcutButton(
+                    icon: Icons.content_copy_rounded,
+                    label: 'Copy ${_previousDayLabel()}',
+                    accent: meta.accent,
+                    onPressed: _isCopying
+                        ? null
+                        : () =>
+                              _copyFromPreviousDay(mealType: section.mealType),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildMealShortcutButton(
+                    icon: Icons.bolt_rounded,
+                    label: 'Quick add',
+                    accent: meta.accent,
+                    onPressed: () => _promptQuickAdd(section.mealType),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1158,6 +1211,155 @@ class _DiaryPageState extends State<DiaryPage> {
     );
   }
 
+  Widget _buildMealShortcutButton({
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required VoidCallback? onPressed,
+  }) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: accent,
+        minimumSize: const Size.fromHeight(44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(
+        label,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.button.copyWith(fontSize: 14, color: accent),
+      ),
+    );
+  }
+
+  DateTime get _previousDay =>
+      DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day - 1);
+
+  String _previousDayLabel() {
+    final today = DateTime.now();
+    if (_isSameCalendarDay(_selectedDate, today)) return 'yesterday';
+    return _shortWeekdayLabel(_previousDay);
+  }
+
+  Future<void> _copyFromPreviousDay({String? mealType}) async {
+    final sourceDay = _previousDay;
+    final sourceLabel = _previousDayLabel();
+
+    if (mealType == null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppColours.secondary,
+          title: Text(
+            'Copy ${sourceLabel == 'yesterday' ? "yesterday's" : "$sourceLabel's"} meals?',
+            style: AppTextStyles.title.copyWith(
+              color: AppColours.onDark,
+              fontSize: 20,
+            ),
+          ),
+          content: Text(
+            'Everything logged for breakfast, lunch, dinner and snacks on '
+            '${_fullDateLabel(sourceDay)} will be added to '
+            '${_fullDateLabel(_selectedDate)}. Water is not copied.',
+            style: AppTextStyles.bodyMuted.copyWith(color: _mutedText),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'Cancel',
+                style: AppTextStyles.button.copyWith(
+                  color: AppColours.textMuted,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColours.primary,
+                foregroundColor: AppColours.onDark,
+              ),
+              child: const Text('Copy'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _isCopying = true);
+    try {
+      final copied = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
+        return _mealLoggingService.copyDiaryEntries(
+          session: session,
+          sourceDay: sourceDay,
+          targetDay: _selectedDate,
+          mealType: mealType,
+        );
+      });
+      if (!mounted) return;
+      final itemLabel = copied == 1 ? 'item' : 'items';
+      AppSnack.success(
+        context,
+        mealType == null
+            ? 'Copied $copied $itemLabel from $sourceLabel.'
+            : 'Copied $copied $itemLabel into $mealType.',
+      );
+      await _loadDiary();
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      AppSnack.error(
+        context,
+        error.statusCode == 404
+            ? 'Nothing was logged ${mealType == null ? '' : 'for ${mealType.toLowerCase()} '}${sourceLabel == 'yesterday' ? 'yesterday' : 'on $sourceLabel'}.'
+            : error.message,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.error(context, 'Unable to copy right now. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isCopying = false);
+    }
+  }
+
+  Future<void> _promptQuickAdd(String mealType) async {
+    final result = await showDialog<_QuickAddValues>(
+      context: context,
+      builder: (dialogContext) => _QuickAddDialog(mealType: mealType),
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await AuthScope.of(context).withAuthenticatedSession((session) {
+        return _mealLoggingService.quickAddCalories(
+          session: session,
+          mealType: mealType,
+          calories: result.calories,
+          protein: result.protein,
+          carbs: result.carbs,
+          fat: result.fat,
+          label: result.label,
+          logDate: _selectedDate,
+        );
+      });
+      if (!mounted) return;
+      AppSnack.success(
+        context,
+        'Added ${_formatMetric(result.calories)} kcal to $mealType.',
+      );
+      await _loadDiary();
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      AppSnack.error(context, error.message);
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.error(context, 'Unable to quick add right now.');
+    }
+  }
+
   Future<void> _openScannerForMeal(String? mealType) async {
     final selectedMealType = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
@@ -1199,9 +1401,10 @@ class _DiaryPageState extends State<DiaryPage> {
     final loggedMealType = selection?.loggedMealType;
     if (loggedMealType != null && loggedMealType.trim().isNotEmpty) {
       AppSnack.success(context, 'Item added to $loggedMealType.');
-      await _loadDiary();
-      return;
     }
+    // Recent foods can be logged straight from the search page, so refresh
+    // whenever it closes.
+    await _loadDiary();
   }
 
   Future<void> _addWaterEntry({required double amountMl}) async {
@@ -1552,4 +1755,208 @@ class _DiaryMealGroup {
 
   double get totalCalories =>
       items.fold<double>(0, (sum, item) => sum + (item.calories ?? 0));
+}
+
+class _QuickAddValues {
+  const _QuickAddValues({
+    required this.calories,
+    this.protein,
+    this.carbs,
+    this.fat,
+    this.label,
+  });
+
+  final double calories;
+  final double? protein;
+  final double? carbs;
+  final double? fat;
+  final String? label;
+}
+
+class _QuickAddDialog extends StatefulWidget {
+  const _QuickAddDialog({required this.mealType});
+
+  final String mealType;
+
+  @override
+  State<_QuickAddDialog> createState() => _QuickAddDialogState();
+}
+
+class _QuickAddDialogState extends State<_QuickAddDialog> {
+  final _calories = TextEditingController();
+  final _protein = TextEditingController();
+  final _carbs = TextEditingController();
+  final _fat = TextEditingController();
+  final _label = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final controller in [_calories, _protein, _carbs, _fat, _label]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  double? _parse(TextEditingController controller) =>
+      double.tryParse(controller.text.trim().replaceAll(',', '.'));
+
+  void _submit() {
+    final calories = _parse(_calories);
+    if (calories == null || calories <= 0) {
+      setState(() => _error = 'Enter the calories to add.');
+      return;
+    }
+    Navigator.of(context).pop(
+      _QuickAddValues(
+        calories: calories,
+        protein: _parse(_protein),
+        carbs: _parse(_carbs),
+        fat: _parse(_fat),
+        label: _label.text,
+      ),
+    );
+  }
+
+  InputDecoration _decoration(String label, {String? suffix, String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      suffixText: suffix,
+      labelStyle: AppTextStyles.bodyMuted.copyWith(
+        color: AppColours.textSubtle,
+        fontSize: 14,
+      ),
+      hintStyle: AppTextStyles.bodyMuted.copyWith(color: AppColours.textSubtle),
+      suffixStyle: AppTextStyles.body.copyWith(
+        color: AppColours.textMuted,
+        fontWeight: FontWeight.w700,
+      ),
+      filled: true,
+      fillColor: AppColours.background.withValues(alpha: 0.65),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColours.borderLight),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColours.primary),
+      ),
+    );
+  }
+
+  Widget _numberField(
+    TextEditingController controller,
+    String label, {
+    String suffix = 'g',
+    bool autofocus = false,
+  }) {
+    return TextField(
+      controller: controller,
+      autofocus: autofocus,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      style: const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
+        color: AppColours.onDark,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      ),
+      decoration: _decoration(label, suffix: suffix),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColours.secondary,
+      title: Text(
+        'Quick add to ${widget.mealType}',
+        style: AppTextStyles.title.copyWith(
+          color: AppColours.onDark,
+          fontSize: 22,
+        ),
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _numberField(
+              _calories,
+              'Calories',
+              suffix: 'kcal',
+              autofocus: true,
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _error!,
+                style: AppTextStyles.bodyMuted.copyWith(
+                  color: AppColours.danger,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _numberField(_protein, 'Protein')),
+                const SizedBox(width: 8),
+                Expanded(child: _numberField(_carbs, 'Carbs')),
+                const SizedBox(width: 8),
+                Expanded(child: _numberField(_fat, 'Fat')),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _label,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                color: AppColours.onDark,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: _decoration(
+                'Label (optional)',
+                hint: 'e.g. Office cake',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Macros are optional. Labelled entries show up in your recent foods.',
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            'Cancel',
+            style: AppTextStyles.button.copyWith(color: AppColours.textMuted),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColours.primary,
+            foregroundColor: AppColours.onDark,
+          ),
+          child: const Text('Add'),
+        ),
+      ],
+    );
+  }
 }

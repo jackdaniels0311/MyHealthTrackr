@@ -13,7 +13,7 @@ from ..dependencies import (
     normalize_meal_item_serving_fields,
     require_saved_meal,
 )
-from ..models import FoodLog, MealItem, MealLog, SavedMeal, SavedMealItem, User
+from ..models import FoodLog, MealItem, SavedMeal, SavedMealItem, User
 from ..schemas import (
     SavedMealCreate,
     SavedMealItemCreate,
@@ -22,7 +22,10 @@ from ..schemas import (
     SavedMealOut,
     SavedMealUpdate,
 )
-from ..services.food_logs import find_or_create_food_log_for_datetime
+from ..services.food_logs import (
+    find_or_create_food_log_for_datetime,
+    find_or_create_meal_log,
+)
 from ..services.user_food_history import UserFoodHistoryService
 
 router = APIRouter(tags=["Saved Meals"], responses=AUTHENTICATED_RESPONSES)
@@ -173,7 +176,7 @@ def log_saved_meal(
         user_id=user_id,
         target_date=target_date,
     )
-    meal_log = _find_or_create_meal_log(
+    meal_log = find_or_create_meal_log(
         db,
         food_log_id=food_log.food_log_id,
         meal_type=meal_type,
@@ -289,29 +292,3 @@ def _find_or_create_food_log(
         log_date=target_date,
     )
     return food_log
-
-
-def _find_or_create_meal_log(
-    db: Session,
-    *,
-    food_log_id: int,
-    meal_type: str,
-    meal_logged_at: datetime,
-) -> MealLog:
-    meal_logs = db.execute(
-        select(MealLog).where(MealLog.food_log_id == food_log_id)
-    ).scalars().all()
-    normalized_type = meal_type.lower()
-
-    for meal_log in meal_logs:
-        if meal_log.meal_type.strip().lower() == normalized_type:
-            return meal_log
-
-    meal_log = MealLog(
-        food_log_id=food_log_id,
-        meal_type=meal_type,
-        meal_logged_at=meal_logged_at,
-    )
-    db.add(meal_log)
-    db.flush()
-    return meal_log
