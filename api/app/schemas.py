@@ -422,3 +422,39 @@ class MealPlanOut(BaseModel):
     summary: str = Field(min_length=1, max_length=800)
     estimate_notice: str = Field(min_length=1, max_length=255)
     meal_groups: list[MealPlanMealGroup] = Field(min_length=1, max_length=6)
+
+
+class RecentFoodLogRequest(BaseModel):
+    # Diary date/time to log against. Only its calendar day picks the diary.
+    log_date: datetime
+    # Defaults to the meal the food was last logged in.
+    meal_type: str | None = Field(default=None, min_length=1, max_length=100)
+    # Multiplies the remembered portion, e.g. 2 for a double helping.
+    servings: float = Field(default=1, gt=0, le=100)
+
+
+class DiaryCopyRequest(BaseModel):
+    source_day: date
+    target_day: date
+    # Copy one meal only. Omit to copy every meal of the day (water excluded).
+    meal_type: str | None = Field(default=None, min_length=1, max_length=100)
+    # Put a copied meal into a different meal, e.g. last night's dinner as
+    # today's lunch. Only allowed together with meal_type.
+    target_meal_type: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class DiaryCopyResult(BaseModel):
+    food_log_id: int
+    items_copied: int = Field(ge=1)
+    meal_types: list[str]
+
+
+class QuickAddRequest(BaseModel):
+    log_date: datetime
+    meal_type: str = Field(min_length=1, max_length=100)
+    calories: float = Field(gt=0, le=20000)
+    protein: float | None = Field(default=None, ge=0, le=2000)
+    carbs: float | None = Field(default=None, ge=0, le=2000)
+    fat: float | None = Field(default=None, ge=0, le=1000)
+    # Optional label such as "Office cake". Blank means "Quick add".
+    name: str | None = Field(default=None, max_length=255)

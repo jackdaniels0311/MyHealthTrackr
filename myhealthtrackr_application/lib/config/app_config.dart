@@ -96,6 +96,13 @@ class AppConfig {
   static Uri userSavedMealLogUri(int userId, int savedMealId) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/saved-meals/$savedMealId/log',
   );
+  static Uri userRecentFoodLogUri(int userId, int userFoodItemId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/recent-foods/$userFoodItemId/log',
+  );
+  static Uri userDiaryCopyUri(int userId) =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/diary/copy');
+  static Uri userQuickAddUri(int userId) =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/quick-add');
   static Uri userMealPlanGenerateUri(int userId) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/meal-plans/generate',
   );

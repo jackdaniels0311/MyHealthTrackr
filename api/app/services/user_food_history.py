@@ -10,6 +10,11 @@ from ..models import FoodLog, MealItem, MealLog, UserFoodItem
 from ..schemas import FoodNutrients, FoodSearchResult
 
 
+# Names that are logged as diary entries but are not real foods, so they are
+# kept out of the personal food history (and out of the recent foods list).
+EXCLUDED_HISTORY_NAMES = frozenset({"water", "quick add"})
+
+
 class UserFoodHistoryService:
     def sync_history_entry(
         self,
@@ -21,7 +26,11 @@ class UserFoodHistoryService:
     ) -> None:
         normalized_name = self.normalize_name(normalized_name)
         normalized_meal_type = self.normalize_meal_type(meal_type)
-        if not normalized_name or normalized_name == "water" or not normalized_meal_type:
+        if (
+            not normalized_name
+            or normalized_name in EXCLUDED_HISTORY_NAMES
+            or not normalized_meal_type
+        ):
             return
 
         history_item = db.scalar(
@@ -103,7 +112,7 @@ class UserFoodHistoryService:
 
         for name in names:
             normalized_name = self.normalize_name(name)
-            if not normalized_name or normalized_name == "water":
+            if not normalized_name or normalized_name in EXCLUDED_HISTORY_NAMES:
                 continue
             self.sync_history_entry(
                 db,
