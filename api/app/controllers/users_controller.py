@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..core.api_docs import CONFLICT_RESPONSES
+from ..core.api_docs import CONFLICT_RESPONSES, RATE_LIMITED_RESPONSES
 from ..core.auth import get_current_user
+from ..core.rate_limit import limit_sign_up
 from ..database.session import get_db
 from ..dependencies import enforce_user_scope, require_user
 from ..models import User
@@ -13,7 +14,13 @@ from ..core.security import hash_password
 router = APIRouter(tags=["Users"], responses=CONFLICT_RESPONSES)
 
 
-@router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/users",
+    response_model=UserOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_sign_up)],
+    responses=RATE_LIMITED_RESPONSES,
+)
 def create_user(user: UserCreate, db: Session = Depends(get_db)):
     email = user.email.lower()
     existing_user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()

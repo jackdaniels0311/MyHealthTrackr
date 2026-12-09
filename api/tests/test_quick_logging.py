@@ -1,26 +1,18 @@
+import support  # noqa: F401  (must come before app imports)
+
 import os
-import sys
 import unittest
 from datetime import date, datetime
 
-if sys.version_info < (3, 10):
-    raise unittest.SkipTest("API tests require Python 3.10+ for PEP 604 annotations.")
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-os.environ.setdefault("JWT_SECRET", "x" * 32)
-
-try:
-    from fastapi.testclient import TestClient
-    from sqlalchemy import create_engine, select
-    from sqlalchemy.orm import sessionmaker
-    from sqlalchemy.pool import StaticPool
-
-    from app.core.auth import get_current_user
-    from app.database.session import Base, get_db
-    from app.main import app
-    from app.models import FoodLog, MealItem, MealLog, User, UserFoodItem
-except ModuleNotFoundError as exc:
-    raise unittest.SkipTest(f"API test dependency is missing: {exc.name}") from exc
+from app.core.auth import get_current_user
+from app.database.session import Base, get_db
+from app.main import app
+from app.models import FoodLog, MealItem, MealLog, User, UserFoodItem
 
 
 YESTERDAY = date(2026, 12, 8)

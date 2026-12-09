@@ -1,23 +1,15 @@
+import support  # noqa: F401  (must come before app imports)
+
 import importlib
 import os
-import sys
 import unittest
 from datetime import date
 
-if sys.version_info < (3, 10):
-    raise unittest.SkipTest("API tests require Python 3.10+ for PEP 604 annotations.")
+from pydantic import ValidationError
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-os.environ.setdefault("JWT_SECRET", "x" * 32)
-
-try:
-    from pydantic import ValidationError
-
-    from app.models import UserProfile
-    from app.schemas import MealPlanModelResult, UserProfileIn
-    from app.services import gemini_meal_plans
-except ModuleNotFoundError as exc:
-    raise unittest.SkipTest(f"API test dependency is missing: {exc.name}") from exc
+from app.models import UserProfile
+from app.schemas import MealPlanModelResult, UserProfileIn
+from app.services import gemini_meal_plans
 
 
 class SecurityRegressionTests(unittest.TestCase):
