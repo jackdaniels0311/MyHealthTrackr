@@ -50,6 +50,32 @@ class FakeHealthStore implements HealthStore {
   @override
   Future<double?> activeCalories(DateTime from, DateTime to) async => active;
 
+  /// Every day from [from] to [to] gets [active] / [stepCount].
+  Map<DateTime, double> _everyDay(DateTime from, DateTime to, num? value) => {
+    if (value != null)
+      for (
+        var day = DateTime(from.year, from.month, from.day);
+        !day.isAfter(to);
+        day = DateTime(day.year, day.month, day.day + 1)
+      )
+        day: value.toDouble(),
+  };
+
+  final List<(DateTime, DateTime)> dailyQueries = [];
+
+  @override
+  Future<Map<DateTime, double>> dailyActiveCalories(
+    DateTime from,
+    DateTime to,
+  ) async {
+    dailyQueries.add((from, to));
+    return _everyDay(from, to, active);
+  }
+
+  @override
+  Future<Map<DateTime, double>> dailySteps(DateTime from, DateTime to) async =>
+      _everyDay(from, to, stepCount);
+
   @override
   Future<List<HealthWorkout>> workouts(DateTime from, DateTime to) async =>
       workoutList;
@@ -423,6 +449,46 @@ void main() {
       },
     );
 
+    test('a year is one daily query per figure, not one per day', () async {
+      await service.turnOn();
+      final days = await service.fetchRecentActivity(days: 365);
+      expect(days, hasLength(365));
+      expect(store.dailyQueries, hasLength(1));
+      expect(days.first.date, DateTime(2025, 12, 11));
+      expect(days.every((day) => day.activeKcal == 312), isTrue);
+    });
+
+    testWidgets('range chips switch the charts to weekly and monthly bars', (
+      tester,
+    ) async {
+      await service.turnOn();
+      tester.view.physicalSize = const Size(1170, 4000);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: ActivityPage(service: service)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Daily average'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const ValueKey('activity-range-threeMonths')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Daily average'), findsNWidgets(2));
+      expect(store.dailyQueries.last.$1, DateTime(2026, 9, 11));
+
+      final year = find.byKey(const ValueKey('activity-range-year'));
+      await tester.ensureVisible(year);
+      await tester.pumpAndSettle();
+      await tester.tap(year);
+      await tester.pumpAndSettle();
+      expect(store.dailyQueries.last.$1, DateTime(2025, 12, 11));
+      // First and last month on both charts.
+      expect(find.text("Dec '25"), findsNWidgets(2));
+      expect(find.text("Dec '26"), findsNWidgets(2));
+      expect(find.text('No active calories in this period yet.'), findsNothing);
+    });
+
     test('fetchRecentActivity is empty while sync is off', () async {
       expect(await service.fetchRecentActivity(), isEmpty);
     });
@@ -474,19 +540,17 @@ void main() {
       tester.view.physicalSize = const Size(1170, 4000);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
-          home: ActivityPage(
-            service: service,
-            loadEaten: () async => [2100, null, 1800, 1950, 2200, 1700, 1500],
-          ),
-        ),
+        MaterialApp(home: ActivityPage(service: service)),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Today'), findsWidgets);
       expect(find.text('312 kcal'), findsOneWidget);
       expect(find.text('6,480 / 10,000'), findsOneWidget);
-      expect(find.text('Eaten vs burned'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+      expect(find.text('Burned'), findsWidgets);
+      expect(find.text('Eaten vs burned'), findsNothing);
+      expect(find.text('Avg 312 kcal'), findsOneWidget);
       expect(find.text('Avg 6,480'), findsOneWidget);
       expect(find.text('Workouts this week'), findsOneWidget);
       expect(find.text('Strength training'), findsWidgets);
@@ -503,15 +567,10 @@ void main() {
       tester.view.physicalSize = const Size(1170, 4000);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
-          home: ActivityPage(
-            service: service,
-            loadEaten: () async => List<double?>.filled(7, null),
-          ),
-        ),
+        MaterialApp(home: ActivityPage(service: service)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No meals or activity this week yet.'), findsOneWidget);
+      expect(find.text('No active calories this week yet.'), findsOneWidget);
       expect(find.text('No steps recorded this week yet.'), findsOneWidget);
     });
   });

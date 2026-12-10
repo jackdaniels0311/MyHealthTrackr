@@ -152,6 +152,13 @@ abstract class HealthStore {
   /// a watch and a phone both recorded them. Null when there is no data.
   Future<double?> activeCalories(DateTime from, DateTime to);
 
+  /// Active calories for each day from [from] (a midnight) to [to], keyed
+  /// by local midnight. Days with no data are left out.
+  Future<Map<DateTime, double>> dailyActiveCalories(DateTime from, DateTime to);
+
+  /// Steps for each day, like [dailyActiveCalories].
+  Future<Map<DateTime, double>> dailySteps(DateTime from, DateTime to);
+
   /// Workouts that started between [from] and [to], oldest first.
   Future<List<HealthWorkout>> workouts(DateTime from, DateTime to);
 
@@ -292,6 +299,44 @@ class PluginHealthStore implements HealthStore {
       }
     }
     return total;
+  }
+
+  @override
+  Future<Map<DateTime, double>> dailyActiveCalories(
+    DateTime from,
+    DateTime to,
+  ) => _daily(HealthDataType.ACTIVE_ENERGY_BURNED, from, to);
+
+  @override
+  Future<Map<DateTime, double>> dailySteps(DateTime from, DateTime to) =>
+      _daily(HealthDataType.STEPS, from, to);
+
+  /// One interval query cut into days, so a year is a single call. Each
+  /// bucket counts once across a watch and a phone.
+  Future<Map<DateTime, double>> _daily(
+    HealthDataType type,
+    DateTime from,
+    DateTime to,
+  ) async {
+    await _configure();
+    if (!to.isAfter(from)) return const {};
+    final points = await _health.getHealthIntervalDataFromTypes(
+      startDate: from,
+      endDate: to,
+      types: [type],
+      interval: const Duration(days: 1).inSeconds,
+    );
+    final totals = <DateTime, double>{};
+    for (final point in points) {
+      if (point.value case NumericHealthValue(:final numericValue)) {
+        // Buckets are 24 hours, so across a clock change they start an hour
+        // off midnight; the middle of the bucket is always the right day.
+        final middle = point.dateFrom.toLocal().add(const Duration(hours: 12));
+        final day = DateTime(middle.year, middle.month, middle.day);
+        totals[day] = (totals[day] ?? 0) + numericValue.toDouble();
+      }
+    }
+    return totals;
   }
 
   @override

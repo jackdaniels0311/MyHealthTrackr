@@ -346,35 +346,43 @@ class HealthSyncService extends ChangeNotifier {
     final today = DateTime(now.year, now.month, now.day);
     final first = DateTime(today.year, today.month, today.day - (days - 1));
 
-    List<HealthWorkout> workouts = const [];
-    try {
-      workouts = await _store.workouts(first, now);
-    } catch (_) {}
-
-    final result = <ActivityDay>[];
-    for (var i = 0; i < days; i++) {
-      final start = DateTime(first.year, first.month, first.day + i);
-      final next = DateTime(start.year, start.month, start.day + 1);
-      final end = next.isAfter(now) ? now : next;
-      double? kcal;
-      int? steps;
+    Future<T> orElse<T>(Future<T> Function() load, T fallback) async {
       try {
-        kcal = await _store.activeCalories(start, end);
-      } catch (_) {}
-      try {
-        steps = await _store.steps(start, end);
-      } catch (_) {}
-      result.add(
-        ActivityDay(
-          date: start,
-          activeKcal: kcal,
-          steps: steps,
-          workouts: List.unmodifiable(
-            workouts.where((w) => _isSameDay(w.start.toLocal(), start)),
-          ),
-        ),
-      );
+        return await load();
+      } catch (_) {
+        return fallback;
+      }
     }
+
+    final results = await Future.wait([
+      orElse(() => _store.dailyActiveCalories(first, now), const {}),
+      orElse(() => _store.dailySteps(first, now), const {}),
+    ]);
+    final kcal = results[0];
+    final steps = results[1];
+    final workouts = await orElse(
+      () => _store.workouts(first, now),
+      const <HealthWorkout>[],
+    );
+
+    final byDay = <DateTime, List<HealthWorkout>>{};
+    for (final workout in workouts) {
+      final start = workout.start.toLocal();
+      byDay
+          .putIfAbsent(DateTime(start.year, start.month, start.day), () => [])
+          .add(workout);
+    }
+
+    final result = [
+      for (var i = 0; i < days; i++)
+        if (DateTime(first.year, first.month, first.day + i) case final day)
+          ActivityDay(
+            date: day,
+            activeKcal: kcal[day],
+            steps: steps[day]?.round(),
+            workouts: List.unmodifiable(byDay[day] ?? const []),
+          ),
+    ];
 
     final todayData = result.last;
     _activeKcal = todayData.activeKcal ?? 0;

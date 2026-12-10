@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
-import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -13,38 +12,29 @@ import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
+import 'package:myhealthtrackr/widgets/trend_range_selector.dart';
 
-/// Steps, workouts and calories burned from Apple Health or Health Connect,
-/// next to calories eaten: today, then the last 7 days.
+/// Steps, workouts and calories burned from Apple Health or Health Connect:
+/// today, then a chosen period from 7 days to a year.
 class ActivityPage extends StatefulWidget {
-  const ActivityPage({
-    super.key,
-    this.service,
-    this.trendsService = const TrendsService(),
-    this.loadEaten,
-  });
+  const ActivityPage({super.key, this.service});
 
   /// Defaults to [HealthSyncService.instance].
   final HealthSyncService? service;
-  final TrendsService trendsService;
-
-  /// Calories eaten per day for the last 7 days, oldest first. Defaults to
-  /// the Trends API; tests pass their own.
-  final Future<List<double?>> Function()? loadEaten;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
 }
 
 class _ActivityPageState extends State<ActivityPage> {
-  static const _days = 7;
-
   HealthSyncService get _service =>
       widget.service ?? HealthSyncService.instance;
 
+  TrendRange _range = TrendRange.week;
   List<ActivityDay>? _activity;
-  List<double?>? _eaten;
+  bool _loading = false;
   bool _started = false;
+  int _requestId = 0;
 
   @override
   void didChangeDependencies() {
@@ -55,39 +45,24 @@ class _ActivityPageState extends State<ActivityPage> {
   }
 
   Future<void> _load() async {
-    final eatenFuture = _fetchEaten();
-    final activity = await _service.fetchRecentActivity(days: _days);
-    final eaten = await eatenFuture;
-    if (!mounted) return;
+    final requestId = ++_requestId;
+    final range = _range;
+    setState(() => _loading = true);
+    // At least a week, so Today and this week's workouts are always there.
+    final activity = await _service.fetchRecentActivity(
+      days: math.max(range.days, TrendRange.week.days),
+    );
+    if (!mounted || requestId != _requestId) return;
     setState(() {
       _activity = activity;
-      _eaten = eaten;
+      _loading = false;
     });
   }
 
-  /// Null when it couldn't load; the page then shows burned on its own.
-  Future<List<double?>?> _fetchEaten() async {
-    try {
-      final custom = widget.loadEaten;
-      if (custom != null) return await custom();
-      final data = await AuthScope.of(context).withAuthenticatedSession(
-        (session) => widget.trendsService.fetchTrends(
-          session: session,
-          range: TrendRange.week,
-        ),
-      );
-      final byDay = {
-        for (final day in data.days)
-          dateOnly(day.date): day.foodLogged ? day.caloriesKcal : null,
-      };
-      final today = dateOnly(DateTime.now());
-      return [
-        for (var i = _days - 1; i >= 0; i--)
-          byDay[DateTime(today.year, today.month, today.day - i)],
-      ];
-    } catch (_) {
-      return null;
-    }
+  void _selectRange(TrendRange range) {
+    if (range == _range) return;
+    setState(() => _range = range);
+    _load();
   }
 
   @override
@@ -154,69 +129,76 @@ class _ActivityPageState extends State<ActivityPage> {
     }
 
     final today = activity.last;
-    final eaten = _eaten;
+    final week = activity.sublist(activity.length - TrendRange.week.days);
     final weekWorkouts = [
-      for (final day in activity.reversed)
+      for (final day in week.reversed)
         if (day.workouts.isNotEmpty) day,
     ];
+    final ranged = activity.length > _range.days
+        ? activity.sublist(activity.length - _range.days)
+        : activity;
+    final buckets = _bucket(ranged, _range.bucketSize);
+    final perDay = _range.bucketSize != TrendBucketSize.day;
+    final period = _range == TrendRange.week ? 'this week' : 'in this period';
 
     return [
       const AppSectionHeader(title: 'Today'),
       AppCard(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        child: Column(
-          children: [
-            ActivityStatsRow(
-              burnedKcal: today.activeKcal,
-              steps: today.steps,
-              workouts: today.workouts,
-            ),
-          ],
+        child: ActivityStatsRow(
+          burnedKcal: today.activeKcal,
+          steps: today.steps,
+          workouts: today.workouts,
         ),
       ),
       const SizedBox(height: 28),
-      const AppSectionHeader(title: 'Last 7 days'),
-      _ChartPanel(
-        title: 'Eaten vs burned',
-        legend: [
-          if (eaten != null)
-            const _LegendDot(colour: eatenColour, label: 'Eaten'),
-          const _LegendDot(colour: burnedColour, label: 'Burned'),
-        ],
-        child: _DayBarChart(
-          days: [for (final day in activity) day.date],
-          series: [
-            if (eaten != null) (eaten, eatenColour, 'Eaten'),
-            (
-              [for (final day in activity) day.activeKcal],
-              burnedColour,
-              'Burned',
-            ),
-          ],
-          unit: 'kcal',
-          emptyText: 'No meals or activity this week yet.',
-        ),
+      const AppSectionHeader(title: 'History'),
+      TrendRangeSelector(
+        keyPrefix: 'activity-range',
+        selected: _range,
+        onChanged: _selectRange,
       ),
-      if (eaten == null) ...[
-        const SizedBox(height: 8),
-        _footnote('Calories eaten couldn\'t load. Pull down to try again.'),
-      ],
-      const SizedBox(height: 12),
-      _ChartPanel(
-        title: 'Steps',
-        trailing: _averageSteps(activity),
-        child: _DayBarChart(
-          days: [for (final day in activity) day.date],
-          series: [
-            (
-              [for (final day in activity) day.steps?.toDouble()],
-              stepsColour,
-              'Steps',
+      const SizedBox(height: 14),
+      AnimatedOpacity(
+        opacity: _loading ? 0.5 : 1,
+        duration: const Duration(milliseconds: 150),
+        child: Column(
+          children: [
+            _ChartPanel(
+              title: 'Burned',
+              subtitle: perDay ? 'Daily average' : null,
+              trailing: _average(ranged, (day) => day.activeKcal, ' kcal'),
+              child: _BucketBarChart(
+                buckets: buckets,
+                size: _range.bucketSize,
+                values: [
+                  for (final bucket in buckets)
+                    bucket.average((day) => day.activeKcal),
+                ],
+                colour: burnedColour,
+                unit: 'kcal',
+                emptyText: 'No active calories $period yet.',
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ChartPanel(
+              title: 'Steps',
+              subtitle: perDay ? 'Daily average' : null,
+              trailing: _average(ranged, (day) => day.steps?.toDouble(), ''),
+              child: _BucketBarChart(
+                buckets: buckets,
+                size: _range.bucketSize,
+                values: [
+                  for (final bucket in buckets)
+                    bucket.average((day) => day.steps?.toDouble()),
+                ],
+                colour: stepsColour,
+                unit: 'steps',
+                goal: dailyStepGoal.toDouble(),
+                emptyText: 'No steps recorded $period yet.',
+              ),
             ),
           ],
-          unit: 'steps',
-          goal: dailyStepGoal.toDouble(),
-          emptyText: 'No steps recorded this week yet.',
         ),
       ),
       const SizedBox(height: 28),
@@ -255,14 +237,20 @@ class _ActivityPageState extends State<ActivityPage> {
     ];
   }
 
-  String? _averageSteps(List<ActivityDay> activity) {
-    final counts = [
-      for (final day in activity)
-        if ((day.steps ?? 0) > 0) day.steps!,
-    ];
-    if (counts.isEmpty) return null;
-    final average = counts.reduce((a, b) => a + b) / counts.length;
-    return 'Avg ${CalorieBreakdownCard.formatCalories(average)}';
+  /// "Avg 6,480" over the days that have data.
+  String? _average(
+    List<ActivityDay> days,
+    double? Function(ActivityDay day) read,
+    String unit,
+  ) {
+    final values = days
+        .map(read)
+        .whereType<double>()
+        .where((value) => value > 0)
+        .toList();
+    if (values.isEmpty) return null;
+    final average = values.reduce((a, b) => a + b) / values.length;
+    return 'Avg ${CalorieBreakdownCard.formatCalories(average)}$unit';
   }
 
   Widget _footnote(String text) => Padding(
@@ -305,13 +293,13 @@ class _ChartPanel extends StatelessWidget {
   const _ChartPanel({
     required this.title,
     required this.child,
-    this.legend = const [],
+    this.subtitle,
     this.trailing,
   });
 
   final String title;
+  final String? subtitle;
   final Widget child;
-  final List<Widget> legend;
   final String? trailing;
 
   @override
@@ -324,12 +312,26 @@ class _ChartPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  style: AppTextStyles.title.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColours.textSubtle,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               if (trailing != null)
@@ -342,10 +344,6 @@ class _ChartPanel extends StatelessWidget {
                 ),
             ],
           ),
-          if (legend.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(spacing: 14, runSpacing: 6, children: legend),
-          ],
           const SizedBox(height: 14),
           SizedBox(height: 180, child: child),
         ],
@@ -354,57 +352,101 @@ class _ChartPanel extends StatelessWidget {
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.colour, required this.label});
+/// Days grouped for a chart bar: one day, a week (from Monday) or a month.
+class _Bucket {
+  _Bucket(this.days);
 
-  final Color colour;
-  final String label;
+  final List<ActivityDay> days;
 
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.textMuted,
-            fontSize: 12,
-          ),
-        ),
-      ],
-    );
+  DateTime get start => days.first.date;
+  DateTime get end => days.last.date;
+
+  /// Average over the days that have data, or null when none do.
+  double? average(double? Function(ActivityDay day) read) {
+    final values = days
+        .map(read)
+        .whereType<double>()
+        .where((value) => value > 0)
+        .toList();
+    if (values.isEmpty) return null;
+    return values.reduce((a, b) => a + b) / values.length;
   }
 }
 
-/// One group of bars per day, one bar per series, with an optional dashed
-/// goal line.
-class _DayBarChart extends StatelessWidget {
-  const _DayBarChart({
-    required this.days,
-    required this.series,
+List<_Bucket> _bucket(List<ActivityDay> days, TrendBucketSize size) {
+  DateTime keyFor(DateTime day) => switch (size) {
+    TrendBucketSize.day => day,
+    TrendBucketSize.week => DateTime(
+      day.year,
+      day.month,
+      day.day - (day.weekday - DateTime.monday),
+    ),
+    TrendBucketSize.month => DateTime(day.year, day.month),
+  };
+  final buckets = <_Bucket>[];
+  DateTime? key;
+  var current = <ActivityDay>[];
+  for (final day in days) {
+    final dayKey = keyFor(day.date);
+    if (key != null && dayKey != key) {
+      buckets.add(_Bucket(current));
+      current = [];
+    }
+    key = dayKey;
+    current.add(day);
+  }
+  if (current.isNotEmpty) buckets.add(_Bucket(current));
+  return buckets;
+}
+
+String _axisLabel(
+  _Bucket bucket,
+  TrendBucketSize size,
+  int count,
+) => switch (size) {
+  TrendBucketSize.day when count <= 7 =>
+    dateOnly(bucket.start) == dateOnly(DateTime.now())
+        ? 'Today'
+        : _weekdays[bucket.start.weekday - 1].substring(0, 1),
+  TrendBucketSize.day || TrendBucketSize.week =>
+    '${bucket.start.day} ${_months[bucket.start.month - 1]}',
+  TrendBucketSize.month =>
+    "${_months[bucket.start.month - 1]} '${(bucket.start.year % 100).toString().padLeft(2, '0')}",
+};
+
+String _tooltipLabel(_Bucket bucket, TrendBucketSize size) => switch (size) {
+  TrendBucketSize.day => _dayHeading(bucket.start),
+  TrendBucketSize.week =>
+    bucket.start.month == bucket.end.month
+        ? '${bucket.start.day}–${bucket.end.day} ${_months[bucket.end.month - 1]}'
+        : '${bucket.start.day} ${_months[bucket.start.month - 1]} – '
+              '${bucket.end.day} ${_months[bucket.end.month - 1]}',
+  TrendBucketSize.month =>
+    '${_months[bucket.start.month - 1]} ${bucket.start.year}',
+};
+
+/// One bar per bucket, with an optional dashed goal line and a message
+/// over the grid when there's nothing to show.
+class _BucketBarChart extends StatelessWidget {
+  const _BucketBarChart({
+    required this.buckets,
+    required this.size,
+    required this.values,
+    required this.colour,
     required this.unit,
+    required this.emptyText,
     this.goal,
-    this.emptyText = 'Nothing recorded this week yet.',
   });
 
-  final List<DateTime> days;
-  final List<(List<double?>, Color, String)> series;
+  final List<_Bucket> buckets;
+  final TrendBucketSize size;
+  final List<double?> values;
+  final Color colour;
   final String unit;
+  final String emptyText;
   final double? goal;
 
-  /// Shown over the grid when every value is zero or missing.
-  final String emptyText;
-
-  bool get _isEmpty => series.every(
-    (entry) => entry.$1.every((value) => value == null || value <= 0),
-  );
+  bool get _isEmpty => values.every((value) => value == null || value <= 0);
 
   @override
   Widget build(BuildContext context) {
@@ -446,15 +488,21 @@ class _DayBarChart extends StatelessWidget {
 
   Widget _buildChart() {
     final maxValue = [
-      for (final (values, _, _) in series) ...values.whereType<double>(),
+      ...values.whereType<double>(),
       ?goal,
     ].fold<double>(0, math.max);
     final maxY = _niceMax(maxValue);
+    final count = buckets.length;
+    // Every bar labelled for a week; otherwise first, middle and last so
+    // labels never collide.
+    final labelled = count <= 7
+        ? {for (var i = 0; i < count; i++) i}
+        : {0, (count - 1) ~/ 2, count - 1};
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final slot = (constraints.maxWidth - 44) / math.max(days.length, 1);
-        final barWidth = (slot * 0.62 / series.length).clamp(4.0, 18.0);
+        final slot = (constraints.maxWidth - 44) / math.max(count, 1);
+        final barWidth = (slot * 0.62).clamp(3.0, 22.0);
         return BarChart(
           BarChartData(
             maxY: maxY,
@@ -493,23 +541,22 @@ class _DayBarChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 24,
+                  interval: 1,
                   getTitlesWidget: (value, meta) {
                     final index = value.round();
-                    if (index < 0 || index >= days.length) {
+                    if (value != index.toDouble() ||
+                        index < 0 ||
+                        index >= count ||
+                        !labelled.contains(index)) {
                       return const SizedBox.shrink();
                     }
-                    final isToday = index == days.length - 1;
+                    final label = _axisLabel(buckets[index], size, count);
                     return SideTitleWidget(
                       meta: meta,
                       child: Text(
-                        isToday
-                            ? 'Today'
-                            : _weekdays[days[index].weekday - 1].substring(
-                                0,
-                                1,
-                              ),
+                        label,
                         style: _axisStyle.copyWith(
-                          color: isToday
+                          color: label == 'Today'
                               ? AppColours.textPrimary
                               : AppColours.textSubtle,
                         ),
@@ -536,19 +583,18 @@ class _DayBarChart extends StatelessWidget {
                 fitInsideHorizontally: true,
                 fitInsideVertically: true,
                 getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                  final (values, colour, label) = series[rodIndex];
                   final value = values[group.x];
                   return BarTooltipItem(
-                    rodIndex == 0 ? '${_dayHeading(days[group.x])}\n' : '',
+                    '${_tooltipLabel(buckets[group.x], size)}\n',
                     AppTextStyles.label.copyWith(
                       color: AppColours.textSubtle,
                       fontSize: 12,
                     ),
                     children: [
                       TextSpan(
-                        text:
-                            '$label ${value == null ? '–' : CalorieBreakdownCard.formatCalories(value)}'
-                            '${unit == 'kcal' ? ' kcal' : ''}',
+                        text: value == null
+                            ? 'Nothing recorded'
+                            : '${CalorieBreakdownCard.formatCalories(value)} $unit',
                         style: AppTextStyles.label.copyWith(
                           color: colour,
                           fontSize: 13,
@@ -561,20 +607,18 @@ class _DayBarChart extends StatelessWidget {
               ),
             ),
             barGroups: [
-              for (var i = 0; i < days.length; i++)
+              for (var i = 0; i < count; i++)
                 BarChartGroupData(
                   x: i,
-                  barsSpace: 3,
                   barRods: [
-                    for (final (values, colour, _) in series)
-                      BarChartRodData(
-                        toY: values[i] ?? 0,
-                        width: barWidth,
-                        color: colour,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(math.min(barWidth / 2, 5)),
-                        ),
+                    BarChartRodData(
+                      toY: values[i] ?? 0,
+                      width: barWidth,
+                      color: colour,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(math.min(barWidth / 2, 5)),
                       ),
+                    ),
                   ],
                 ),
             ],
