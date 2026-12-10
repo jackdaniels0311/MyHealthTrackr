@@ -451,7 +451,7 @@ void main() {
         ),
       );
       expect(find.text('420 kcal'), findsOneWidget);
-      expect(find.text('6,480'), findsOneWidget);
+      expect(find.text('6,480 / 10,000'), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.text('Eaten'), findsNothing);
       await tester.tap(find.text('Activity'));

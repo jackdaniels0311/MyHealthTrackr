@@ -97,6 +97,8 @@ class ActivityCard extends StatelessWidget {
                   value: CalorieBreakdownCard.formatCalories(
                     stepCount.toDouble(),
                   ),
+                  suffix:
+                      ' / ${CalorieBreakdownCard.formatCalories(dailyStepGoal.toDouble())}',
                   progress: stepCount / dailyStepGoal,
                 ),
               ),
@@ -114,9 +116,13 @@ class _CompactStat extends StatelessWidget {
     required this.colour,
     required this.label,
     required this.value,
+    this.suffix,
     this.progress,
     this.muted = false,
   });
+
+  /// Smaller muted text after the value, e.g. " / 10,000".
+  final String? suffix;
 
   final IconData icon;
   final Color colour;
@@ -152,8 +158,21 @@ class _CompactStat extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              value,
+            child: Text.rich(
+              TextSpan(
+                text: value,
+                children: [
+                  if (suffix != null)
+                    TextSpan(
+                      text: suffix,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColours.textSubtle,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
+              ),
               style: AppTextStyles.body.copyWith(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
