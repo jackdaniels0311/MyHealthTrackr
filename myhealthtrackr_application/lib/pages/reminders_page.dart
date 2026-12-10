@@ -226,6 +226,7 @@ class _RemindersPageState extends State<RemindersPage>
                   key: ValueKey('reminder-remove-${kind.name}'),
                   icon: AppIcons.closeRounded,
                   tooltip: 'Remove ${kind.label} reminder',
+                  accent: AppColours.danger,
                   onPressed: () => _removeWater(setting),
                 ),
                 const SizedBox(width: 6),
