@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
 
 // Stateful widget that represents the sign-in screen.
 class SignInPage extends StatefulWidget {
@@ -107,6 +108,34 @@ class _SignInPageState extends State<SignInPage> {
       AppSnack.error(context, 'Sign in error: $e');
     } finally {
       if (mounted) setState(() => _isSigningIn = false);
+    }
+  }
+
+  /// Asks Firebase to email a password reset link.
+  Future<void> _handleForgotPassword() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _ResetPasswordDialog(initialEmail: _emailController.text.trim()),
+    );
+
+    if (!mounted || email == null) return;
+    if (!_isValidEmail(email)) {
+      AppSnack.error(context, 'Enter a valid email');
+      return;
+    }
+
+    try {
+      await AuthScope.of(context).sendPasswordReset(email);
+      if (!mounted) return;
+      AppSnack.show(
+        context,
+        "If there's an account for $email, a reset link is on its way.",
+        type: AppSnackType.success,
+      );
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      AppSnack.error(context, e.message);
     }
   }
 
@@ -395,7 +424,7 @@ class _SignInPageState extends State<SignInPage> {
 
           Center(
             child: TextButton(
-              onPressed: () {},
+              onPressed: _isSigningIn ? null : _handleForgotPassword,
               child: const Text(
                 "Forgot Password?",
                 style: TextStyle(
@@ -445,6 +474,10 @@ class _SignInPageState extends State<SignInPage> {
             ),
           ),
 
+          const SizedBox(height: 20),
+
+          GoogleSignInSection(enabled: !_isSigningIn),
+
           const SizedBox(height: 16),
 
           const Center(
@@ -475,6 +508,101 @@ class _SignInPageState extends State<SignInPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for the email to send a password reset link to.
+class _ResetPasswordDialog extends StatefulWidget {
+  const _ResetPasswordDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_ResetPasswordDialog> createState() => _ResetPasswordDialogState();
+}
+
+class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialEmail,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColours.secondary,
+      title: const Text(
+        'Reset password',
+        style: TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          color: AppColours.onDark,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Enter your email and we'll send you a link to set a new password.",
+              style: TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                color: AppColours.onDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.send,
+              autofocus: true,
+              onSubmitted: (_) => _submit(),
+              style: const TextStyle(
+                fontFamily: AppTextStyles.fontFamily,
+                color: AppColours.onDark,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppColours.inputFill,
+                hintText: 'Email',
+                hintStyle: const TextStyle(color: AppColours.textFaint),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(color: AppColours.textMuted),
+          ),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: const Text(
+            'Send link',
+            style: TextStyle(
+              color: AppColours.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

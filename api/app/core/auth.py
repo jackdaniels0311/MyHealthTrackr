@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,7 +11,19 @@ from sqlalchemy.orm import Session
 from ..database.session import get_db
 from ..models import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _bearer_token(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> str:
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return credentials.credentials
 
 def _load_jwt_secret() -> str:
     secret = os.environ.get("JWT_SECRET", "").strip()
@@ -66,7 +78,7 @@ def decode_token_payload(token: str) -> dict[str, Any]:
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(_bearer_token),
     db: Session = Depends(get_db),
 ) -> User:
     credentials_exception = HTTPException(

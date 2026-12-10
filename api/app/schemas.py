@@ -38,16 +38,18 @@ class AuthToken(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    # True only when a Firebase sign-in just created the account.
+    is_new_user: bool = False
 
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str = Field(min_length=1)
 
 
-class UserCreate(BaseModel):
+class FirebaseSignInRequest(BaseModel):
+    id_token: str = Field(min_length=1, max_length=8192)
+    # Display name to use if this sign-in creates the account.
     name: str | None = Field(default=None, max_length=255)
-    email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=72)
 
 
 class UserOut(BaseModel):

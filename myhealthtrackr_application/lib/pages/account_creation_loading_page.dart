@@ -24,8 +24,6 @@ class AccountCreationLoadingPage extends StatefulWidget {
 
 class _AccountCreationLoadingPageState
     extends State<AccountCreationLoadingPage> {
-  final AuthService _authService = const AuthService();
-
   bool _hasStarted = false;
 
   @override
@@ -38,17 +36,11 @@ class _AccountCreationLoadingPageState
 
   Future<void> _createAccount() async {
     try {
-      await _authService.createAccount(
+      await AuthScope.of(context).createAccount(
         name: widget.name,
         email: widget.email,
         password: widget.password,
       );
-
-      if (!mounted) return;
-
-      await AuthScope.of(
-        context,
-      ).login(email: widget.email, password: widget.password);
 
       if (!mounted) return;
 

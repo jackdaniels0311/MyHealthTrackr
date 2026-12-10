@@ -1,10 +1,10 @@
-import 'package:myhealthtrackr/pages/account_creation_loading_page.dart';
+import 'package:myhealthtrackr/pages/create_account_details_page.dart';
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
-import 'package:myhealthtrackr/widgets/app_snack.dart';
 
 class CreateAccountPage extends StatefulWidget {
   const CreateAccountPage({super.key});
@@ -18,42 +18,24 @@ class CreateAccountPage extends StatefulWidget {
 class _CreateAccountPageState extends State<CreateAccountPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
 
-  final _nameFocusNode = FocusNode();
   final _emailFocusNode = FocusNode();
-  final _passwordFocusNode = FocusNode();
-  final _confirmPasswordFocusNode = FocusNode();
 
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
   bool _canSubmit = false;
-  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
 
-    _nameFocusNode.addListener(_onFocusChange);
     _emailFocusNode.addListener(_onFocusChange);
-    _passwordFocusNode.addListener(_onFocusChange);
-    _confirmPasswordFocusNode.addListener(_onFocusChange);
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
 
-    _nameFocusNode.dispose();
     _emailFocusNode.dispose();
-    _passwordFocusNode.dispose();
-    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
@@ -68,49 +50,24 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   }
 
   void _updateCanSubmit() {
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final confirmPassword = _confirmPasswordController.text;
-
     setState(() {
-      _canSubmit =
-          name.isNotEmpty &&
-          _isValidEmail(email) &&
-          password.length >= 8 &&
-          password == confirmPassword;
+      _canSubmit = _isValidEmail(_emailController.text);
     });
   }
 
-  Future<void> _handleCreateAccount() async {
-    if (_isSubmitting || !_canSubmit) return;
-
+  /// Moves on to choosing a name and password for this email.
+  void _continueWithEmail() {
+    if (!_canSubmit) return;
     final formIsValid = _formKey.currentState?.validate() ?? false;
     if (!formIsValid) return;
 
-    setState(() => _isSubmitting = true);
-
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    final errorMessage = await Navigator.of(context).push<String>(
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AccountCreationLoadingPage(
-          name: name,
-          email: email,
-          password: password,
-        ),
+        builder: (_) =>
+            CreateAccountDetailsPage(email: _emailController.text.trim()),
       ),
     );
-
-    if (!mounted) return;
-
-    setState(() => _isSubmitting = false);
-
-    if (errorMessage != null) {
-      AppSnack.error(context, errorMessage);
-    }
   }
 
   @override
@@ -257,24 +214,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
             ),
           ),
           const SizedBox(height: 24),
-          _buildFieldLabel('Full name'),
-          const SizedBox(height: 8),
-          _buildTextField(
-            controller: _nameController,
-            focusNode: _nameFocusNode,
-            textInputAction: TextInputAction.next,
-            hintText: 'Enter full name',
-            prefixIcon: AppIcons.personOutlineRounded,
-            validator: (value) {
-              final text = value?.trim() ?? '';
-              if (text.isEmpty) return 'Full name is required';
-              if (text.length > 255) return 'Full name is too long';
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _emailFocusNode.requestFocus(),
-          ),
-          const SizedBox(height: 18),
           _buildFieldLabel('Email'),
           const SizedBox(height: 8),
           _buildTextField(
@@ -291,77 +230,13 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
               return null;
             },
             onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
-          ),
-          const SizedBox(height: 18),
-          _buildFieldLabel('Password'),
-          const SizedBox(height: 8),
-          _buildTextField(
-            controller: _passwordController,
-            focusNode: _passwordFocusNode,
-            obscureText: _obscurePassword,
-            textInputAction: TextInputAction.next,
-            hintText: 'Create password',
-            prefixIcon: AppIcons.lockOutlineRounded,
-            suffix: IconButton(
-              icon: Icon(
-                _obscurePassword ? AppIcons.visibility : AppIcons.visibilityOff,
-                color: AppColours.textMuted,
-              ),
-              onPressed: () {
-                setState(() => _obscurePassword = !_obscurePassword);
-              },
-            ),
-            validator: (value) {
-              final text = value ?? '';
-              if (text.isEmpty) return 'Password is required';
-              if (text.length < 8) {
-                return 'Password must be at least 8 characters';
-              }
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
-          ),
-          const SizedBox(height: 18),
-          _buildFieldLabel('Confirm password'),
-          const SizedBox(height: 8),
-          _buildTextField(
-            controller: _confirmPasswordController,
-            focusNode: _confirmPasswordFocusNode,
-            obscureText: _obscureConfirmPassword,
-            textInputAction: TextInputAction.done,
-            hintText: 'Confirm password',
-            prefixIcon: AppIcons.lockResetRounded,
-            suffix: IconButton(
-              icon: Icon(
-                _obscureConfirmPassword
-                    ? AppIcons.visibility
-                    : AppIcons.visibilityOff,
-                color: AppColours.textMuted,
-              ),
-              onPressed: () {
-                setState(
-                  () => _obscureConfirmPassword = !_obscureConfirmPassword,
-                );
-              },
-            ),
-            validator: (value) {
-              final text = value ?? '';
-              if (text.isEmpty) return 'Please confirm your password';
-              if (text != _passwordController.text) {
-                return 'Passwords do not match';
-              }
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _handleCreateAccount(),
+            onFieldSubmitted: (_) => _continueWithEmail(),
           ),
           const SizedBox(height: 22),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _isSubmitting ? null : _handleCreateAccount,
+              onPressed: _continueWithEmail,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 backgroundColor: _canSubmit
@@ -372,25 +247,18 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppColours.onDark,
-                      ),
-                    )
-                  : const Text(
-                      'Create Account',
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        fontSize: 16,
-                        color: AppColours.onDark,
-                      ),
-                    ),
+              child: const Text(
+                'Continue with email',
+                style: TextStyle(
+                  fontFamily: AppTextStyles.fontFamily,
+                  fontSize: 16,
+                  color: AppColours.onDark,
+                ),
+              ),
             ),
           ),
+          const SizedBox(height: 20),
+          const GoogleSignInSection(),
           const SizedBox(height: 16),
           Center(
             child: Text(

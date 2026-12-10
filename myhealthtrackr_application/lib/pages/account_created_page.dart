@@ -324,7 +324,8 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
     ),
     const _ProfileSetupStep(
       title: 'Date of birth',
-      subtitle: 'Let us know your date of birth. You must be at least 18 years old to use MyHealthTrackr.',
+      subtitle:
+          'Let us know your date of birth. You must be at least 18 years old to use MyHealthTrackr.',
     ),
     const _ProfileSetupStep(
       title: 'Gender',

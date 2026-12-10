@@ -1,8 +1,8 @@
 """In-memory rate limiting for the endpoints that are worth abusing.
 
-Login, token refresh and sign-up are limited per client address so passwords
-can't be brute-forced, and login is also limited per email address so one
-account can't be attacked from many addresses. Meal plan generation is limited
+Firebase sign-in (the exchange of a Firebase ID token for API tokens) and token
+refresh are limited per client address. Passwords themselves are checked by
+Firebase, which has its own brute-force protection. Meal plan generation is limited
 per user because every call spends Gemini API quota.
 
 The counters live in this process's memory, which suits the single uvicorn
@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from typing import Callable
 
 from fastapi import Depends, HTTPException, Request, status
-from fastapi.security import OAuth2PasswordRequestForm
 
 from ..dependencies import enforce_user_scope
 from ..models import User
@@ -104,10 +103,8 @@ def _describe_seconds(seconds: int) -> str:
 
 limiter = RateLimiter()
 
-LOGIN_PER_CLIENT = _limit_from_env("RATE_LIMIT_LOGIN_PER_CLIENT", "10/60")
-LOGIN_PER_EMAIL = _limit_from_env("RATE_LIMIT_LOGIN_PER_EMAIL", "20/900")
+FIREBASE_SIGN_IN_PER_CLIENT = _limit_from_env("RATE_LIMIT_FIREBASE_SIGN_IN_PER_CLIENT", "10/60")
 REFRESH_PER_CLIENT = _limit_from_env("RATE_LIMIT_REFRESH_PER_CLIENT", "30/60")
-SIGNUP_PER_CLIENT = _limit_from_env("RATE_LIMIT_SIGNUP_PER_CLIENT", "10/3600")
 MEAL_PLAN_SHORT = _limit_from_env("RATE_LIMIT_MEAL_PLAN_SHORT", "5/600")
 MEAL_PLAN_DAILY = _limit_from_env("RATE_LIMIT_MEAL_PLAN_DAILY", "30/86400")
 
@@ -118,21 +115,12 @@ def _client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def limit_login(
-    request: Request,
-    form_data: OAuth2PasswordRequestForm = Depends(),
-) -> None:
-    limiter.hit(f"login:client:{_client_address(request)}", LOGIN_PER_CLIENT)
-    email = form_data.username.strip().lower()
-    limiter.hit(f"login:email:{email}", LOGIN_PER_EMAIL)
+def limit_firebase_sign_in(request: Request) -> None:
+    limiter.hit(f"firebase-sign-in:client:{_client_address(request)}", FIREBASE_SIGN_IN_PER_CLIENT)
 
 
 def limit_token_refresh(request: Request) -> None:
     limiter.hit(f"refresh:client:{_client_address(request)}", REFRESH_PER_CLIENT)
-
-
-def limit_sign_up(request: Request) -> None:
-    limiter.hit(f"signup:client:{_client_address(request)}", SIGNUP_PER_CLIENT)
 
 
 def limit_meal_plan_generation(

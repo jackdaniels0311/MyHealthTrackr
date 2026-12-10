@@ -20,12 +20,10 @@ class AppConfig {
     return _requireSecureReleaseUrl(_normalizeBaseUrl(baseUrl));
   }
 
-  static Uri authLoginUri() =>
-      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/auth/login');
+  static Uri authFirebaseUri() =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/auth/firebase');
   static Uri authRefreshUri() =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/auth/refresh');
-  static Uri userCreateUri() =>
-      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users');
   static Uri userMeUri() =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/me');
   static Uri userProfileUri() =>

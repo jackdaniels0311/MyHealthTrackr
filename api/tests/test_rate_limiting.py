@@ -9,7 +9,7 @@ from app.controllers import meal_plans_controller
 from app.core import rate_limit
 from app.core.auth import create_refresh_token
 from app.core.rate_limit import RateLimit, RateLimiter
-from support import PASSWORD, ApiTestCase
+from support import ApiTestCase
 from test_meal_plans import DEFAULT_GROUPS, gemini_response
 
 
@@ -70,30 +70,24 @@ class RateLimiterTests(unittest.TestCase):
 
 
 class EndpointRateLimitTests(ApiTestCase):
-    def _login(self, email="one@example.com", password=PASSWORD):
-        return self.client.post("/auth/login", data={"username": email, "password": password})
+    def _sign_in(self, token="good"):
+        return self.client.post("/auth/firebase", json={"id_token": token})
 
-    def test_login_is_limited_per_client(self):
-        with mock.patch.object(rate_limit, "LOGIN_PER_CLIENT", RateLimit(3, 60)):
+    def test_firebase_sign_in_is_limited_per_client(self):
+        self.firebase.add("good", "uid-one", "one@example.com")
+        with mock.patch.object(rate_limit, "FIREBASE_SIGN_IN_PER_CLIENT", RateLimit(3, 60)):
             for _ in range(3):
-                self.assertStatus(self._login(password="wrong-password"), 401)
-            blocked = self._login()  # even the right password is refused now
+                self.assertStatus(self._sign_in("bad-token"), 401)
+            blocked = self._sign_in()  # even a valid token is refused now
         self.assertStatus(blocked, 429)
         self.assertIn("Retry-After", blocked.headers)
         self.assertIn("try again", blocked.json()["detail"])
 
-    def test_login_is_limited_per_email(self):
-        with mock.patch.object(rate_limit, "LOGIN_PER_EMAIL", RateLimit(2, 900)):
-            self._login(password="wrong-password")
-            self._login(email="ONE@example.com", password="wrong-password")
-            self.assertStatus(self._login(), 429)
-            # Another account from the same client is unaffected.
-            self.assertStatus(self._login(email="two@example.com"), 200)
-
-    def test_default_login_limit(self):
-        for _ in range(rate_limit.LOGIN_PER_CLIENT.count):
-            self.assertStatus(self._login(password="wrong-password"), 401)
-        self.assertStatus(self._login(), 429)
+    def test_default_firebase_sign_in_limit(self):
+        self.firebase.add("good", "uid-one", "one@example.com")
+        for _ in range(rate_limit.FIREBASE_SIGN_IN_PER_CLIENT.count):
+            self.assertStatus(self._sign_in(), 200)
+        self.assertStatus(self._sign_in(), 429)
 
     def test_refresh_is_limited(self):
         token = create_refresh_token(subject="1")
@@ -101,14 +95,6 @@ class EndpointRateLimitTests(ApiTestCase):
             for _ in range(2):
                 self.assertStatus(self.client.post("/auth/refresh", json={"refresh_token": token}), 200)
             self.assertStatus(self.client.post("/auth/refresh", json={"refresh_token": token}), 429)
-
-    def test_sign_up_is_limited(self):
-        with mock.patch.object(rate_limit, "SIGNUP_PER_CLIENT", RateLimit(2, 3600)):
-            for i in range(2):
-                body = {"email": f"new{i}@example.com", "password": "s3cret-pass"}
-                self.assertStatus(self.client.post("/users", json=body), 201)
-            body = {"email": "new9@example.com", "password": "s3cret-pass"}
-            self.assertStatus(self.client.post("/users", json=body), 429)
 
     def _patch_gemini(self):
         return mock.patch.object(

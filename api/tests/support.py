@@ -28,8 +28,8 @@ try:
     from sqlalchemy.pool import StaticPool
 
     from app.core.auth import create_access_token
+    from app.core.firebase import FirebaseIdentity, FirebaseTokenError, get_firebase_verifier
     from app.core.rate_limit import limiter
-    from app.core.security import hash_password
     from app.database.session import Base, get_db
     from app.main import app
     from app.models import User
@@ -40,9 +40,36 @@ except ModuleNotFoundError as exc:
     ) from exc
 
 
-PASSWORD = "correct-horse-battery"
-# Hashing is deliberately slow, so do it once for every test user.
-PASSWORD_HASH = hash_password(PASSWORD)
+class FakeFirebaseVerifier:
+    """Stands in for Google's token check: tokens are keys into ``identities``."""
+
+    def __init__(self):
+        self.identities: dict[str, FirebaseIdentity] = {}
+
+    def add(
+        self,
+        token: str,
+        uid: str,
+        email: str | None,
+        *,
+        email_verified: bool = True,
+        name: str | None = None,
+        provider: str = "password",
+    ) -> str:
+        self.identities[token] = FirebaseIdentity(
+            uid=uid,
+            email=email,
+            email_verified=email_verified,
+            name=name,
+            sign_in_provider=provider,
+        )
+        return token
+
+    def verify(self, id_token: str) -> FirebaseIdentity:
+        try:
+            return self.identities[id_token]
+        except KeyError:
+            raise FirebaseTokenError("unknown test token") from None
 
 
 class ApiTestCase(unittest.TestCase):
@@ -64,8 +91,8 @@ class ApiTestCase(unittest.TestCase):
         with self.SessionLocal() as db:
             db.add_all(
                 [
-                    User(id=1, name="One", email="one@example.com", password_hashed=PASSWORD_HASH),
-                    User(id=2, name="Two", email="two@example.com", password_hashed=PASSWORD_HASH),
+                    User(id=1, name="One", email="one@example.com", firebase_uid="uid-one"),
+                    User(id=2, name="Two", email="two@example.com", firebase_uid="uid-two"),
                 ]
             )
             db.commit()
@@ -78,6 +105,8 @@ class ApiTestCase(unittest.TestCase):
                 db.close()
 
         app.dependency_overrides[get_db] = override_get_db
+        self.firebase = FakeFirebaseVerifier()
+        app.dependency_overrides[get_firebase_verifier] = lambda: self.firebase
         limiter.reset()
         self.client = TestClient(app)
         self.login_as(1)
@@ -135,4 +164,4 @@ class ApiTestCase(unittest.TestCase):
         return response.json()
 
 
-__all__ = ["ApiTestCase", "PASSWORD", "TestClient", "app", "limiter"]
+__all__ = ["ApiTestCase", "FakeFirebaseVerifier", "TestClient", "app", "limiter"]

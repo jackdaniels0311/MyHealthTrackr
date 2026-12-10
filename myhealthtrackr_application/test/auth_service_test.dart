@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_token_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_api_client.dart';
+import 'support/fake_identity_provider.dart';
 import 'support/fake_server.dart';
 
 Map<String, dynamic> tokens(int userId) => {
@@ -54,50 +55,55 @@ void main() {
     });
     tearDown(() => server.close());
 
-    test('login posts a form and returns the session', () async {
-      server.handler = (_) => (200, tokens(3));
-      final session = await service.login(
-        email: 'me+test@example.com',
-        password: 'p&ss word',
+    test('exchanges the Firebase token and reads the session', () async {
+      server.handler = (_) => (200, {...tokens(3), 'is_new_user': true});
+      final session = await service.exchangeFirebaseToken(
+        idToken: 'firebase-id-token',
+        name: '  New Person ',
       );
 
       expect(session.userId, 3);
+      expect(session.isNewUser, isTrue);
       final request = server.requests.single;
-      expect(request.path, '/auth/login');
-      expect(
-        request.headers.contentType?.mimeType,
-        'application/x-www-form-urlencoded',
-      );
-      expect(Uri.splitQueryString(request.body), {
-        'username': 'me+test@example.com',
-        'password': 'p&ss word',
+      expect(request.path, '/auth/firebase');
+      expect(request.json, {
+        'id_token': 'firebase-id-token',
+        'name': 'New Person',
       });
     });
 
-    test('login shows the server reason, including rate limiting', () async {
+    test('leaves out a blank name and defaults is_new_user to false', () async {
+      server.handler = (_) => (200, tokens(3));
+      final session = await service.exchangeFirebaseToken(
+        idToken: 't',
+        name: '  ',
+      );
+      expect(session.isNewUser, isFalse);
+      expect(server.requests.single.json, {'id_token': 't'});
+    });
+
+    test('passes on the server reason and status', () async {
       server.handler = (_) => (
         429,
         {'detail': 'Too many attempts. Please wait 1 minute and try again.'},
       );
       await expectLater(
-        service.login(email: 'a@b.co', password: 'x'),
+        service.exchangeFirebaseToken(idToken: 't'),
         throwsA(
-          isA<AuthFailure>().having(
-            (e) => e.message,
-            'message',
-            contains('Too many attempts'),
-          ),
+          isA<AuthFailure>()
+              .having((e) => e.message, 'message', contains('Too many'))
+              .having((e) => e.statusCode, 'statusCode', 429),
         ),
       );
 
-      server.handler = (_) => (401, {'detail': 'Incorrect email or password'});
+      server.handler = (_) => (401, {'detail': 'Invalid sign-in token'});
       await expectLater(
-        service.login(email: 'a@b.co', password: 'x'),
+        service.exchangeFirebaseToken(idToken: 't'),
         throwsA(
           isA<AuthFailure>().having(
             (e) => e.message,
             'message',
-            'Incorrect email or password',
+            'Invalid sign-in token',
           ),
         ),
       );
@@ -111,18 +117,6 @@ void main() {
         'refresh_token': 'the-refresh-token',
       });
     });
-
-    test('create account posts the new user', () async {
-      server.handler = (_) =>
-          (201, {'id': 9, 'email': 'new@example.com', 'is_active': true});
-      await service.createAccount(
-        name: 'New',
-        email: 'new@example.com',
-        password: 'longenough',
-      );
-      expect(server.requests.single.path, '/users');
-      expect(server.requests.single.json['email'], 'new@example.com');
-    });
   });
 
   group('AuthController.withAuthenticatedSession', () {
@@ -135,6 +129,7 @@ void main() {
       controller = AuthController(
         authService: authService,
         tokenStore: _MemoryTokenStore(),
+        identityProvider: FakeIdentityProvider(),
       );
       await controller.login(email: 'one@example.com', password: 'pw');
     });
@@ -183,9 +178,9 @@ class _ScriptedAuthService extends AuthService {
   bool refreshFails = false;
 
   @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
+  Future<AuthSession> exchangeFirebaseToken({
+    required String idToken,
+    String? name,
   }) async => fakeSession(userId: 1);
 
   @override

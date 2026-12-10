@@ -5,9 +5,16 @@ import 'dart:async';
 import 'package:myhealthtrackr/config/app_config.dart';
 
 class AuthFailure implements Exception {
-  const AuthFailure(this.message, {this.isNetworkError = false});
+  const AuthFailure(
+    this.message, {
+    this.isNetworkError = false,
+    this.statusCode,
+  });
 
   final String message;
+
+  /// The API's HTTP status, when the API refused the request.
+  final int? statusCode;
 
   /// The server couldn't be reached, so nothing is known about the session.
   final bool isNetworkError;
@@ -21,11 +28,15 @@ class AuthSession {
     required this.accessToken,
     required this.refreshToken,
     required this.tokenType,
+    this.isNewUser = false,
   });
 
   final String accessToken;
   final String refreshToken;
   final String tokenType;
+
+  /// True when the sign-in that produced this session created the account.
+  final bool isNewUser;
 
   String get authorizationValue => '$tokenType $accessToken';
 
@@ -89,74 +100,25 @@ class AuthService {
 
   final HttpClient Function()? _clientFactory;
 
-  Future<void> createAccount({
-    required String name,
-    required String email,
-    required String password,
+  /// Exchanges a Firebase ID token for MyHealthTrackr API tokens.
+  ///
+  /// [name] is only used if this sign-in creates the account.
+  Future<AuthSession> exchangeFirebaseToken({
+    required String idToken,
+    String? name,
   }) async {
     final httpClient = (_clientFactory ?? HttpClient.new).call();
 
     try {
-      final request = await httpClient.postUrl(AppConfig.userCreateUri());
+      final request = await httpClient.postUrl(AppConfig.authFirebaseUri());
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      final trimmedName = name?.trim() ?? '';
       request.write(
         jsonEncode({
-          'name': name.trim().isEmpty ? null : name.trim(),
-          'email': email.trim(),
-          'password': password,
+          'id_token': idToken,
+          if (trimmedName.isNotEmpty) 'name': trimmedName,
         }),
-      );
-
-      final response = await request.close().timeout(
-        const Duration(seconds: 15),
-      );
-
-      final responseBody = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 15));
-
-      final responseJson = _decodeObject(responseBody);
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return;
-      }
-
-      throw AuthFailure(
-        responseJson?['detail']?.toString() ??
-            'Unable to create account. Please try again.',
-      );
-    } on TimeoutException {
-      throw const AuthFailure(
-        'Create account request timed out. Check API_BASE_URL and that the backend is reachable.',
-      );
-    } on SocketException {
-      throw const AuthFailure(
-        'Unable to reach the server. Check API_BASE_URL and that your backend is running.',
-      );
-    } on FormatException {
-      throw const AuthFailure('The server response was not valid JSON.');
-    } finally {
-      httpClient.close(force: true);
-    }
-  }
-
-  Future<AuthSession> login({
-    required String email,
-    required String password,
-  }) async {
-    final httpClient = (_clientFactory ?? HttpClient.new).call();
-
-    try {
-      final request = await httpClient.postUrl(AppConfig.authLoginUri());
-      request.headers.set(
-        HttpHeaders.contentTypeHeader,
-        'application/x-www-form-urlencoded',
-      );
-      request.write(
-        'username=${Uri.encodeQueryComponent(email)}'
-        '&password=${Uri.encodeQueryComponent(password)}',
       );
 
       final response = await request.close().timeout(
@@ -176,15 +138,23 @@ class AuthService {
 
       throw AuthFailure(
         responseJson?['detail']?.toString() ??
-            'Login failed. Please check your email and password.',
+            'Sign-in failed. Please try again.',
+        statusCode: response.statusCode,
       );
     } on TimeoutException {
       throw const AuthFailure(
-        'Login request timed out. Check API_BASE_URL and that the backend is reachable.',
+        'Sign-in timed out. Check your connection and try again.',
+        isNetworkError: true,
       );
     } on SocketException {
       throw const AuthFailure(
-        'Unable to reach the server. Check API_BASE_URL and that your backend is running.',
+        'Unable to reach the server. Check your connection and try again.',
+        isNetworkError: true,
+      );
+    } on HttpException {
+      throw const AuthFailure(
+        'Unable to reach the server. Check your connection and try again.',
+        isNetworkError: true,
       );
     } on FormatException {
       throw const AuthFailure('The server response was not valid JSON.');
@@ -269,6 +239,7 @@ class AuthService {
       accessToken: accessToken,
       refreshToken: refreshToken,
       tokenType: responseJson?['token_type']?.toString() ?? 'bearer',
+      isNewUser: responseJson?['is_new_user'] == true,
     );
   }
 }

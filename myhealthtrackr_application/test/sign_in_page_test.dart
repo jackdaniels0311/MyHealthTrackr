@@ -9,14 +9,17 @@ import 'package:myhealthtrackr/services/auth_token_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_api_client.dart';
+import 'support/fake_identity_provider.dart';
 
 void main() {
   late _FakeAuthService authService;
+  late FakeIdentityProvider identity;
   late AuthController controller;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     authService = _FakeAuthService();
+    identity = FakeIdentityProvider();
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
@@ -24,6 +27,7 @@ void main() {
     controller = AuthController(
       authService: authService,
       tokenStore: _MemoryTokenStore(),
+      identityProvider: identity,
     );
     await tester.binding.setSurfaceSize(const Size(430, 932));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -56,14 +60,14 @@ void main() {
   ) async {
     await pumpPage(tester);
     await tapLogIn(tester);
-    expect(authService.logins, isEmpty);
+    expect(identity.calls, isEmpty);
 
     await tester.enterText(field('Enter email'), 'not-an-email');
     await tester.enterText(field('Enter password'), 'password1');
     await tester.pump();
     expect(find.text('Enter a valid email'), findsOneWidget);
     await tapLogIn(tester);
-    expect(authService.logins, isEmpty);
+    expect(identity.calls, isEmpty);
   });
 
   testWidgets('signs in with the trimmed email and goes home', (tester) async {
@@ -76,7 +80,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    expect(authService.logins, [('one@example.com', 'password1')]);
+    expect(identity.calls, ['signIn one@example.com password1']);
+    expect(authService.exchanges, ['token-for-one@example.com']);
     expect(controller.status, AuthStatus.authenticated);
     expect(find.text('Home screen'), findsOneWidget);
   });
@@ -101,18 +106,52 @@ void main() {
     expect(tester.widget<ElevatedButton>(logIn).onPressed, isNotNull);
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
+
+  testWidgets('Continue with Google signs in and goes home', (tester) async {
+    await pumpPage(tester);
+    final google = find.text('Continue with Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    expect(identity.calls, ['google']);
+    expect(authService.exchanges, ['google-token']);
+    expect(find.text('Home screen'), findsOneWidget);
+  });
+
+  testWidgets('Forgot Password sends a reset link for the typed email', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tester.enterText(field('Enter email'), 'one@example.com');
+    final forgot = find.text('Forgot Password?');
+    await tester.ensureVisible(forgot);
+    await tester.tap(forgot);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset password'), findsOneWidget);
+    await tester.tap(find.text('Send link'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(identity.calls, ['reset one@example.com']);
+    expect(find.textContaining('reset link is on its way'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
 }
 
 class _FakeAuthService extends AuthService {
-  final logins = <(String, String)>[];
+  final exchanges = <String>[];
   AuthFailure? failure;
 
   @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
+  Future<AuthSession> exchangeFirebaseToken({
+    required String idToken,
+    String? name,
   }) async {
-    logins.add((email, password));
+    exchanges.add(idToken);
     final error = failure;
     if (error != null) throw error;
     return fakeSession(userId: 1);
