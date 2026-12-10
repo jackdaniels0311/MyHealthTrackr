@@ -166,6 +166,14 @@ class _ActivityPageState extends State<ActivityPage> {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
           children: [
+            ActivityStatsRow(
+              burnedKcal: today.activeKcal,
+              steps: today.steps,
+              workouts: today.workouts,
+            ),
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColours.panelBorder),
+            const SizedBox(height: 14),
             EatenBurnedBars(
               eaten: eaten?.last ?? 0,
               burned: today.activeKcal,
@@ -173,17 +181,6 @@ class _ActivityPageState extends State<ActivityPage> {
             ),
             const SizedBox(height: 10),
             _NetLine(eaten: eaten?.last, burned: today.activeKcal),
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: AppColours.panelBorder),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: StepsSummary(steps: today.steps)),
-                const SizedBox(width: 18),
-                Expanded(child: WorkoutsSummary(workouts: today.workouts)),
-              ],
-            ),
           ],
         ),
       ),

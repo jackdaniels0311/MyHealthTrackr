@@ -36,11 +36,6 @@ class ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stepCount = steps ?? 0;
-    final workoutTime = workouts.fold(
-      Duration.zero,
-      (sum, w) => sum + w.duration,
-    );
     return AppCard(
       key: const ValueKey('home-activity-card'),
       onTap: onTap,
@@ -66,46 +61,73 @@ class ActivityCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _CompactStat(
-                  icon: AppIcons.fitnessCenterRounded,
-                  colour: workoutColour,
-                  label: 'Workouts',
-                  value: workouts.isEmpty
-                      ? 'None'
-                      : formatWorkoutDuration(workoutTime),
-                  muted: workouts.isEmpty,
-                ),
-              ),
-              Expanded(
-                child: _CompactStat(
-                  icon: AppIcons.localFireDepartmentRounded,
-                  colour: burnedColour,
-                  label: 'Burned',
-                  value:
-                      '${CalorieBreakdownCard.formatCalories(burnedKcal ?? 0)} kcal',
-                ),
-              ),
-              Expanded(
-                child: _CompactStat(
-                  icon: AppIcons.directionsWalkRounded,
-                  colour: stepsColour,
-                  label: 'Steps',
-                  value: CalorieBreakdownCard.formatCalories(
-                    stepCount.toDouble(),
-                  ),
-                  suffix:
-                      ' / ${CalorieBreakdownCard.formatCalories(dailyStepGoal.toDouble())}',
-                  progress: stepCount / dailyStepGoal,
-                ),
-              ),
-            ],
+          ActivityStatsRow(
+            burnedKcal: burnedKcal,
+            steps: steps,
+            workouts: workouts,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Workouts, Burned and Steps side by side, as on Home's Activity card
+/// and the Activity page's Today section.
+class ActivityStatsRow extends StatelessWidget {
+  const ActivityStatsRow({
+    super.key,
+    required this.burnedKcal,
+    required this.steps,
+    required this.workouts,
+  });
+
+  final double? burnedKcal;
+  final int? steps;
+  final List<HealthWorkout> workouts;
+
+  @override
+  Widget build(BuildContext context) {
+    final stepCount = steps ?? 0;
+    final workoutTime = workouts.fold(
+      Duration.zero,
+      (sum, w) => sum + w.duration,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _CompactStat(
+            icon: AppIcons.fitnessCenterRounded,
+            colour: workoutColour,
+            label: 'Workouts',
+            value: workouts.isEmpty
+                ? 'None'
+                : formatWorkoutDuration(workoutTime),
+            muted: workouts.isEmpty,
+          ),
+        ),
+        Expanded(
+          child: _CompactStat(
+            icon: AppIcons.localFireDepartmentRounded,
+            colour: burnedColour,
+            label: 'Burned',
+            value:
+                '${CalorieBreakdownCard.formatCalories(burnedKcal ?? 0)} kcal',
+          ),
+        ),
+        Expanded(
+          child: _CompactStat(
+            icon: AppIcons.directionsWalkRounded,
+            colour: stepsColour,
+            label: 'Steps',
+            value: CalorieBreakdownCard.formatCalories(stepCount.toDouble()),
+            suffix:
+                ' / ${CalorieBreakdownCard.formatCalories(dailyStepGoal.toDouble())}',
+            progress: stepCount / dailyStepGoal,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -369,114 +391,6 @@ class ProgressTrack extends StatelessWidget {
           decoration: BoxDecoration(color: colour, borderRadius: radius),
         ),
       ),
-    );
-  }
-}
-
-/// Today's steps against [dailyStepGoal].
-class StepsSummary extends StatelessWidget {
-  const StepsSummary({super.key, required this.steps});
-
-  final int? steps;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = steps ?? 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SummaryLabel(icon: AppIcons.directionsWalkRounded, text: 'Steps'),
-        const SizedBox(height: 4),
-        Text(
-          CalorieBreakdownCard.formatCalories(count.toDouble()),
-          style: AppTextStyles.body.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-          ),
-        ),
-        const SizedBox(height: 6),
-        ProgressTrack(
-          fraction: count / dailyStepGoal,
-          colour: stepsColour,
-          height: 6,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'of ${CalorieBreakdownCard.formatCalories(dailyStepGoal.toDouble())}',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.textSubtle,
-            fontSize: 12,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// How many workouts today and how long they took in total.
-class WorkoutsSummary extends StatelessWidget {
-  const WorkoutsSummary({super.key, required this.workouts});
-
-  final List<HealthWorkout> workouts;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = workouts.fold(Duration.zero, (sum, w) => sum + w.duration);
-    final latest = workouts.isEmpty ? null : workouts.last;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SummaryLabel(icon: AppIcons.fitnessCenterRounded, text: 'Workouts'),
-        const SizedBox(height: 4),
-        Text(
-          workouts.isEmpty ? 'None yet' : formatWorkoutDuration(total),
-          style: AppTextStyles.body.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-            color: workouts.isEmpty
-                ? AppColours.textSubtle
-                : AppColours.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          latest == null
-              ? 'Logged ones show up here'
-              : workouts.length == 1
-              ? latest.kind.label
-              : '${workouts.length} workouts today',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.textSubtle,
-            fontSize: 12,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SummaryLabel extends StatelessWidget {
-  const _SummaryLabel({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: AppColours.textSubtle),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.textSubtle,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 }
