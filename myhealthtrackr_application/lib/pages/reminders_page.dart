@@ -221,6 +221,15 @@ class _RemindersPageState extends State<RemindersPage>
                   ],
                 ),
               ),
+              if (kind.isWater && kind != ReminderKind.water) ...[
+                AppRoundIconButton(
+                  key: ValueKey('reminder-remove-${kind.name}'),
+                  icon: AppIcons.closeRounded,
+                  tooltip: 'Remove ${kind.label} reminder',
+                  onPressed: () => _removeWater(setting),
+                ),
+                const SizedBox(width: 6),
+              ],
               AppRoundIconButton(
                 key: ValueKey('reminder-edit-${kind.name}'),
                 icon: AppIcons.editOutlined,
@@ -300,6 +309,12 @@ class _RemindersPageState extends State<RemindersPage>
         ? '${_weekdayNames[setting.weekday - 1]}s at $time'
         : 'Every day at $time';
     return setting.enabled ? when : 'Off · $when';
+  }
+
+  /// Turns an extra water reminder off and takes its row away.
+  Future<void> _removeWater(ReminderSetting setting) async {
+    setState(() => _shownWater.remove(setting.kind));
+    await _service.updateSetting(setting.copyWith(enabled: false));
   }
 
   Future<void> _toggle(ReminderSetting setting, bool enabled) async {

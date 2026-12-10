@@ -382,6 +382,17 @@ void main() {
       expect(find.text('Third water'), findsOneWidget);
       expect(service.settingFor(ReminderKind.water3).enabled, isTrue);
       expect(find.byKey(const ValueKey('reminder-add-water')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('reminder-remove-water3')));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(find.text('Third water'), findsNothing);
+      expect(service.settingFor(ReminderKind.water3).enabled, isFalse);
+      expect(find.byKey(const ValueKey('reminder-add-water')), findsOneWidget);
     });
   });
 }
