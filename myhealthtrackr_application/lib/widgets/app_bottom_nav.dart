@@ -13,8 +13,9 @@ enum AppTab { home, diary, plans, profile }
 
 /// The tab bar shared by the four root screens.
 ///
-/// It sits flush with the bottom of the screen. Scan is the only filled
-/// control, because it is the main way to log food.
+/// It sits flush with the bottom of the screen. The current tab is orange,
+/// and Scan is the only filled control, because it is the main way to log
+/// food.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.current, this.onScan});
 
@@ -95,7 +96,7 @@ class AppBottomNav extends StatelessWidget {
     String label,
   ) {
     final selected = tab == current;
-    final colour = selected ? AppColours.textPrimary : AppColours.textSubtle;
+    final colour = selected ? AppColours.primary : AppColours.textSubtle;
 
     return Expanded(
       child: Semantics(
@@ -119,6 +120,7 @@ class AppBottomNav extends StatelessWidget {
                   color: colour,
                   fontSize: 11,
                   letterSpacing: 0,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ],
