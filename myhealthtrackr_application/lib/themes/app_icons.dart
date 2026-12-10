@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 final class AppIcons {
   AppIcons._();
 
+  static const IconData addRounded = Icons.add_rounded;
   static const IconData alternateEmailRounded = Icons.alternate_email_rounded;
   static const IconData arrowBack = Icons.arrow_back;
   static const IconData arrowBackRounded = Icons.arrow_back_rounded;

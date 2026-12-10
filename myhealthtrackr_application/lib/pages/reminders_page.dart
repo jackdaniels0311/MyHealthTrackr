@@ -163,6 +163,8 @@ class _RemindersPageState extends State<RemindersPage>
                 icon: AppIcons.editOutlined,
                 tooltip: kind.isWeekly
                     ? 'Edit ${kind.label} day and time'
+                    : kind.maxTimesPerDay > 1
+                    ? 'Edit ${kind.label} times'
                     : 'Edit ${kind.label} time',
                 onPressed: () => _editTime(setting),
               ),
@@ -232,11 +234,18 @@ class _RemindersPageState extends State<RemindersPage>
   }
 
   String _describe(ReminderSetting setting) {
-    final time = setting.time.format(context);
+    final time = _joinTimes(setting.times);
     final when = setting.kind.isWeekly
         ? '${_weekdayNames[setting.weekday - 1]}s at $time'
         : 'Every day at $time';
     return setting.enabled ? when : 'Off · $when';
+  }
+
+  String _joinTimes(List<TimeOfDay> times) {
+    final labels = [for (final time in times) time.format(context)];
+    if (labels.length == 1) return labels.single;
+    return '${labels.sublist(0, labels.length - 1).join(', ')} and '
+        '${labels.last}';
   }
 
   Future<void> _toggle(ReminderSetting setting, bool enabled) async {
@@ -255,6 +264,10 @@ class _RemindersPageState extends State<RemindersPage>
       await _editWeekly(setting);
       return;
     }
+    if (setting.kind.maxTimesPerDay > 1) {
+      await _editTimes(setting);
+      return;
+    }
     final picked = await showTimePicker(
       context: context,
       initialTime: setting.time,
@@ -263,6 +276,17 @@ class _RemindersPageState extends State<RemindersPage>
     if (picked == null || !mounted) return;
     await _service.updateSetting(setting.copyWith(time: picked));
     if (!setting.enabled) await _toggle(setting.copyWith(time: picked), true);
+  }
+
+  Future<void> _editTimes(ReminderSetting setting) async {
+    final result = await showModalBottomSheet<ReminderSetting>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _DailyTimesSheet(setting: setting),
+    );
+    if (result == null || !mounted) return;
+    await _service.updateSetting(result);
+    if (!setting.enabled) await _toggle(result, true);
   }
 
   Future<void> _editWeekly(ReminderSetting setting) async {
@@ -389,6 +413,158 @@ class _WeeklyReminderSheetState extends State<_WeeklyReminderSheet> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(context: context, initialTime: _time);
     if (picked != null) setState(() => _time = picked);
+  }
+}
+
+/// Sets one, two or three times a day for a reminder such as water.
+class _DailyTimesSheet extends StatefulWidget {
+  const _DailyTimesSheet({required this.setting});
+
+  final ReminderSetting setting;
+
+  @override
+  State<_DailyTimesSheet> createState() => _DailyTimesSheetState();
+}
+
+class _DailyTimesSheetState extends State<_DailyTimesSheet> {
+  late final List<TimeOfDay> _times = [...widget.setting.times];
+
+  int get _max => widget.setting.kind.maxTimesPerDay;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${widget.setting.kind.label} reminders',
+              style: AppTextStyles.title.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Up to $_max a day. Tap a time to change it.',
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final (index, time) in _times.indexed) ...[
+              if (index > 0) const SizedBox(height: 8),
+              _buildTimeRow(index, time),
+            ],
+            if (_times.length < _max) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('reminder-times-add'),
+                  onPressed: _addTime,
+                  icon: const Icon(AppIcons.addRounded, size: 20),
+                  label: const Text('Add another time'),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const ValueKey('reminder-times-save'),
+                onPressed: () =>
+                    Navigator.of(context).pop(widget.setting.withTimes(_times)),
+                child: const Text('Save'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimeRow(int index, TimeOfDay time) {
+    return AppCard(
+      key: ValueKey('reminder-time-$index'),
+      onTap: () => _pickTime(index),
+      padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+      child: Row(
+        children: [
+          const Icon(
+            AppIcons.scheduleRounded,
+            color: AppColours.textSubtle,
+            size: 20,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Reminder ${index + 1}',
+            style: AppTextStyles.body.copyWith(color: AppColours.textSubtle),
+          ),
+          const Spacer(),
+          Text(
+            time.format(context),
+            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(width: 4),
+          if (_times.length > 1)
+            IconButton(
+              key: ValueKey('reminder-time-remove-$index'),
+              tooltip: 'Remove this time',
+              onPressed: () => setState(() => _times.removeAt(index)),
+              icon: const Icon(
+                AppIcons.closeRounded,
+                color: AppColours.textSubtle,
+                size: 20,
+              ),
+            )
+          else
+            const SizedBox(width: 48, height: 48),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickTime(int index) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _times[index],
+      helpText: 'Reminder ${index + 1}',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _times[index] = picked;
+      _sort();
+    });
+  }
+
+  Future<void> _addTime() async {
+    final last = _times.last;
+    final suggested = TimeOfDay(
+      hour: (last.hour + 3).clamp(0, 21),
+      minute: last.minute,
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: suggested,
+      helpText: 'Reminder ${_times.length + 1}',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _times.add(picked);
+      _sort();
+    });
+  }
+
+  void _sort() {
+    final sorted = ReminderSetting.sortedUniqueTimes(_times);
+    _times
+      ..clear()
+      ..addAll(sorted);
   }
 }
 

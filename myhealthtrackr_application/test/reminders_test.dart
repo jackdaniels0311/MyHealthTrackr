@@ -120,6 +120,133 @@ void main() {
       expect(planned.map((r) => r.id).toSet().length, planned.length);
       expect(planned.length, lessThan(64));
     });
+
+    test('water can go off up to three times a day', () {
+      final water = on(ReminderKind.water, 10).withTimes(const [
+        TimeOfDay(hour: 16, minute: 0),
+        TimeOfDay(hour: 10, minute: 0),
+        TimeOfDay(hour: 13, minute: 0),
+      ]);
+      final planned = ReminderService.planReminders(
+        settings: [water],
+        now: now,
+        doneToday: const {},
+        days: 2,
+      );
+      // 10:00 today has passed; the rest are queued with their own ids.
+      expect(planned.map((r) => r.at), [
+        DateTime(2026, 12, 10, 13),
+        DateTime(2026, 12, 10, 16),
+        DateTime(2026, 12, 11, 10),
+        DateTime(2026, 12, 11, 13),
+        DateTime(2026, 12, 11, 16),
+      ]);
+      expect(planned.map((r) => r.slot), [1, 2, 0, 1, 2]);
+      expect(planned.map((r) => r.id).toSet().length, planned.length);
+      final ids = {
+        for (final r in planned)
+          AppNotification.idFor(r.kind, r.at, slot: r.slot),
+      };
+      expect(ids.length, planned.length);
+    });
+
+    test('hitting the water goal skips all of today\'s water times', () {
+      final water = on(ReminderKind.water, 13).withTimes(const [
+        TimeOfDay(hour: 13, minute: 0),
+        TimeOfDay(hour: 16, minute: 0),
+      ]);
+      final planned = ReminderService.planReminders(
+        settings: [water],
+        now: now,
+        doneToday: const {ReminderKind.water},
+        days: 1,
+      );
+      expect(planned, isEmpty);
+    });
+
+    test('everything on stays under the iOS limit of 64', () {
+      final planned = ReminderService.planReminders(
+        settings:
+            [
+                  for (final kind in ReminderKind.values)
+                    ReminderSetting.defaultFor(kind).copyWith(enabled: true),
+                ]
+                .map(
+                  (s) => s.kind == ReminderKind.water
+                      ? s.withTimes(const [
+                          TimeOfDay(hour: 10, minute: 0),
+                          TimeOfDay(hour: 14, minute: 0),
+                          TimeOfDay(hour: 18, minute: 0),
+                        ])
+                      : s,
+                )
+                .toList(),
+        now: DateTime(2026, 12, 10, 0, 1),
+        doneToday: const {},
+        days: ReminderService.daysAhead,
+      );
+      expect(planned.length, lessThanOrEqualTo(64));
+      expect(planned.map((r) => r.id).toSet().length, planned.length);
+    });
+  });
+
+  group('ReminderSetting times', () {
+    test('withTimes sorts, drops duplicates and keeps at most three', () {
+      final water = ReminderSetting.defaultFor(ReminderKind.water)
+          .withTimes(const [
+            TimeOfDay(hour: 18, minute: 0),
+            TimeOfDay(hour: 9, minute: 0),
+            TimeOfDay(hour: 18, minute: 0),
+            TimeOfDay(hour: 12, minute: 0),
+            TimeOfDay(hour: 20, minute: 0),
+          ]);
+      expect(water.times, const [
+        TimeOfDay(hour: 9, minute: 0),
+        TimeOfDay(hour: 12, minute: 0),
+        TimeOfDay(hour: 18, minute: 0),
+      ]);
+    });
+
+    test('meals only ever have one time', () {
+      final lunch = ReminderSetting.defaultFor(ReminderKind.lunch).withTimes(
+        const [TimeOfDay(hour: 12, minute: 0), TimeOfDay(hour: 14, minute: 0)],
+      );
+      expect(lunch.times, const [TimeOfDay(hour: 12, minute: 0)]);
+    });
+
+    test('extra water times survive saving', () {
+      final water = ReminderSetting.defaultFor(ReminderKind.water)
+          .copyWith(enabled: true)
+          .withTimes(const [
+            TimeOfDay(hour: 11, minute: 15),
+            TimeOfDay(hour: 15, minute: 30),
+          ]);
+      final restored = ReminderSetting.fromJson(water.toJson())!;
+      expect(restored.enabled, isTrue);
+      expect(restored.times, water.times);
+    });
+
+    test('settings saved before extra times still load', () {
+      final restored = ReminderSetting.fromJson({
+        'kind': 'water',
+        'enabled': true,
+        'hour': 15,
+        'minute': 0,
+        'weekday': 1,
+      })!;
+      expect(restored.times, const [TimeOfDay(hour: 15, minute: 0)]);
+    });
+
+    test('changing the first time keeps the others', () {
+      final water = ReminderSetting.defaultFor(ReminderKind.water).withTimes(
+        const [TimeOfDay(hour: 10, minute: 0), TimeOfDay(hour: 16, minute: 0)],
+      );
+      final moved = water.copyWith(time: const TimeOfDay(hour: 11, minute: 0));
+      expect(moved.times, const [
+        TimeOfDay(hour: 11, minute: 0),
+        TimeOfDay(hour: 16, minute: 0),
+      ]);
+    });
   });
 
   group('ReminderService', () {
@@ -300,6 +427,41 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('reminder-edit-lunch')));
       await tester.pumpAndSettle();
       expect(find.byType(TimePickerDialog), findsOneWidget);
+    });
+
+    testWidgets('water pencil adds a second time', (tester) async {
+      final service = ReminderService(scheduler: FakeScheduler());
+      await tester.runAsync(service.initialize);
+      await tester.pumpWidget(
+        MaterialApp(home: RemindersPage(service: service)),
+      );
+      await tester.tap(find.byKey(const ValueKey('reminder-edit-water')));
+      await tester.pumpAndSettle();
+      expect(find.text('Water reminders'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('reminder-time-remove-0')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('reminder-times-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('reminder-time-1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('reminder-times-save')));
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      final water = service.settingFor(ReminderKind.water);
+      expect(water.times, const [
+        TimeOfDay(hour: 15, minute: 0),
+        TimeOfDay(hour: 18, minute: 0),
+      ]);
+      expect(water.enabled, isTrue);
     });
   });
 }

@@ -26,9 +26,10 @@ class ReminderService extends ChangeNotifier {
     scheduler: LocalReminderScheduler(),
   );
 
-  /// Days of reminders kept queued on the phone. iOS keeps at most 64; five
-  /// daily reminders over ten days stays well under that.
-  static const int daysAhead = 10;
+  /// Days of reminders kept queued on the phone. iOS keeps at most 64: with
+  /// every reminder on (three meals, three water times and a weekly
+  /// weigh-in) eight days is 50 at most.
+  static const int daysAhead = 8;
 
   /// Notifications older than this drop off the Notifications page.
   static const Duration keepFor = Duration(days: 14);
@@ -261,7 +262,11 @@ class ReminderService extends ChangeNotifier {
       final added = [
         for (final reminder in fired)
           if (!known.contains(
-            AppNotification.idFor(reminder.kind, reminder.at),
+            AppNotification.idFor(
+              reminder.kind,
+              reminder.at,
+              slot: reminder.slot,
+            ),
           ))
             AppNotification.fromReminder(reminder),
       ];
@@ -323,21 +328,24 @@ class ReminderService extends ChangeNotifier {
         final day = DateTime(today.year, today.month, today.day + offset);
         if (setting.kind.isWeekly && day.weekday != setting.weekday) continue;
         if (offset == 0 && doneToday.contains(setting.kind)) continue;
-        final at = DateTime(
-          day.year,
-          day.month,
-          day.day,
-          setting.time.hour,
-          setting.time.minute,
-        );
-        if (!at.isAfter(now)) continue;
-        planned.add(
-          ScheduledReminder(
-            id: _notificationId(setting.kind, day),
-            kind: setting.kind,
-            at: at,
-          ),
-        );
+        for (final (slot, time) in setting.times.indexed) {
+          final at = DateTime(
+            day.year,
+            day.month,
+            day.day,
+            time.hour,
+            time.minute,
+          );
+          if (!at.isAfter(now)) continue;
+          planned.add(
+            ScheduledReminder(
+              id: _notificationId(setting.kind, day, slot),
+              kind: setting.kind,
+              at: at,
+              slot: slot,
+            ),
+          );
+        }
       }
     }
     planned.sort((a, b) => a.at.compareTo(b.at));
@@ -346,11 +354,11 @@ class ReminderService extends ChangeNotifier {
 
   /// A stable id per reminder and day, so re-queuing replaces rather than
   /// duplicates.
-  static int _notificationId(ReminderKind kind, DateTime day) {
+  static int _notificationId(ReminderKind kind, DateTime day, int slot) {
     final dayNumber =
         DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
         Duration.millisecondsPerDay;
-    return (kind.index + 1) * 100000 + dayNumber % 100000;
+    return slot * 1000000 + (kind.index + 1) * 100000 + dayNumber % 100000;
   }
 
   Future<void> _cancelAllQuietly() async {
