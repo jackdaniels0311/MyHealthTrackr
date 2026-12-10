@@ -11,7 +11,9 @@ final class AppIcons {
     0xe70c,
     fontFamily: 'MaterialSymbolsOutlined',
   );
+  static const IconData bakeryDiningRounded = Icons.bakery_dining_rounded;
   static const IconData boltRounded = Icons.bolt_rounded;
+  static const IconData eggAltRounded = Icons.egg_alt_rounded;
   static const IconData bookmarkAddRounded = Icons.bookmark_add_rounded;
   static const IconData cakeOutlined = Icons.cake_outlined;
   static const IconData cakeRounded = Icons.cake_rounded;

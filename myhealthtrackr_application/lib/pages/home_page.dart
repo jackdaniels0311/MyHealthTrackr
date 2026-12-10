@@ -12,6 +12,7 @@ import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
@@ -84,6 +85,7 @@ class _HomePageState extends State<HomePage>
     return <_ProgressStat>[
       _ProgressStat(
         label: 'Protein',
+        icon: AppIcons.eggAltRounded,
         value: diary.totalProtein,
         goal: _nutritionTargets?.recommendedProteinG,
         unit: 'g',
@@ -91,6 +93,7 @@ class _HomePageState extends State<HomePage>
       ),
       _ProgressStat(
         label: 'Carbs',
+        icon: AppIcons.bakeryDiningRounded,
         value: diary.totalCarbs,
         goal: _nutritionTargets?.recommendedCarbsG,
         unit: 'g',
@@ -98,6 +101,7 @@ class _HomePageState extends State<HomePage>
       ),
       _ProgressStat(
         label: 'Fat',
+        icon: AppIcons.opacityRounded,
         value: diary.totalFat,
         goal: _nutritionTargets?.recommendedFatG,
         unit: 'g',
@@ -252,15 +256,25 @@ class _HomePageState extends State<HomePage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          stat.label,
-          style: AppTextStyles.label.copyWith(
-            color: _mutedText,
-            fontSize: 13,
-            letterSpacing: 0,
-          ),
+        Row(
+          children: [
+            AppIconTile(icon: stat.icon, colour: stat.accent, size: 26),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                stat.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.label.copyWith(
+                  color: _mutedText,
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         Text.rich(
           TextSpan(
             children: [
@@ -681,6 +695,7 @@ class _HomePageState extends State<HomePage>
 class _ProgressStat {
   const _ProgressStat({
     required this.label,
+    required this.icon,
     required this.value,
     required this.goal,
     required this.unit,
@@ -688,6 +703,7 @@ class _ProgressStat {
   });
 
   final String label;
+  final IconData icon;
   final double value;
   final double? goal;
   final String unit;
