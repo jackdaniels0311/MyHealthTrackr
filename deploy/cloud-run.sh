@@ -120,10 +120,10 @@ cmd_migrate_data() {
   docker compose exec -T db sh -c \
     'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl' > "$dump"
   echo "Local database dumped to $dump"
-  docker run --rm -i postgres:16 psql "$neon_url" -v ON_ERROR_STOP=1 --single-transaction -q < "$dump"
+  docker run --rm -i postgres:16 psql "$neon_url" -v ON_ERROR_STOP=1 --single-transaction -q -o /dev/null < "$dump"
   echo "Restored into Neon. Row counts there:"
   docker run --rm postgres:16 psql "$neon_url" -tAc \
-    "select 'users', count(*) from \"User\" union all select 'food_logs', count(*) from food_logs union all select 'alembic', version_num from alembic_version group by version_num"
+    "select (select count(*) from \"User\") as users, (select count(*) from food_logs) as food_logs, (select version_num from alembic_version) as migration"
 }
 
 cmd_deploy() {
