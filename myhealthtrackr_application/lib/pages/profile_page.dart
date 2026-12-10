@@ -9,6 +9,7 @@ import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
 import 'package:myhealthtrackr/pages/plans_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
+import 'package:myhealthtrackr/pages/trends_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
@@ -324,6 +325,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         goal: goal,
                         nutritionTargets: nutritionTargets,
                       ),
+                      const SizedBox(height: 16),
+                      _buildTrendsAction(),
                       const SizedBox(height: 22),
                       _buildSectionTitle(
                         title: 'Weight Progress',
@@ -346,6 +349,70 @@ class _ProfilePageState extends State<ProfilePage> {
           ],
         ),
         bottomNavigationBar: _buildBottomNav(context),
+      ),
+    );
+  }
+
+  Widget _buildTrendsAction() {
+    const borderRadius = BorderRadius.all(Radius.circular(18));
+
+    return Material(
+      color: AppColours.secondary.withValues(alpha: 0.92),
+      borderRadius: borderRadius,
+      child: InkWell(
+        key: const ValueKey('open-trends'),
+        onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const TrendsPage()),
+        ),
+        borderRadius: borderRadius,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            border: Border.all(color: _panelBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColours.primary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  AppIcons.queryStatsRounded,
+                  size: 21,
+                  color: AppColours.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Trends',
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Calories, macros and water over time',
+                      style: AppTextStyles.label.copyWith(
+                        color: _mutedText,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(AppIcons.chevronRightRounded, color: _mutedText),
+            ],
+          ),
+        ),
       ),
     );
   }

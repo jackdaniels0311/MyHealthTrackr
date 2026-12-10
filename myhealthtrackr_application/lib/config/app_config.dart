@@ -125,6 +125,14 @@ class AppConfig {
         '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/water-summary',
       ).replace(queryParameters: {'log_day': logDay});
 
+  static Uri userTrendsUri(
+    int userId, {
+    required String startDay,
+    required String endDay,
+  }) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/trends',
+  ).replace(queryParameters: {'start_day': startDay, 'end_day': endDay});
+
   static String _normalizeBaseUrl(String value) {
     return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
   }

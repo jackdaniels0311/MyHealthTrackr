@@ -69,6 +69,10 @@ OPENAPI_TAGS = [
         "name": "Water Entries",
         "description": "Water intake logged per diary day, with progress against the hydration target.",
     },
+    {
+        "name": "Trends",
+        "description": "Daily nutrition and water totals over a date range, with targets and goal days.",
+    },
 ]
 
 AUTH_RESPONSES = {
