@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:myhealthtrackr/pages/activity_page.dart';
+import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/reminders_page.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
@@ -10,16 +12,22 @@ import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/trends_page.dart';
+import 'package:myhealthtrackr/pages/weight_history_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
+import 'package:myhealthtrackr/services/health/activity_goals.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
+import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/activity_goals_sheet.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/avatar_picker_sheet.dart';
@@ -29,7 +37,7 @@ import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
-import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
+import 'package:myhealthtrackr/widgets/profile_progress_card.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -52,11 +60,14 @@ class _ProfilePageState extends State<ProfilePage>
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
   final AvatarService _avatarService = const AvatarService();
+  final TrendsService _trendsService = const TrendsService();
 
   UserProfile? _profile;
   UserGoal? _goal;
   NutritionTargets? _nutritionTargets;
   List<WeightEntryData> _weightEntries = const [];
+  TrendsData? _weekTrends;
+  List<ActivityDay>? _weekActivity;
   bool _isLoading = true;
   bool _isSavingAvatar = false;
   bool _hasLoadedProfile = false;
@@ -68,7 +79,9 @@ class _ProfilePageState extends State<ProfilePage>
 
     if (_hasLoadedProfile) return;
     _hasLoadedProfile = true;
+    ActivityGoalsService.instance.initialize();
     _loadProfile();
+    _loadWeekActivity();
   }
 
   @override
@@ -97,6 +110,11 @@ class _ProfilePageState extends State<ProfilePage>
           session: session,
         );
         // The picture is a nice-to-have: if it fails, keep the last one.
+        // The weekly summary is extra too: without it the card just shows
+        // weight.
+        final trendsFuture = _trendsService
+            .fetchTrends(session: session, range: TrendRange.week)
+            .then<TrendsData?>((data) => data, onError: (_) => null);
         final avatarFuture = _avatarService
             .fetchAvatar(session: session)
             .then<void>((_) {}, onError: (_) {});
@@ -105,6 +123,7 @@ class _ProfilePageState extends State<ProfilePage>
         final goal = await goalFuture;
         final nutritionTargets = await nutritionTargetsFuture;
         final weightEntries = await weightEntriesFuture;
+        final weekTrends = await trendsFuture;
         await avatarFuture;
 
         return _ProfileSnapshot(
@@ -112,6 +131,7 @@ class _ProfilePageState extends State<ProfilePage>
           goal: goal,
           nutritionTargets: nutritionTargets,
           weightEntries: weightEntries,
+          weekTrends: weekTrends,
         );
       });
 
@@ -122,6 +142,7 @@ class _ProfilePageState extends State<ProfilePage>
         _goal = snapshot.goal;
         _nutritionTargets = snapshot.nutritionTargets;
         _weightEntries = snapshot.weightEntries;
+        _weekTrends = snapshot.weekTrends ?? _weekTrends;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -139,6 +160,18 @@ class _ProfilePageState extends State<ProfilePage>
         _isLoading = false;
         _errorMessage = 'Unable to load profile: $error';
       });
+    }
+  }
+
+  Future<void> _loadWeekActivity() async {
+    try {
+      final days = await HealthSyncService.instance.fetchRecentActivity(
+        days: 7,
+      );
+      if (!mounted) return;
+      setState(() => _weekActivity = days);
+    } catch (_) {
+      // Steps are optional on this card.
     }
   }
 
@@ -207,37 +240,18 @@ class _ProfilePageState extends State<ProfilePage>
     if (!mounted || result == null) return;
     await _loadProfile(showLoader: false);
     if (!mounted) return;
-    AppSnack.success(context, _weightResultMessage(result));
+    AppSnack.success(context, weightResultMessage(result));
   }
 
-  Future<void> _openWeightEntryEditor(WeightEntryData entry) async {
-    if (entry.isPending) {
-      AppSnack.show(
-        context,
-        'This weight is waiting to sync. You can edit it once it has synced.',
-      );
-      return;
-    }
-    final result = await Navigator.push<LogWeightResult>(
+  Future<void> _openWeightHistory() async {
+    await Navigator.push<void>(
       context,
-      MaterialPageRoute<LogWeightResult>(
-        builder: (_) => LogWeightPage(entry: entry),
+      MaterialPageRoute(
+        builder: (_) => WeightHistoryPage(initialEntries: _weightEntries),
       ),
     );
-
-    if (!mounted || result == null) return;
-    await _loadProfile(showLoader: false);
     if (!mounted) return;
-    AppSnack.success(context, _weightResultMessage(result));
-  }
-
-  String _weightResultMessage(LogWeightResult result) {
-    return switch (result) {
-      LogWeightResult.created => 'Weight entry logged.',
-      LogWeightResult.updated => 'Weight entry updated.',
-      LogWeightResult.deleted => 'Weight entry deleted.',
-      LogWeightResult.queued => offlineSavedMessage('your weight'),
-    };
+    await _loadProfile(showLoader: false);
   }
 
   Future<void> _changeAvatar() async {
@@ -372,31 +386,37 @@ class _ProfilePageState extends State<ProfilePage>
     } else {
       content = [
         _buildProfileHero(profile),
-        const SizedBox(height: 22),
-        _buildSectionTitle(
-          title: 'Overview',
-          subtitle:
-              'Your current weight, target, and daily calorie goal in one place.',
-        ),
-        const SizedBox(height: 16),
-        _buildPlanOverviewCard(
-          profile,
-          goal: _goal,
-          nutritionTargets: _nutritionTargets,
-        ),
-        const SizedBox(height: 16),
-        _buildTrendsAction(),
-        const SizedBox(height: 12),
-        _buildRemindersAction(),
-        const SizedBox(height: 12),
-        _buildHealthSyncAction(),
-        const SizedBox(height: 12),
-        WeightProgressCard(
-          entries: _weightEntries,
-          onLogCurrentWeight: _openLogWeightPage,
-          onSelectEntry: _openWeightEntryEditor,
-        ),
         const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Goals'),
+        _buildGoalsGroup(),
+        const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Progress'),
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            ActivityGoalsService.instance,
+            HealthSyncService.instance,
+          ]),
+          builder: (context, _) => ProfileProgressCard(
+            entries: _weightEntries,
+            goal: _goal,
+            fallbackWeightKg: profile.weightKg,
+            trends: _weekTrends,
+            activity: HealthSyncService.instance.enabled ? _weekActivity : null,
+            stepsGoal: ActivityGoalsService.instance.goals.steps,
+            onOpenWeight: _openWeightHistory,
+            onLogWeight: _openLogWeightPage,
+            onOpenWeek: () => _push(const TrendsPage()),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildInsightsGroup(),
+        const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Notifications'),
+        _buildNotificationsGroup(),
+        const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Connected apps'),
+        _buildConnectedAppsGroup(),
+        const SizedBox(height: 28),
         _buildSignOutAction(),
       ];
     }
@@ -409,7 +429,10 @@ class _ProfilePageState extends State<ProfilePage>
           bottom: false,
           child: RefreshIndicator(
             color: AppColours.primary,
-            onRefresh: () => _loadProfile(showLoader: false),
+            onRefresh: () => Future.wait([
+              _loadProfile(showLoader: false),
+              _loadWeekActivity(),
+            ]),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -440,108 +463,224 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _buildTrendsAction() => _buildLinkAction(
-    key: const ValueKey('open-trends'),
-    icon: AppIcons.queryStatsRounded,
-    title: 'Trends',
-    subtitle: 'Calories, macros and water over time',
-    onTap: () => Navigator.push<void>(
+  Future<void> _push(Widget page) async {
+    await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => const TrendsPage()),
-    ),
-  );
+      MaterialPageRoute(builder: (_) => page),
+    );
+  }
 
-  Widget _buildRemindersAction() => _buildLinkAction(
-    key: const ValueKey('open-reminders'),
-    icon: AppIcons.notificationsNoneRounded,
-    title: 'Reminders',
-    subtitle: 'Nudges to log meals, water and weight',
-    onTap: () => Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => const RemindersPage()),
-    ),
-  );
+  Future<void> _editActivityGoals() async {
+    final service = ActivityGoalsService.instance;
+    await service.initialize();
+    if (!mounted) return;
+    final goals = await showActivityGoalsSheet(context, service.goals);
+    if (goals != null) await service.update(goals);
+  }
 
-  Widget _buildHealthSyncAction() {
-    final service = HealthSyncService.instance;
-    return ListenableBuilder(
-      listenable: service,
-      builder: (context, _) => _buildLinkAction(
-        key: const ValueKey('open-health-sync'),
-        icon: AppIcons.favoriteRounded,
-        title: service.platform.label,
-        subtitle: service.enabled
-            ? 'Syncing weight, activity and workouts'
-            : 'Sync weight, activity and workouts',
-        onTap: () => Navigator.push<void>(
-          context,
-          MaterialPageRoute(builder: (_) => const HealthSyncPage()),
+  Widget _buildGoalsGroup() {
+    final goal = _goal;
+    final targets = _nutritionTargets;
+    final activity = ActivityGoalsService.instance;
+
+    return _SettingsGroup(
+      children: [
+        _SettingsRow(
+          key: const ValueKey('open-goal'),
+          icon: AppIcons.flagRounded,
+          colour: AppColours.primary,
+          title: 'Weight goal',
+          subtitle: goal == null
+              ? 'Set a target weight and date'
+              : '${_weeklyPace(goal.weeklyGoal)} · '
+                    '${UserGoal.formatWeight(goal.goalWeightKg)} kg by '
+                    '${_shortDate(goal.goalDate)}',
+          onTap: _openGoalOverview,
         ),
+        _SettingsRow(
+          key: const ValueKey('open-nutrition-goals'),
+          icon: AppIcons.restaurantMenuRounded,
+          colour: AppColours.accentMeal,
+          title: 'Nutrition targets',
+          subtitle: targets == null
+              ? 'Daily calories and macros'
+              : '${CalorieBreakdownCard.formatCalories(targets.recommendedCaloriesKcal)} kcal · '
+                    '${targets.recommendedProteinG.round()}P / '
+                    '${targets.recommendedCarbsG.round()}C / '
+                    '${targets.recommendedFatG.round()}F',
+          onTap: _openNutritionGoalsOverview,
+        ),
+        ListenableBuilder(
+          listenable: activity,
+          builder: (context, _) {
+            final goals = activity.goals;
+            return _SettingsRow(
+              key: const ValueKey('edit-activity-goals'),
+              icon: AppIcons.directionsWalkRounded,
+              colour: AppColours.activitySteps,
+              title: 'Activity goals',
+              subtitle:
+                  '${_thousands(goals.steps)} steps · '
+                  '${goals.workoutMinutes} min · '
+                  '${_thousands(goals.burnedKcal)} kcal',
+              onTap: _editActivityGoals,
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInsightsGroup() {
+    final health = HealthSyncService.instance;
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) => _SettingsGroup(
+        children: [
+          _SettingsRow(
+            key: const ValueKey('open-trends'),
+            icon: AppIcons.queryStatsRounded,
+            colour: AppColours.primary,
+            title: 'Trends',
+            subtitle: 'Calories, macros and water over time',
+            onTap: () => _push(const TrendsPage()),
+          ),
+          if (health.platform != HealthPlatform.none)
+            _SettingsRow(
+              key: const ValueKey('open-activity'),
+              icon: AppIcons.localFireDepartmentRounded,
+              colour: AppColours.activityBurned,
+              title: 'Activity',
+              subtitle: health.enabled
+                  ? 'Steps, workouts and calories burned'
+                  : 'Connect ${health.platform.label} to see activity',
+              onTap: () => _push(
+                health.enabled ? const ActivityPage() : const HealthSyncPage(),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  Widget _buildLinkAction({
-    required Key key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    const borderRadius = BorderRadius.all(Radius.circular(18));
-
-    return Material(
-      color: AppColours.secondary,
-      borderRadius: borderRadius,
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: borderRadius,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(color: _panelBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColours.primary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 21, color: AppColours.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: AppTextStyles.label.copyWith(
-                        color: _mutedText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(AppIcons.chevronRightRounded, color: _mutedText),
-            ],
-          ),
-        ),
-      ),
+  Widget _buildNotificationsGroup() {
+    final reminders = ReminderService.instance;
+    return ListenableBuilder(
+      listenable: reminders,
+      builder: (context, _) {
+        final unread = reminders.unreadCount;
+        return _SettingsGroup(
+          children: [
+            _SettingsRow(
+              key: const ValueKey('open-reminders'),
+              icon: AppIcons.notificationsActiveRounded,
+              colour: AppColours.primary,
+              title: 'Notification reminders',
+              subtitle: 'Meals, water and weekly weigh-in',
+              onTap: () => _push(const RemindersPage()),
+            ),
+            _SettingsRow(
+              key: const ValueKey('open-notifications'),
+              icon: unread > 0
+                  ? AppIcons.notificationsRounded
+                  : AppIcons.notificationsNoneRounded,
+              colour: AppColours.accentSleep,
+              title: 'Notification inbox',
+              subtitle: 'Recent and upcoming reminders',
+              trailing: unread == 0 ? null : _CountBadge(count: unread),
+              onTap: () => _push(const NotificationsPage()),
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  Widget _buildConnectedAppsGroup() {
+    final health = HealthSyncService.instance;
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) {
+        final last = health.lastSyncedAt;
+        final String subtitle;
+        if (!health.enabled) {
+          subtitle = 'Sync weight, steps and workouts';
+        } else if (health.syncing) {
+          subtitle = 'Syncing…';
+        } else if (last != null) {
+          subtitle = 'Synced ${_describeAgo(last)}';
+        } else {
+          subtitle = 'Syncing weight, steps and workouts';
+        }
+        return _SettingsGroup(
+          children: [
+            _SettingsRow(
+              key: const ValueKey('open-health-sync'),
+              icon: AppIcons.favoriteRounded,
+              colour: AppColours.activityBurned,
+              title: health.platform.label,
+              subtitle: subtitle,
+              trailing: _StatusPill(
+                label: health.enabled ? 'Active' : 'Off',
+                on: health.enabled,
+              ),
+              onTap: () => _push(const HealthSyncPage()),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static String _describeAgo(DateTime time) {
+    final gap = DateTime.now().difference(time);
+    if (gap.inMinutes < 1) return 'just now';
+    if (gap.inMinutes < 60) return '${gap.inMinutes} min ago';
+    if (gap.inHours < 24) {
+      return gap.inHours == 1 ? '1 hour ago' : '${gap.inHours} hours ago';
+    }
+    return gap.inDays == 1 ? 'yesterday' : '${gap.inDays} days ago';
+  }
+
+  /// "Lose 0.5 kg a week", kept short so the row's date still fits.
+  static String _weeklyPace(double weeklyGoal) {
+    if (weeklyGoal == 0) return 'Maintain weight';
+    final direction = weeklyGoal < 0 ? 'Lose' : 'Gain';
+    final amount = UserGoal.formatWeight(
+      double.parse(weeklyGoal.abs().toStringAsFixed(2)),
+    );
+    return '$direction $amount kg a week';
+  }
+
+  static String _thousands(int value) {
+    final digits = value.toString();
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  static String _shortDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final month = months[date.month - 1];
+    return date.year == DateTime.now().year
+        ? '${date.day} $month'
+        : '${date.day} $month ${date.year}';
   }
 
   Widget _buildSignOutAction() {
@@ -751,10 +890,13 @@ class _ProfilePageState extends State<ProfilePage>
             ),
           ],
           const SizedBox(height: 16),
+          _buildStatsStrip(profile),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             height: 44,
             child: ElevatedButton(
+              key: const ValueKey('open-full-profile'),
               onPressed: () => _openFullProfile(profile),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.surfaceRaised,
@@ -765,7 +907,7 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
               ),
               child: Text(
-                'View full profile',
+                'Edit profile',
                 style: AppTextStyles.button.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -844,117 +986,49 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _buildSectionTitle({required String title, required String subtitle}) {
-    return AppSectionHeader(
-      title: title,
-      padding: const EdgeInsets.only(left: 4),
-    );
-  }
-
-  Widget _buildPlanOverviewCard(
-    UserProfile profile, {
-    required UserGoal? goal,
-    required NutritionTargets? nutritionTargets,
-  }) {
-    final currentWeight = profile.weightKg ?? goal?.goalStartWeightKg;
-    final targetWeight = goal?.goalWeightKg;
-    final calorieTarget = nutritionTargets?.recommendedCaloriesKcal;
+  Widget _buildStatsStrip(UserProfile profile) {
+    final currentWeight = _weightEntries.isNotEmpty
+        ? _weightEntries.last.weightKg
+        : profile.weightKg ?? _goal?.goalStartWeightKg;
+    final targetWeight = _goal?.goalWeightKg;
+    final height = profile.heightCm;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: AppCard.decoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth;
-              final spacing = availableWidth >= 420 ? 16.0 : 10.0;
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _OverviewCard(
-                      label: 'Weight',
-                      value: currentWeight == null
-                          ? 'Not set'
-                          : '${_formatNumber(currentWeight)} kg',
-                    ),
-                  ),
-                  SizedBox(width: spacing),
-                  Expanded(
-                    child: _OverviewCard(
-                      label: 'Target',
-                      value: targetWeight == null
-                          ? 'Not set'
-                          : '${_formatNumber(targetWeight)} kg',
-                    ),
-                  ),
-                  SizedBox(width: spacing),
-                  Expanded(
-                    child: _OverviewCard(
-                      label: 'Daily target',
-                      value: calorieTarget == null
-                          ? 'Not set'
-                          : '${CalorieBreakdownCard.formatCalories(calorieTarget)} kcal',
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: _openGoalOverview,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColours.primary,
-                      foregroundColor: AppColours.onDark,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.inner),
-                      ),
-                    ),
-                    child: Text(
-                      goal == null ? 'Set goal' : 'Goal',
-                      style: AppTextStyles.button.copyWith(fontSize: 15),
-                    ),
-                  ),
-                ),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColours.background.withValues(alpha: 0.48),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _HeroStat(
+                label: 'Weight',
+                value: currentWeight == null
+                    ? '–'
+                    : '${_formatNumber(currentWeight)} kg',
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: _openNutritionGoalsOverview,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColours.surfaceRaised,
-                      foregroundColor: AppColours.onDark,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.inner),
-                      ),
-                    ),
-                    child: Text(
-                      'Nutrition',
-                      style: AppTextStyles.button.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
+            ),
+            const VerticalDivider(width: 1, color: AppColours.dividerLight),
+            Expanded(
+              child: _HeroStat(
+                label: 'Target',
+                value: targetWeight == null
+                    ? '–'
+                    : '${_formatNumber(targetWeight)} kg',
               ),
-            ],
-          ),
-        ],
+            ),
+            const VerticalDivider(width: 1, color: AppColours.dividerLight),
+            Expanded(
+              child: _HeroStat(
+                label: 'Height',
+                value: height == null ? '–' : '${height.round()} cm',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -968,8 +1042,8 @@ class _ProfilePageState extends State<ProfilePage>
   }
 }
 
-class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.label, required this.value});
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -977,29 +1051,181 @@ class _OverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: AppTextStyles.label.copyWith(
             color: AppColours.textSubtle,
-            fontSize: 13,
+            fontSize: 12,
             letterSpacing: 0,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         Text(
           value,
-          style: AppTextStyles.title.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// A card holding a list of [_SettingsRow]s separated by hairlines.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: AppCard.decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 66,
+                  endIndent: 16,
+                  color: AppColours.panelBorder,
+                ),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One tappable line in a [_SettingsGroup]: icon, title, a short summary,
+/// an optional status and a chevron.
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    super.key,
+    required this.icon,
+    required this.colour,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final Color colour;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+        child: Row(
+          children: [
+            AppIconTile(icon: icon, colour: colour, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColours.textSubtle,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            const SizedBox(width: 4),
+            const Icon(
+              AppIcons.chevronRightRounded,
+              color: AppColours.textSubtle,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.on});
+
+  final String label;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColours.surfaceRaised,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.label.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+          color: on ? AppColours.primary : AppColours.textSubtle,
+        ),
+      ),
+    );
+  }
+}
+
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColours.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        textAlign: TextAlign.center,
+        style: AppTextStyles.label.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+          color: AppColours.onDark,
+        ),
+      ),
     );
   }
 }
@@ -1010,10 +1236,12 @@ class _ProfileSnapshot {
     required this.goal,
     required this.nutritionTargets,
     required this.weightEntries,
+    required this.weekTrends,
   });
 
   final UserProfile profile;
   final UserGoal? goal;
   final NutritionTargets? nutritionTargets;
   final List<WeightEntryData> weightEntries;
+  final TrendsData? weekTrends;
 }
