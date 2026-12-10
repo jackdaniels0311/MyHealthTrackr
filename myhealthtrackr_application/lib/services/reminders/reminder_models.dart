@@ -3,7 +3,9 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 
 /// The things the app can remind the user to do.
-enum ReminderKind { breakfast, lunch, dinner, water, weighIn }
+///
+/// New kinds go at the end: the order feeds notification ids.
+enum ReminderKind { breakfast, lunch, dinner, water, weighIn, water2, water3 }
 
 extension ReminderKindInfo on ReminderKind {
   String get label => switch (this) {
@@ -12,7 +14,18 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.dinner => 'Dinner',
     ReminderKind.water => 'Water',
     ReminderKind.weighIn => 'Weigh-in',
+    ReminderKind.water2 => 'Second water',
+    ReminderKind.water3 => 'Third water',
   };
+
+  /// The water reminders, in order. Up to three can be on at once.
+  static const List<ReminderKind> waterKinds = [
+    ReminderKind.water,
+    ReminderKind.water2,
+    ReminderKind.water3,
+  ];
+
+  bool get isWater => waterKinds.contains(this);
 
   /// The diary meal type this reminder is about, if it is a meal.
   String? get mealType => switch (this) {
@@ -26,7 +39,9 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.breakfast => 'Log your breakfast',
     ReminderKind.lunch => 'Lunch check-in',
     ReminderKind.dinner => 'Log your dinner',
-    ReminderKind.water => 'Time for some water',
+    ReminderKind.water ||
+    ReminderKind.water2 ||
+    ReminderKind.water3 => 'Time for some water',
     ReminderKind.weighIn => 'Weekly weigh-in',
   };
 
@@ -36,7 +51,7 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.lunch =>
       "Haven't logged lunch yet? Add it now while it's fresh.",
     ReminderKind.dinner => 'Add dinner to finish off today\'s diary.',
-    ReminderKind.water =>
+    ReminderKind.water || ReminderKind.water2 || ReminderKind.water3 =>
       "You're still short of today's water goal. Log a glass.",
     ReminderKind.weighIn =>
       'Step on the scale and log your weight to keep your trend up to date.',
@@ -46,7 +61,9 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.breakfast => AppIcons.wbSunnyOutlined,
     ReminderKind.lunch => AppIcons.lunchDiningOutlined,
     ReminderKind.dinner => AppIcons.dinnerDiningOutlined,
-    ReminderKind.water => AppIcons.waterDropRounded,
+    ReminderKind.water ||
+    ReminderKind.water2 ||
+    ReminderKind.water3 => AppIcons.waterDropRounded,
     ReminderKind.weighIn => AppIcons.monitorWeightOutlined,
   };
 
@@ -54,7 +71,9 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.breakfast => AppColours.mealBreakfast,
     ReminderKind.lunch => AppColours.mealLunch,
     ReminderKind.dinner => AppColours.mealDinner,
-    ReminderKind.water => AppColours.accentHydration,
+    ReminderKind.water ||
+    ReminderKind.water2 ||
+    ReminderKind.water3 => AppColours.accentHydration,
     ReminderKind.weighIn => AppColours.accentPink,
   };
 
@@ -106,6 +125,16 @@ class ReminderSetting {
       kind: kind,
       enabled: false,
       time: const TimeOfDay(hour: 15, minute: 0),
+    ),
+    ReminderKind.water2 => ReminderSetting(
+      kind: kind,
+      enabled: false,
+      time: const TimeOfDay(hour: 11, minute: 0),
+    ),
+    ReminderKind.water3 => ReminderSetting(
+      kind: kind,
+      enabled: false,
+      time: const TimeOfDay(hour: 18, minute: 0),
     ),
     ReminderKind.weighIn => ReminderSetting(
       kind: kind,

@@ -261,7 +261,7 @@ class _HomePageState extends State<HomePage>
     final water = _todayWater;
     final waterTarget = water?.targetMl;
     if (water != null && waterTarget != null && water.totalMl >= waterTarget) {
-      done.add(ReminderKind.water);
+      done.addAll(ReminderKindInfo.waterKinds);
     }
     final weighedToday = _weightEntries.any((entry) {
       if (entry.id == 0) return false; // profile fallback, not a log

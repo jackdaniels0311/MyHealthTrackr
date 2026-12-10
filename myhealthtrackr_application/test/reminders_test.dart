@@ -122,6 +122,54 @@ void main() {
     });
   });
 
+  group('water reminders', () {
+    final now = DateTime(2026, 12, 10, 8, 0);
+
+    test('up to three a day, each at its own time', () {
+      final planned = ReminderService.planReminders(
+        settings: [
+          on(ReminderKind.water2, 11),
+          on(ReminderKind.water, 15),
+          on(ReminderKind.water3, 18),
+        ],
+        now: now,
+        doneToday: const {},
+        days: 1,
+      );
+      expect(planned.map((r) => r.at.hour), [11, 15, 18]);
+      expect(planned.map((r) => r.id).toSet().length, 3);
+    });
+
+    test('hitting the water goal skips all of today\'s', () {
+      final planned = ReminderService.planReminders(
+        settings: [
+          on(ReminderKind.water, 15),
+          on(ReminderKind.water2, 11),
+          on(ReminderKind.water3, 18),
+        ],
+        now: now,
+        doneToday: ReminderKindInfo.waterKinds.toSet(),
+        days: 2,
+      );
+      expect(planned.every((r) => r.at.day == 11), isTrue);
+      expect(planned.length, 3);
+    });
+
+    test('everything on still fits under the iOS limit of 64', () {
+      final planned = ReminderService.planReminders(
+        settings: [
+          for (final kind in ReminderKind.values)
+            ReminderSetting.defaultFor(kind).copyWith(enabled: true),
+        ],
+        now: DateTime(2026, 12, 10, 0, 1),
+        doneToday: const {},
+        days: ReminderService.daysAhead,
+      );
+      expect(planned.length, lessThanOrEqualTo(64));
+      expect(planned.map((r) => r.id).toSet().length, planned.length);
+    });
+  });
+
   group('ReminderService', () {
     test('fired reminders move to the notifications list as unread', () async {
       var now = DateTime(2026, 12, 10, 12, 0);
@@ -300,6 +348,40 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('reminder-edit-lunch')));
       await tester.pumpAndSettle();
       expect(find.byType(TimePickerDialog), findsOneWidget);
+    });
+
+    testWidgets('can add a second and third water reminder', (tester) async {
+      final service = ReminderService(scheduler: FakeScheduler());
+      await tester.runAsync(service.initialize);
+      await tester.pumpWidget(
+        MaterialApp(home: RemindersPage(service: service)),
+      );
+      await tester.pump();
+      expect(find.text('Second water'), findsNothing);
+
+      Future<void> addOne() async {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('reminder-add-water')),
+        );
+        await tester.tap(find.byKey(const ValueKey('reminder-add-water')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump();
+        }
+      }
+
+      await addOne();
+      expect(find.text('Second water'), findsOneWidget);
+      expect(service.settingFor(ReminderKind.water2).enabled, isTrue);
+
+      await addOne();
+      expect(find.text('Third water'), findsOneWidget);
+      expect(service.settingFor(ReminderKind.water3).enabled, isTrue);
+      expect(find.byKey(const ValueKey('reminder-add-water')), findsNothing);
     });
   });
 }

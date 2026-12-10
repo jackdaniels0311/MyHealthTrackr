@@ -215,7 +215,7 @@ class _NotificationsPageState extends State<NotificationsPage>
         if (!mounted || result == null) return;
         AppSnack.success(context, 'Weight entry logged.');
         await _service.updateTodayProgress({ReminderKind.weighIn});
-      case ReminderKind.water:
+      case ReminderKind.water || ReminderKind.water2 || ReminderKind.water3:
         _goHome();
       default:
         break;

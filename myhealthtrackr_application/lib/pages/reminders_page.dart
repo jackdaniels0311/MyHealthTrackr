@@ -23,10 +23,22 @@ class _RemindersPageState extends State<RemindersPage>
     with WidgetsBindingObserver {
   ReminderService get _service => widget.service ?? ReminderService.instance;
 
+  /// Water reminders listed on the page: the first one always, the others
+  /// once they are on or the user adds them.
+  final Set<ReminderKind> _shownWater = {ReminderKind.water};
+
+  List<ReminderKind> get _waterRows => [
+    for (final kind in ReminderKindInfo.waterKinds)
+      if (_shownWater.contains(kind) || _service.settingFor(kind).enabled) kind,
+  ];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _service.initialize().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -74,16 +86,23 @@ class _RemindersPageState extends State<RemindersPage>
                 ReminderKind.dinner,
               ]),
               const SizedBox(height: 24),
-              _buildSection('Water', const [ReminderKind.water]),
+              _buildSection(
+                'Water',
+                _waterRows,
+                footer: _waterRows.length < ReminderKindInfo.waterKinds.length
+                    ? _buildAddWaterButton()
+                    : null,
+              ),
               const SizedBox(height: 24),
               _buildSection('Weight', const [ReminderKind.weighIn]),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'Reminders are skipped on days you\'ve already logged that '
-                  'meal, hit your water goal or weighed in. Open the app '
-                  'every few days to keep them coming.',
+                  'You can have up to three water reminders a day. Reminders '
+                  'are skipped on days you\'ve already logged that meal, hit '
+                  'your water goal or weighed in. Open the app every few days '
+                  'to keep them coming.',
                   style: AppTextStyles.bodyMuted.copyWith(
                     color: AppColours.textSubtle,
                     fontSize: 13,
@@ -97,7 +116,51 @@ class _RemindersPageState extends State<RemindersPage>
     );
   }
 
-  Widget _buildSection(String title, List<ReminderKind> kinds) {
+  Widget _buildAddWaterButton() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const ValueKey('reminder-add-water'),
+        onPressed: _addWaterReminder,
+        style: TextButton.styleFrom(
+          foregroundColor: AppColours.primary,
+          visualDensity: VisualDensity.compact,
+        ),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: Text(
+          'Add another water reminder',
+          style: AppTextStyles.button.copyWith(
+            fontSize: 14,
+            color: AppColours.primary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Picks a time for the next unused water reminder and turns it on.
+  Future<void> _addWaterReminder() async {
+    final shown = _waterRows;
+    final next = ReminderKindInfo.waterKinds.firstWhere(
+      (kind) => !shown.contains(kind),
+    );
+    final setting = _service.settingFor(next);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: setting.time,
+      helpText: 'Water reminder time',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _shownWater.add(next));
+    await _service.updateSetting(setting.copyWith(time: picked));
+    await _toggle(setting.copyWith(time: picked), true);
+  }
+
+  Widget _buildSection(
+    String title,
+    List<ReminderKind> kinds, {
+    Widget? footer,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -118,6 +181,7 @@ class _RemindersPageState extends State<RemindersPage>
             ],
           ),
         ),
+        if (footer != null) ...[const SizedBox(height: 6), footer],
       ],
     );
   }
