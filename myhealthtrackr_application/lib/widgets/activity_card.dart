@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -261,101 +259,6 @@ class ActivityConnectCard extends StatelessWidget {
             AppIcons.chevronRightRounded,
             color: AppColours.textSubtle,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Two bars on one scale: calories eaten and active calories burned.
-class EatenBurnedBars extends StatelessWidget {
-  const EatenBurnedBars({
-    super.key,
-    required this.eaten,
-    required this.burned,
-    this.barHeight = 10,
-  });
-
-  final double eaten;
-  final double? burned;
-  final double barHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final burnt = burned ?? 0;
-    final scale = math.max(math.max(eaten, burnt), 1);
-    return Column(
-      children: [
-        _Bar(
-          icon: AppIcons.restaurantMenuRounded,
-          label: 'Eaten',
-          value: eaten,
-          fraction: eaten / scale,
-          colour: eatenColour,
-          height: barHeight,
-        ),
-        const SizedBox(height: 12),
-        _Bar(
-          icon: AppIcons.localFireDepartmentRounded,
-          label: 'Burned',
-          value: burnt,
-          fraction: burnt / scale,
-          colour: burnedColour,
-          height: barHeight,
-        ),
-      ],
-    );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.fraction,
-    required this.colour,
-    required this.height,
-  });
-
-  final IconData icon;
-  final String label;
-  final double value;
-  final double fraction;
-  final Color colour;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: '$label ${value.round()} calories',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: colour),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: AppTextStyles.label.copyWith(
-                  color: AppColours.textSubtle,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${CalorieBreakdownCard.formatCalories(value)} kcal',
-                style: AppTextStyles.body.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ProgressTrack(fraction: fraction, colour: colour, height: height),
         ],
       ),
     );

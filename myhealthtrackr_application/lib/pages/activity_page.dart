@@ -171,16 +171,6 @@ class _ActivityPageState extends State<ActivityPage> {
               steps: today.steps,
               workouts: today.workouts,
             ),
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: AppColours.panelBorder),
-            const SizedBox(height: 14),
-            EatenBurnedBars(
-              eaten: eaten?.last ?? 0,
-              burned: today.activeKcal,
-              barHeight: 12,
-            ),
-            const SizedBox(height: 10),
-            _NetLine(eaten: eaten?.last, burned: today.activeKcal),
           ],
         ),
       ),
@@ -310,38 +300,6 @@ const _months = [
   'Nov',
   'Dec',
 ];
-
-/// "1,430 kcal more eaten than burned" and the like.
-class _NetLine extends StatelessWidget {
-  const _NetLine({required this.eaten, required this.burned});
-
-  final double? eaten;
-  final double? burned;
-
-  @override
-  Widget build(BuildContext context) {
-    final eatenKcal = eaten ?? 0;
-    final burnedKcal = burned ?? 0;
-    final net = eatenKcal - burnedKcal;
-    final text = eatenKcal == 0 && burnedKcal == 0
-        ? 'Nothing eaten or burned yet today.'
-        : net >= 0
-        ? 'Eaten ${CalorieBreakdownCard.formatCalories(net)} kcal more than '
-              'burned through activity.'
-        : 'Burned ${CalorieBreakdownCard.formatCalories(-net)} kcal more '
-              'than eaten.';
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        text,
-        style: AppTextStyles.bodyMuted.copyWith(
-          color: AppColours.textSubtle,
-          fontSize: 13,
-        ),
-      ),
-    );
-  }
-}
 
 class _ChartPanel extends StatelessWidget {
   const _ChartPanel({

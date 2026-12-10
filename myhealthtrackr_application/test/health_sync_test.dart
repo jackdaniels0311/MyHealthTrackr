@@ -484,14 +484,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Today'), findsWidgets);
-      expect(find.text('1,500 kcal'), findsOneWidget);
-      // Once in the Workouts, Burned, Steps row and once on the Burned bar.
-      expect(find.text('312 kcal'), findsNWidgets(2));
+      expect(find.text('312 kcal'), findsOneWidget);
       expect(find.text('6,480 / 10,000'), findsOneWidget);
-      expect(
-        find.text('Eaten 1,188 kcal more than burned through activity.'),
-        findsOneWidget,
-      );
       expect(find.text('Eaten vs burned'), findsOneWidget);
       expect(find.text('Avg 6,480'), findsOneWidget);
       expect(find.text('Workouts this week'), findsOneWidget);
