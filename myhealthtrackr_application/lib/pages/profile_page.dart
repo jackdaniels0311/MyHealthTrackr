@@ -12,6 +12,7 @@ import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/trends_page.dart';
+import 'package:myhealthtrackr/pages/weight_history_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
@@ -23,6 +24,7 @@ import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/activity_goals_sheet.dart';
@@ -35,7 +37,7 @@ import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
-import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
+import 'package:myhealthtrackr/widgets/profile_progress_card.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -58,11 +60,14 @@ class _ProfilePageState extends State<ProfilePage>
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
   final AvatarService _avatarService = const AvatarService();
+  final TrendsService _trendsService = const TrendsService();
 
   UserProfile? _profile;
   UserGoal? _goal;
   NutritionTargets? _nutritionTargets;
   List<WeightEntryData> _weightEntries = const [];
+  TrendsData? _weekTrends;
+  List<ActivityDay>? _weekActivity;
   bool _isLoading = true;
   bool _isSavingAvatar = false;
   bool _hasLoadedProfile = false;
@@ -76,6 +81,7 @@ class _ProfilePageState extends State<ProfilePage>
     _hasLoadedProfile = true;
     ActivityGoalsService.instance.initialize();
     _loadProfile();
+    _loadWeekActivity();
   }
 
   @override
@@ -104,6 +110,11 @@ class _ProfilePageState extends State<ProfilePage>
           session: session,
         );
         // The picture is a nice-to-have: if it fails, keep the last one.
+        // The weekly summary is extra too: without it the card just shows
+        // weight.
+        final trendsFuture = _trendsService
+            .fetchTrends(session: session, range: TrendRange.week)
+            .then<TrendsData?>((data) => data, onError: (_) => null);
         final avatarFuture = _avatarService
             .fetchAvatar(session: session)
             .then<void>((_) {}, onError: (_) {});
@@ -112,6 +123,7 @@ class _ProfilePageState extends State<ProfilePage>
         final goal = await goalFuture;
         final nutritionTargets = await nutritionTargetsFuture;
         final weightEntries = await weightEntriesFuture;
+        final weekTrends = await trendsFuture;
         await avatarFuture;
 
         return _ProfileSnapshot(
@@ -119,6 +131,7 @@ class _ProfilePageState extends State<ProfilePage>
           goal: goal,
           nutritionTargets: nutritionTargets,
           weightEntries: weightEntries,
+          weekTrends: weekTrends,
         );
       });
 
@@ -129,6 +142,7 @@ class _ProfilePageState extends State<ProfilePage>
         _goal = snapshot.goal;
         _nutritionTargets = snapshot.nutritionTargets;
         _weightEntries = snapshot.weightEntries;
+        _weekTrends = snapshot.weekTrends ?? _weekTrends;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -146,6 +160,18 @@ class _ProfilePageState extends State<ProfilePage>
         _isLoading = false;
         _errorMessage = 'Unable to load profile: $error';
       });
+    }
+  }
+
+  Future<void> _loadWeekActivity() async {
+    try {
+      final days = await HealthSyncService.instance.fetchRecentActivity(
+        days: 7,
+      );
+      if (!mounted) return;
+      setState(() => _weekActivity = days);
+    } catch (_) {
+      // Steps are optional on this card.
     }
   }
 
@@ -214,37 +240,18 @@ class _ProfilePageState extends State<ProfilePage>
     if (!mounted || result == null) return;
     await _loadProfile(showLoader: false);
     if (!mounted) return;
-    AppSnack.success(context, _weightResultMessage(result));
+    AppSnack.success(context, weightResultMessage(result));
   }
 
-  Future<void> _openWeightEntryEditor(WeightEntryData entry) async {
-    if (entry.isPending) {
-      AppSnack.show(
-        context,
-        'This weight is waiting to sync. You can edit it once it has synced.',
-      );
-      return;
-    }
-    final result = await Navigator.push<LogWeightResult>(
+  Future<void> _openWeightHistory() async {
+    await Navigator.push<void>(
       context,
-      MaterialPageRoute<LogWeightResult>(
-        builder: (_) => LogWeightPage(entry: entry),
+      MaterialPageRoute(
+        builder: (_) => WeightHistoryPage(initialEntries: _weightEntries),
       ),
     );
-
-    if (!mounted || result == null) return;
-    await _loadProfile(showLoader: false);
     if (!mounted) return;
-    AppSnack.success(context, _weightResultMessage(result));
-  }
-
-  String _weightResultMessage(LogWeightResult result) {
-    return switch (result) {
-      LogWeightResult.created => 'Weight entry logged.',
-      LogWeightResult.updated => 'Weight entry updated.',
-      LogWeightResult.deleted => 'Weight entry deleted.',
-      LogWeightResult.queued => offlineSavedMessage('your weight'),
-    };
+    await _loadProfile(showLoader: false);
   }
 
   Future<void> _changeAvatar() async {
@@ -384,10 +391,22 @@ class _ProfilePageState extends State<ProfilePage>
         _buildGoalsGroup(),
         const SizedBox(height: 24),
         const AppSectionHeader(title: 'Progress'),
-        WeightProgressCard(
-          entries: _weightEntries,
-          onLogCurrentWeight: _openLogWeightPage,
-          onSelectEntry: _openWeightEntryEditor,
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            ActivityGoalsService.instance,
+            HealthSyncService.instance,
+          ]),
+          builder: (context, _) => ProfileProgressCard(
+            entries: _weightEntries,
+            goal: _goal,
+            fallbackWeightKg: profile.weightKg,
+            trends: _weekTrends,
+            activity: HealthSyncService.instance.enabled ? _weekActivity : null,
+            stepsGoal: ActivityGoalsService.instance.goals.steps,
+            onOpenWeight: _openWeightHistory,
+            onLogWeight: _openLogWeightPage,
+            onOpenWeek: () => _push(const TrendsPage()),
+          ),
         ),
         const SizedBox(height: 12),
         _buildInsightsGroup(),
@@ -410,7 +429,10 @@ class _ProfilePageState extends State<ProfilePage>
           bottom: false,
           child: RefreshIndicator(
             color: AppColours.primary,
-            onRefresh: () => _loadProfile(showLoader: false),
+            onRefresh: () => Future.wait([
+              _loadProfile(showLoader: false),
+              _loadWeekActivity(),
+            ]),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -557,7 +579,7 @@ class _ProfilePageState extends State<ProfilePage>
               title: 'Reminders',
               subtitle: 'Meals, water, weigh-in',
               trailing: _StatusPill(
-                label: onCount == 0 ? 'Off' : '$onCount on',
+                label: onCount == 0 ? 'Off' : '$onCount Active',
                 on: onCount > 0,
               ),
               onTap: () => _push(const RemindersPage()),
@@ -604,7 +626,7 @@ class _ProfilePageState extends State<ProfilePage>
               title: health.platform.label,
               subtitle: subtitle,
               trailing: _StatusPill(
-                label: health.enabled ? 'On' : 'Off',
+                label: health.enabled ? 'Active' : 'Off',
                 on: health.enabled,
               ),
               onTap: () => _push(const HealthSyncPage()),
@@ -1169,9 +1191,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: on
-            ? AppColours.success.withValues(alpha: 0.15)
-            : AppColours.surfaceRaised,
+        color: AppColours.surfaceRaised,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1180,7 +1200,7 @@ class _StatusPill extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0,
-          color: on ? AppColours.success : AppColours.textSubtle,
+          color: on ? AppColours.primary : AppColours.textSubtle,
         ),
       ),
     );
@@ -1221,10 +1241,12 @@ class _ProfileSnapshot {
     required this.goal,
     required this.nutritionTargets,
     required this.weightEntries,
+    required this.weekTrends,
   });
 
   final UserProfile profile;
   final UserGoal? goal;
   final NutritionTargets? nutritionTargets;
   final List<WeightEntryData> weightEntries;
+  final TrendsData? weekTrends;
 }
