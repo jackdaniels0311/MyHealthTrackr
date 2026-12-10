@@ -9,6 +9,7 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 
 /// Turns Apple Health or Health Connect sync on or off, and shows what syncs.
@@ -231,6 +232,17 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                 title: 'Active calories',
                 body: _activeBody(),
               ),
+              const Divider(
+                height: 1,
+                indent: 64,
+                color: AppColours.panelBorder,
+              ),
+              _buildInfoRow(
+                icon: AppIcons.directionsRunRounded,
+                colour: AppColours.accentLime,
+                title: 'Steps',
+                body: _stepsBody(),
+              ),
             ],
           ),
         ),
@@ -245,6 +257,14 @@ class _HealthSyncPageState extends State<HealthSyncPage>
         'change your calorie goal.';
     if (kcal == null) return base;
     return '${kcal.round()} kcal so far today. $base';
+  }
+
+  String _stepsBody() {
+    final steps = _service.stepsToday;
+    const base = 'Read only. Today\'s count is shown on Home.';
+    if (steps == null) return base;
+    final count = CalorieBreakdownCard.formatCalories(steps.toDouble());
+    return '$count steps so far today. $base';
   }
 
   Widget _buildInfoRow({

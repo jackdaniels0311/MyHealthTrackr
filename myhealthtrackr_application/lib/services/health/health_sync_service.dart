@@ -17,7 +17,7 @@ class HealthSyncResult {
 }
 
 /// Keeps weight in step with Apple Health or Health Connect, and reads
-/// today's active calories.
+/// today's active calories and steps.
 ///
 /// Weight goes both ways: weigh-ins from other apps and scales come in, and
 /// weights logged here go out. Weights this app wrote are recognised by
@@ -53,6 +53,11 @@ class HealthSyncService extends ChangeNotifier {
   };
 
   static const _prefsKey = 'health_sync.v1';
+
+  /// Bumped when the app starts reading a new kind of data, so people who
+  /// turned sync on earlier are asked once for the extra access.
+  /// 1: weight and active calories. 2: adds steps.
+  static const accessVersion = 2;
   static const _maxRememberedIds = 400;
 
   final HealthStore _store;
@@ -64,8 +69,10 @@ class HealthSyncService extends ChangeNotifier {
   DateTime? _lastSyncedAt;
   List<String> _importedIds = [];
   HealthAvailability? _availability;
+  int _grantedAccessVersion = 0;
   double? _activeKcal;
-  DateTime? _activeKcalDay;
+  int? _steps;
+  DateTime? _todayDay;
   bool _syncing = false;
   Future<HealthSyncResult>? _inFlight;
   String? _lastError;
@@ -79,10 +86,14 @@ class HealthSyncService extends ChangeNotifier {
 
   /// Today's active calories, or null when sync is off, nothing was
   /// recorded, or the last reading was from an earlier day.
-  double? get activeCaloriesToday {
-    final day = _activeKcalDay;
-    if (!_enabled || day == null || !_isSameDay(day, _clock())) return null;
-    return _activeKcal;
+  double? get activeCaloriesToday => _isToday ? _activeKcal : null;
+
+  /// Today's steps, with the same rules as [activeCaloriesToday].
+  int? get stepsToday => _isToday ? _steps : null;
+
+  bool get _isToday {
+    final day = _todayDay;
+    return _enabled && day != null && _isSameDay(day, _clock());
   }
 
   Future<void> initialize() => _loading ??= _load();
@@ -94,6 +105,9 @@ class HealthSyncService extends ChangeNotifier {
       try {
         final json = jsonDecode(raw) as Map<String, dynamic>;
         _enabled = json['enabled'] == true;
+        // Sync turned on before versions were saved had version 1 access.
+        _grantedAccessVersion =
+            (json['access_version'] as num?)?.toInt() ?? (_enabled ? 1 : 0);
         _lastSyncedAt = DateTime.tryParse(
           '${json['last_synced_at']}',
         )?.toLocal();
@@ -114,6 +128,7 @@ class HealthSyncService extends ChangeNotifier {
       _prefsKey,
       jsonEncode({
         'enabled': _enabled,
+        'access_version': _grantedAccessVersion,
         'last_synced_at': _lastSyncedAt?.toUtc().toIso8601String(),
         'imported_ids': _importedIds,
       }),
@@ -146,6 +161,7 @@ class HealthSyncService extends ChangeNotifier {
     }
     if (!granted) return false;
     _enabled = true;
+    _grantedAccessVersion = accessVersion;
     _lastError = null;
     await _save();
     notifyListeners();
@@ -156,7 +172,8 @@ class HealthSyncService extends ChangeNotifier {
     await initialize();
     _enabled = false;
     _activeKcal = null;
-    _activeKcalDay = null;
+    _steps = null;
+    _todayDay = null;
     await _save();
     notifyListeners();
   }
@@ -210,6 +227,7 @@ class HealthSyncService extends ChangeNotifier {
     _lastError = null;
     notifyListeners();
     try {
+      await _askForNewAccess();
       final now = _clock();
       final last = _lastSyncedAt;
       final from = last == null
@@ -241,7 +259,7 @@ class HealthSyncService extends ChangeNotifier {
         }
       }
 
-      await _refreshActiveCalories(now);
+      await _refreshToday(now);
       _lastSyncedAt = now;
       await _save();
       return HealthSyncResult(importedWeights: imported);
@@ -254,14 +272,36 @@ class HealthSyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> _refreshActiveCalories(DateTime now) async {
-    final midnight = DateTime(now.year, now.month, now.day);
+  /// Shows the permission sheet once for data types added since the user
+  /// turned sync on. Sync carries on whatever they choose.
+  Future<void> _askForNewAccess() async {
+    if (_grantedAccessVersion >= accessVersion) return;
     try {
-      _activeKcal = await _store.activeCalories(midnight, now) ?? 0;
-      _activeKcalDay = now;
-    } catch (_) {
-      // Weight still synced; the Home figure just stays as it was.
+      await _store.requestAccess();
+    } catch (_) {}
+    _grantedAccessVersion = accessVersion;
+    await _save();
+  }
+
+  Future<void> _refreshToday(DateTime now) async {
+    final midnight = DateTime(now.year, now.month, now.day);
+    double? active;
+    int? steps;
+    try {
+      active = await _store.activeCalories(midnight, now) ?? 0;
+    } catch (_) {}
+    try {
+      steps = await _store.steps(midnight, now) ?? 0;
+    } catch (_) {}
+    // Weight still synced if these failed; Home keeps the last figures.
+    if (active == null && steps == null) return;
+    if (_todayDay == null || !_isSameDay(_todayDay!, now)) {
+      _activeKcal = null;
+      _steps = null;
     }
+    _activeKcal = active ?? _activeKcal;
+    _steps = steps ?? _steps;
+    _todayDay = now;
   }
 
   /// Sends a weight logged in the app to the health app. Never throws: the

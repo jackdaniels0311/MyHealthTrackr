@@ -16,6 +16,7 @@ class FakeHealthStore implements HealthStore {
   int accessRequests = 0;
   List<HealthWeightSample> weights = [];
   double? active = 312;
+  int? stepCount = 6480;
   final List<(double, DateTime)> written = [];
   final List<DateTime> readFrom = [];
 
@@ -44,6 +45,9 @@ class FakeHealthStore implements HealthStore {
 
   @override
   Future<double?> activeCalories(DateTime from, DateTime to) async => active;
+
+  @override
+  Future<int?> steps(DateTime from, DateTime to) async => stepCount;
 
   @override
   Future<bool> writeWeight(double weightKg, DateTime recordedAt) async {
@@ -126,6 +130,7 @@ void main() {
       expect(store.readFrom.single, now.subtract(const Duration(days: 30)));
       expect(service.lastSyncedAt, now);
       expect(service.activeCaloriesToday, 312);
+      expect(service.stepsToday, 6480);
     });
 
     test('skips weights this app wrote and ones already logged', () async {
@@ -207,6 +212,7 @@ void main() {
       expect(service.activeCaloriesToday, 312);
       clock = now.add(const Duration(days: 1));
       expect(service.activeCaloriesToday, isNull);
+      expect(service.stepsToday, isNull);
     });
 
     test('exports logged weights only while on', () async {
@@ -215,6 +221,24 @@ void main() {
       await service.turnOn();
       await service.exportWeight(80, now);
       expect(store.written, [(80.0, now)]);
+    });
+
+    test('asks once for steps access if sync was on before', () async {
+      // Saved by the first version, which only read weight and calories.
+      SharedPreferences.setMockInitialValues({
+        'health_sync.v1': '{"enabled":true,"imported_ids":[]}',
+      });
+      service = HealthSyncService(store: store, clock: () => now);
+      await sync();
+      await sync();
+      expect(store.accessRequests, 1);
+      expect(service.stepsToday, 6480);
+    });
+
+    test('no extra ask for people who turned it on with steps', () async {
+      await service.turnOn();
+      await sync();
+      expect(store.accessRequests, 1);
     });
 
     test('remembers it is on across restarts', () async {
@@ -242,6 +266,7 @@ void main() {
       expect(find.text('Off'), findsOneWidget);
       expect(find.text('Weight'), findsOneWidget);
       expect(find.text('Active calories'), findsOneWidget);
+      expect(find.text('Steps'), findsOneWidget);
       expect(find.text('Sync now'), findsNothing);
     });
 

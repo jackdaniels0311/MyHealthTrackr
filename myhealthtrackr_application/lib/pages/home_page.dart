@@ -10,7 +10,6 @@ import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
-import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
@@ -310,6 +309,7 @@ class _HomePageState extends State<HomePage>
       listenable: health,
       builder: (context, _) {
         final active = health.activeCaloriesToday;
+        final steps = health.stepsToday;
         return CalorieBreakdownCard(
           title: 'Calories',
           caloriesConsumed: diary.totalCalories,
@@ -318,10 +318,13 @@ class _HomePageState extends State<HomePage>
           stats: [
             if (active != null)
               CalorieBreakdownStat(
-                label: health.platform == HealthPlatform.appleHealth
-                    ? 'Active · Apple Health'
-                    : 'Active · Health Connect',
+                label: 'Active calories',
                 value: '${CalorieBreakdownCard.formatCalories(active)} kcal',
+              ),
+            if (steps != null)
+              CalorieBreakdownStat(
+                label: 'Steps',
+                value: CalorieBreakdownCard.formatCalories(steps.toDouble()),
               ),
           ],
           helperText: _nutritionTargets == null

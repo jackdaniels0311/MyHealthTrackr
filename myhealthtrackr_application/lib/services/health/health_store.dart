@@ -66,6 +66,10 @@ abstract class HealthStore {
   /// a watch and a phone both recorded them. Null when there is no data.
   Future<double?> activeCalories(DateTime from, DateTime to);
 
+  /// Steps between [from] and [to], counted once across a watch and a
+  /// phone. Null when there is no data.
+  Future<int?> steps(DateTime from, DateTime to);
+
   Future<bool> writeWeight(double weightKg, DateTime recordedAt);
 }
 
@@ -80,9 +84,11 @@ class PluginHealthStore implements HealthStore {
   static const _readTypes = [
     HealthDataType.WEIGHT,
     HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.STEPS,
   ];
   static const _readAccess = [
     HealthDataAccess.READ_WRITE,
+    HealthDataAccess.READ,
     HealthDataAccess.READ,
   ];
 
@@ -181,6 +187,12 @@ class PluginHealthStore implements HealthStore {
       }
     }
     return total;
+  }
+
+  @override
+  Future<int?> steps(DateTime from, DateTime to) async {
+    await _configure();
+    return _health.getTotalStepsInInterval(from, to);
   }
 
   @override
