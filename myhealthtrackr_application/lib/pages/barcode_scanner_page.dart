@@ -7,14 +7,25 @@ import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
+import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class BarcodeScannerPage extends StatefulWidget {
-  const BarcodeScannerPage({super.key, this.initialMealType, this.logDate});
+  const BarcodeScannerPage({
+    super.key,
+    this.initialMealType,
+    this.logDate,
+    this.asTab = false,
+  });
 
   static const routeName = '/scan-food';
   final String? initialMealType;
   final DateTime? logDate;
+
+  /// True when opened from the Scan tab. The page then keeps the tab bar,
+  /// has no back button, and stays open to scan again after logging a food.
+  final bool asTab;
 
   @override
   State<BarcodeScannerPage> createState() => _BarcodeScannerPageState();
@@ -64,8 +75,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: AppColours.background,
+      bottomNavigationBar: widget.asTab
+          ? const AppBottomNav(current: AppTab.scan)
+          : null,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -110,6 +124,9 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         ],
       ),
     );
+
+    if (!widget.asTab) return scaffold;
+    return PopScope(canPop: false, child: scaffold);
   }
 
   Future<void> _requestCameraAccess({bool showPromptState = true}) async {
@@ -213,10 +230,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   Widget _buildTopBar(BuildContext context) {
     return Row(
       children: [
-        _buildTopButton(
-          icon: AppIcons.arrowBackRounded,
-          onTap: () => Navigator.of(context).pop(),
-        ),
+        if (!widget.asTab)
+          _buildTopButton(
+            icon: AppIcons.arrowBackRounded,
+            onTap: () => Navigator.of(context).pop(),
+          ),
         const Spacer(),
         _buildTopButton(
           icon: _isTorchOn ? AppIcons.flashOnRounded : AppIcons.flashOffRounded,
@@ -413,8 +431,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
 
     if (!mounted) return;
     if (selectedMealType != null && selectedMealType.trim().isNotEmpty) {
-      Navigator.of(context).pop(selectedMealType);
-      return;
+      if (!widget.asTab) {
+        Navigator.of(context).pop(selectedMealType);
+        return;
+      }
+      AppSnack.success(context, 'Item added to $selectedMealType.');
     }
     await _scannerController.start();
   }
