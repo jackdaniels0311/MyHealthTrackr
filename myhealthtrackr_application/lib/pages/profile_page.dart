@@ -568,7 +568,6 @@ class _ProfilePageState extends State<ProfilePage>
     return ListenableBuilder(
       listenable: reminders,
       builder: (context, _) {
-        final onCount = reminders.settings.where((s) => s.enabled).length;
         final unread = reminders.unreadCount;
         return _SettingsGroup(
           children: [
@@ -576,12 +575,8 @@ class _ProfilePageState extends State<ProfilePage>
               key: const ValueKey('open-reminders'),
               icon: AppIcons.notificationsActiveRounded,
               colour: AppColours.primary,
-              title: 'Reminders',
-              subtitle: 'Meals, water, weigh-in',
-              trailing: _StatusPill(
-                label: onCount == 0 ? 'Off' : '$onCount Active',
-                on: onCount > 0,
-              ),
+              title: 'Notification reminders',
+              subtitle: 'Meals, water and weekly weigh-in',
               onTap: () => _push(const RemindersPage()),
             ),
             _SettingsRow(
