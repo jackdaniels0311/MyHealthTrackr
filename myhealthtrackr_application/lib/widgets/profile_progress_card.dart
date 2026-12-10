@@ -299,7 +299,9 @@ class ProfileProgressCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Goals hit, last 7 days',
+                    'Last 7 days',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
