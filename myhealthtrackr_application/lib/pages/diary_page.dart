@@ -124,10 +124,7 @@ class _DiaryPageState extends State<DiaryPage>
             ),
           ),
         ),
-        bottomNavigationBar: AppBottomNav(
-          current: AppTab.diary,
-          onScan: () => _openScannerForMeal(null),
-        ),
+        bottomNavigationBar: const AppBottomNav(current: AppTab.diary),
       ),
     );
   }

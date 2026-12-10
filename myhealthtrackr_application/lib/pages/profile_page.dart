@@ -268,83 +268,78 @@ class _ProfilePageState extends State<ProfilePage>
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColours.background,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (_errorMessage != null || _profile == null) {
-      return Scaffold(
-        backgroundColor: AppColours.background,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: _buildErrorState(),
-          ),
-        ),
-      );
-    }
-
-    final profile = _profile!;
-    final goal = _goal;
-    final nutritionTargets = _nutritionTargets;
+    final profile = _profile;
     final bottomPadding = 140.0 + MediaQuery.paddingOf(context).bottom;
+
+    final List<Widget> content;
+    if (_isLoading && profile == null) {
+      content = [_buildLoadingState()];
+    } else if (_errorMessage != null || profile == null) {
+      content = [_buildErrorState()];
+    } else {
+      content = [
+        _buildProfileHero(profile),
+        const SizedBox(height: 22),
+        _buildSectionTitle(
+          title: 'Overview',
+          subtitle:
+              'Your current weight, target, and daily calorie goal in one place.',
+        ),
+        const SizedBox(height: 16),
+        _buildPlanOverviewCard(
+          profile,
+          goal: _goal,
+          nutritionTargets: _nutritionTargets,
+        ),
+        const SizedBox(height: 16),
+        _buildTrendsAction(),
+        const SizedBox(height: 12),
+        WeightProgressCard(
+          entries: _weightEntries,
+          onLogCurrentWeight: _openLogWeightPage,
+          onSelectEntry: _openWeightEntryEditor,
+        ),
+        const SizedBox(height: 24),
+        _buildSignOutAction(),
+      ];
+    }
 
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: AppColours.background,
-        body: Stack(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: RefreshIndicator(
-                color: AppColours.primary,
-                onRefresh: () => _loadProfile(showLoader: false),
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: EdgeInsets.fromLTRB(22, 18, 22, bottomPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeader(),
-                      const SizedBox(height: 26),
-                      _buildProfileHero(profile),
-                      const SizedBox(height: 22),
-                      _buildSectionTitle(
-                        title: 'Overview',
-                        subtitle:
-                            'Your current weight, target, and daily calorie goal in one place.',
-                      ),
-                      const SizedBox(height: 16),
-                      _buildPlanOverviewCard(
-                        profile,
-                        goal: goal,
-                        nutritionTargets: nutritionTargets,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTrendsAction(),
-                      const SizedBox(height: 12),
-                      WeightProgressCard(
-                        entries: _weightEntries,
-                        onLogCurrentWeight: _openLogWeightPage,
-                        onSelectEntry: _openWeightEntryEditor,
-                      ),
-                      const SizedBox(height: 24),
-                      _buildSignOutAction(),
-                    ],
-                  ),
-                ),
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: AppColours.primary,
+            onRefresh: () => _loadProfile(showLoader: false),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: EdgeInsets.fromLTRB(22, 18, 22, bottomPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 26),
+                  ...content,
+                ],
               ),
             ),
-          ],
+          ),
         ),
         bottomNavigationBar: const AppBottomNav(current: AppTab.profile),
       ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      alignment: Alignment.center,
+      child: const CircularProgressIndicator(color: AppColours.primary),
     );
   }
 

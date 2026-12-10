@@ -83,7 +83,8 @@ class _MyAppState extends State<MyApp> {
         MealRecommendationSetupPage.routeName: (_) =>
             const MealRecommendationSetupPage(),
         ProfilePage.routeName: (_) => const ProfilePage(),
-        BarcodeScannerPage.routeName: (_) => const BarcodeScannerPage(),
+        BarcodeScannerPage.routeName: (_) =>
+            const BarcodeScannerPage(asTab: true),
       },
       theme: ThemeData(
         brightness: Brightness.dark,

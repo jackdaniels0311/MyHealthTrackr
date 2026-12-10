@@ -204,16 +204,7 @@ class _HomePageState extends State<HomePage>
             ),
           ),
         ),
-        bottomNavigationBar: AppBottomNav(
-          current: AppTab.home,
-          onScan: () {
-            Navigator.pushNamed(context, BarcodeScannerPage.routeName).then((
-              _,
-            ) {
-              if (mounted) _loadDashboard();
-            });
-          },
-        ),
+        bottomNavigationBar: const AppBottomNav(current: AppTab.home),
       ),
     );
   }

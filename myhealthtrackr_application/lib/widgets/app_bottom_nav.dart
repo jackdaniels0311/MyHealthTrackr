@@ -9,24 +9,20 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 
-enum AppTab { home, diary, plans, profile }
+enum AppTab { home, diary, scan, plans, profile }
 
-/// The tab bar shared by the four root screens.
+/// The tab bar shared by the five root screens.
 ///
 /// It sits flush with the bottom of the screen. The current tab is orange.
-/// Scan looks like the other tabs but opens the scanner on top of the
-/// current screen.
 class AppBottomNav extends StatelessWidget {
-  const AppBottomNav({super.key, required this.current, this.onScan});
+  const AppBottomNav({super.key, required this.current});
 
   final AppTab current;
-
-  /// Runs when Scan is tapped. Defaults to opening the scanner.
-  final VoidCallback? onScan;
 
   static String _routeFor(AppTab tab) => switch (tab) {
     AppTab.home => HomePage.routeName,
     AppTab.diary => DiaryPage.routeName,
+    AppTab.scan => BarcodeScannerPage.routeName,
     AppTab.plans => PlansPage.routeName,
     AppTab.profile => ProfilePage.routeName,
   };
@@ -131,31 +127,31 @@ class AppBottomNav extends StatelessWidget {
   }
 
   Widget _scanButton(BuildContext context) {
+    final selected = current == AppTab.scan;
+    final colour = selected ? AppColours.primary : AppColours.textSubtle;
+
     return Expanded(
       child: Semantics(
         button: true,
+        selected: selected,
         label: 'Scan a barcode',
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap:
-              onScan ??
-              () => Navigator.pushNamed(context, BarcodeScannerPage.routeName),
+          onTap: () => _open(context, AppTab.scan),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const BarcodeScannerSymbolIcon(
-                size: 24,
-                color: AppColours.textSubtle,
-              ),
+              BarcodeScannerSymbolIcon(size: 24, color: colour),
               const SizedBox(height: 3),
               Text(
                 'Scan',
                 maxLines: 1,
                 style: AppTextStyles.label.copyWith(
-                  color: AppColours.textSubtle,
+                  color: colour,
                   fontSize: 11,
                   letterSpacing: 0,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ],
