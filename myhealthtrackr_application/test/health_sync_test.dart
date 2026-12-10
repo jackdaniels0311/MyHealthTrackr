@@ -427,7 +427,7 @@ void main() {
       expect(await service.fetchRecentActivity(), isEmpty);
     });
 
-    testWidgets('Home card shows eaten, burned, steps and workouts', (
+    testWidgets('Home card shows burned, steps and workout time', (
       tester,
     ) async {
       var tapped = false;
@@ -435,7 +435,6 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: ActivityCard(
-              eatenKcal: 1850,
               burnedKcal: 420,
               steps: 6480,
               workouts: [
@@ -451,12 +450,10 @@ void main() {
           ),
         ),
       );
-      expect(find.text('1,850 kcal'), findsOneWidget);
       expect(find.text('420 kcal'), findsOneWidget);
       expect(find.text('6,480'), findsOneWidget);
-      expect(find.text('of 10,000'), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
-      expect(find.text('Run'), findsOneWidget);
+      expect(find.text('Eaten'), findsNothing);
       await tester.tap(find.text('Activity'));
       expect(tapped, isTrue);
     });

@@ -17,19 +17,18 @@ const workoutColour = AppColours.accentLime;
 /// Daily step goal shown on progress bars.
 const int dailyStepGoal = 10000;
 
-/// Home's summary of today's activity: eaten against burned, steps and
-/// workouts. Tapping it opens the Activity page.
+/// Home's compact summary of today's activity: calories burned, steps
+/// and workout time in one row. Tapping it opens the Activity page, which
+/// sets burned against eaten.
 class ActivityCard extends StatelessWidget {
   const ActivityCard({
     super.key,
-    required this.eatenKcal,
     required this.burnedKcal,
     required this.steps,
     required this.workouts,
     required this.onTap,
   });
 
-  final double eatenKcal;
   final double? burnedKcal;
   final int? steps;
   final List<HealthWorkout> workouts;
@@ -37,10 +36,15 @@ class ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stepCount = steps ?? 0;
+    final workoutTime = workouts.fold(
+      Duration.zero,
+      (sum, w) => sum + w.duration,
+    );
     return AppCard(
       key: const ValueKey('home-activity-card'),
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 18),
+      padding: const EdgeInsets.fromLTRB(18, 14, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -61,22 +65,106 @@ class ActivityCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: EatenBurnedBars(eaten: eatenKcal, burned: burnedKcal),
-          ),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColours.panelBorder),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: StepsSummary(steps: steps)),
-              const SizedBox(width: 18),
-              Expanded(child: WorkoutsSummary(workouts: workouts)),
+              Expanded(
+                child: _CompactStat(
+                  icon: AppIcons.localFireDepartmentRounded,
+                  colour: burnedColour,
+                  label: 'Burned',
+                  value:
+                      '${CalorieBreakdownCard.formatCalories(burnedKcal ?? 0)} kcal',
+                ),
+              ),
+              Expanded(
+                child: _CompactStat(
+                  icon: AppIcons.directionsWalkRounded,
+                  colour: stepsColour,
+                  label: 'Steps',
+                  value: CalorieBreakdownCard.formatCalories(
+                    stepCount.toDouble(),
+                  ),
+                  progress: stepCount / dailyStepGoal,
+                ),
+              ),
+              Expanded(
+                child: _CompactStat(
+                  icon: AppIcons.fitnessCenterRounded,
+                  colour: workoutColour,
+                  label: 'Workouts',
+                  value: workouts.isEmpty
+                      ? 'None'
+                      : formatWorkoutDuration(workoutTime),
+                  muted: workouts.isEmpty,
+                ),
+              ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactStat extends StatelessWidget {
+  const _CompactStat({
+    required this.icon,
+    required this.colour,
+    required this.label,
+    required this.value,
+    this.progress,
+    this.muted = false,
+  });
+
+  final IconData icon;
+  final Color colour;
+  final String label;
+  final String value;
+  final double? progress;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: colour),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColours.textSubtle,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: muted ? AppColours.textSubtle : AppColours.textPrimary,
+              ),
+            ),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 6),
+            ProgressTrack(fraction: progress!, colour: colour, height: 4),
+          ],
         ],
       ),
     );

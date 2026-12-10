@@ -334,7 +334,6 @@ class _HomePageState extends State<HomePage>
         }
         final Widget card = health.enabled
             ? ActivityCard(
-                eatenKcal: _todayDiary?.totalCalories ?? 0,
                 burnedKcal: health.activeCaloriesToday,
                 steps: health.stepsToday,
                 workouts: health.workoutsToday,
