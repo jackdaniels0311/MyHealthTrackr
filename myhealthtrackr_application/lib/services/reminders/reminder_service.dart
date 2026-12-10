@@ -26,9 +26,9 @@ class ReminderService extends ChangeNotifier {
     scheduler: LocalReminderScheduler(),
   );
 
-  /// Days of reminders kept queued on the phone. iOS keeps at most 64; five
-  /// daily reminders over ten days stays well under that.
-  static const int daysAhead = 10;
+  /// Days of reminders kept queued on the phone. iOS keeps at most 64; six
+  /// daily reminders plus a weekly one over nine days stays under that.
+  static const int daysAhead = 9;
 
   /// Notifications older than this drop off the Notifications page.
   static const Duration keepFor = Duration(days: 14);
