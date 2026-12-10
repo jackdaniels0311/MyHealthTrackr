@@ -37,7 +37,7 @@ class ActivityCard extends StatelessWidget {
     return AppCard(
       key: const ValueKey('home-activity-card'),
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(18, 14, 12, 16),
+      padding: const EdgeInsets.fromLTRB(18, 14, 14, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -105,15 +105,17 @@ class ActivityStatsRow extends StatelessWidget {
             muted: workouts.isEmpty,
           ),
         ),
+        const SizedBox(width: 16),
         Expanded(
           child: _CompactStat(
             icon: AppIcons.localFireDepartmentRounded,
             colour: burnedColour,
             label: 'Burned',
-            value:
-                '${CalorieBreakdownCard.formatCalories(burnedKcal ?? 0)} kcal',
+            value: CalorieBreakdownCard.formatCalories(burnedKcal ?? 0),
+            suffix: ' kcal',
           ),
         ),
+        const SizedBox(width: 16),
         Expanded(
           child: _CompactStat(
             icon: AppIcons.directionsWalkRounded,
@@ -151,61 +153,64 @@ class _CompactStat extends StatelessWidget {
   final double? progress;
   final bool muted;
 
+  /// Laid out like the protein, carbs and fat columns on Home: a tinted
+  /// icon tile and label, a large value with a muted suffix, then a bar.
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: colour),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColours.textSubtle,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            AppIconTile(icon: icon, colour: colour, size: 26),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColours.textSubtle,
+                  fontSize: 13,
+                  letterSpacing: 0,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text.rich(
-              TextSpan(
-                text: value,
-                children: [
-                  if (suffix != null)
-                    TextSpan(
-                      text: suffix,
-                      style: AppTextStyles.label.copyWith(
-                        color: AppColours.textSubtle,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              text: value,
+              children: [
+                if (suffix != null)
+                  TextSpan(
+                    text: suffix,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColours.textSubtle,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0,
                     ),
-                ],
-              ),
-              style: AppTextStyles.body.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                color: muted ? AppColours.textSubtle : AppColours.textPrimary,
-              ),
+                  ),
+              ],
+            ),
+            maxLines: 1,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: muted ? AppColours.textSubtle : AppColours.textPrimary,
             ),
           ),
-          if (progress != null) ...[
-            const SizedBox(height: 6),
-            ProgressTrack(fraction: progress!, colour: colour, height: 4),
-          ],
+        ),
+        if (progress != null) ...[
+          const SizedBox(height: 10),
+          ProgressTrack(fraction: progress!, colour: colour, height: 4),
         ],
-      ),
+      ],
     );
   }
 }
