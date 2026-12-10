@@ -470,7 +470,7 @@ class _ProfilePageState extends State<ProfilePage>
           title: 'Weight goal',
           subtitle: goal == null
               ? 'Set a target weight and date'
-              : '${goal.weeklyGoalLabel} · '
+              : '${_weeklyPace(goal.weeklyGoal)} · '
                     '${UserGoal.formatWeight(goal.goalWeightKg)} kg by '
                     '${_shortDate(goal.goalDate)}',
           onTap: _openGoalOverview,
@@ -500,7 +500,7 @@ class _ProfilePageState extends State<ProfilePage>
               subtitle:
                   '${_thousands(goals.steps)} steps · '
                   '${goals.workoutMinutes} min · '
-                  '${_thousands(goals.burnedKcal)} kcal burned',
+                  '${_thousands(goals.burnedKcal)} kcal',
               onTap: _editActivityGoals,
             );
           },
@@ -555,7 +555,7 @@ class _ProfilePageState extends State<ProfilePage>
               icon: AppIcons.notificationsActiveRounded,
               colour: AppColours.primary,
               title: 'Reminders',
-              subtitle: 'Meals, water and weekly weigh-in',
+              subtitle: 'Meals, water, weigh-in',
               trailing: _StatusPill(
                 label: onCount == 0 ? 'Off' : '$onCount on',
                 on: onCount > 0,
@@ -623,6 +623,16 @@ class _ProfilePageState extends State<ProfilePage>
       return gap.inHours == 1 ? '1 hour ago' : '${gap.inHours} hours ago';
     }
     return gap.inDays == 1 ? 'yesterday' : '${gap.inDays} days ago';
+  }
+
+  /// "Lose 0.5 kg a week", kept short so the row's date still fits.
+  static String _weeklyPace(double weeklyGoal) {
+    if (weeklyGoal == 0) return 'Maintain weight';
+    final direction = weeklyGoal < 0 ? 'Lose' : 'Gain';
+    final amount = UserGoal.formatWeight(
+      double.parse(weeklyGoal.abs().toStringAsFixed(2)),
+    );
+    return '$direction $amount kg a week';
   }
 
   static String _thousands(int value) {
