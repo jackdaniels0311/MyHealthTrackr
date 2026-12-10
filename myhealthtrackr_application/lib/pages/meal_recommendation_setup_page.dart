@@ -705,7 +705,7 @@ class _MealRecommendationSetupPageState
   Widget _buildStepCard(_SetupStep step) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
         borderRadius: BorderRadius.circular(18),

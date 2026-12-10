@@ -465,7 +465,7 @@ class _ProfilePageState extends State<ProfilePage>
     return Center(
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: AppColours.secondary,
           borderRadius: BorderRadius.circular(20),

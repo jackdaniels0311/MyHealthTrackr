@@ -328,13 +328,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: AppColours.secondary,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: AppColours.primary.withValues(alpha: 0.25),
-                      ),
+                      border: Border.all(color: AppColours.panelBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

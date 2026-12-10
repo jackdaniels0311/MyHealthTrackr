@@ -329,7 +329,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
   Widget _buildErrorState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
@@ -387,7 +387,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
