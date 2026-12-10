@@ -290,5 +290,16 @@ void main() {
       expect(service.settingFor(ReminderKind.lunch).enabled, isTrue);
       expect(scheduler.permissionRequests, 1);
     });
+
+    testWidgets('pencil opens the time picker', (tester) async {
+      final service = ReminderService(scheduler: FakeScheduler());
+      await tester.runAsync(service.initialize);
+      await tester.pumpWidget(
+        MaterialApp(home: RemindersPage(service: service)),
+      );
+      await tester.tap(find.byKey(const ValueKey('reminder-edit-lunch')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+    });
   });
 }

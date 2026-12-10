@@ -158,6 +158,15 @@ class _RemindersPageState extends State<RemindersPage>
                   ],
                 ),
               ),
+              AppRoundIconButton(
+                key: ValueKey('reminder-edit-${kind.name}'),
+                icon: AppIcons.editOutlined,
+                tooltip: kind.isWeekly
+                    ? 'Edit ${kind.label} day and time'
+                    : 'Edit ${kind.label} time',
+                onPressed: () => _editTime(setting),
+              ),
+              const SizedBox(width: 6),
               Switch(
                 key: ValueKey('reminder-switch-${kind.name}'),
                 value: setting.enabled,
