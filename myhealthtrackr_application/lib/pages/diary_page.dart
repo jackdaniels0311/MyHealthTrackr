@@ -288,7 +288,7 @@ class _DiaryPageState extends State<DiaryPage>
     final isToday = _isSameCalendarDay(normalizedDate, normalizedToday);
 
     final Color numberColour = isSelected
-        ? AppColours.background
+        ? AppColours.onDark
         : isToday
         ? AppColours.primary
         : AppColours.textPrimary;
@@ -319,7 +319,7 @@ class _DiaryPageState extends State<DiaryPage>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isSelected
-                    ? AppColours.textPrimary
+                    ? AppColours.primary
                     : AppColours.transparent,
               ),
               child: Text(
