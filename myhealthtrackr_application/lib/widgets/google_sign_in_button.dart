@@ -90,7 +90,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
               backgroundColor: AppColours.inputFill,
               side: BorderSide.none,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
             child: _busy

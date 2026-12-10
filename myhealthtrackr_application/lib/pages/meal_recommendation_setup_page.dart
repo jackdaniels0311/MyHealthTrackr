@@ -604,7 +604,7 @@ class _MealRecommendationSetupPageState
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
           color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
         ),
         child: Column(
@@ -664,7 +664,7 @@ class _MealRecommendationSetupPageState
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
           color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.32)),
         ),
         child: Column(
@@ -708,7 +708,7 @@ class _MealRecommendationSetupPageState
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColours.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -829,12 +829,12 @@ class _MealRecommendationSetupPageState
       child: Material(
         color: AppColours.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => setState(() => _selectedDietPlanType = option.name),
           child: Ink(
             decoration: BoxDecoration(
               color: AppColours.inputFill,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: selected
                     ? AppColours.primary.withValues(alpha: 0.7)
@@ -1244,11 +1244,11 @@ class _MealRecommendationSetupPageState
         color: AppColours.textFaint,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );
@@ -1405,7 +1405,7 @@ class _MealRecommendationSetupPageState
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
@@ -1437,7 +1437,7 @@ class _MealRecommendationSetupPageState
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Text(
@@ -1564,7 +1564,7 @@ class _MealRecommendationSetupPageState
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: AppColours.secondary.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColours.panelBorder),
           ),
           child: Text(
@@ -1597,7 +1597,7 @@ class _MealRecommendationSetupPageState
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(

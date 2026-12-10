@@ -338,7 +338,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
                     ? AppColours.primaryActive
                     : AppColours.primaryPressed,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),

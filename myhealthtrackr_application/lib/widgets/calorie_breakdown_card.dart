@@ -22,71 +22,91 @@ class CalorieBreakdownCard extends StatelessWidget {
   final List<CalorieBreakdownStat> stats;
   final String? helperText;
 
-  static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
   @override
   Widget build(BuildContext context) {
-    final double barDenominator = calorieGoal == null
+    final goal = calorieGoal;
+    final double barDenominator = goal == null
         ? caloriesConsumed
-        : math.max(calorieGoal!, caloriesConsumed).toDouble();
+        : math.max(goal, caloriesConsumed).toDouble();
+    final double? left = goal == null ? null : goal - caloriesConsumed;
+    final bool isOver = left != null && left < 0;
+
+    final String heroValue = left == null
+        ? formatCalories(caloriesConsumed)
+        : formatCalories(left.abs());
+    final String heroUnit = left == null
+        ? 'kcal eaten'
+        : isOver
+        ? 'kcal over'
+        : 'kcal left';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+            style: AppTextStyles.label.copyWith(
+              color: _mutedText,
+              fontSize: 14,
+              letterSpacing: 0,
             ),
           ),
-          const SizedBox(height: 10),
-          RichText(
-            text: TextSpan(
-              style: AppTextStyles.headline.copyWith(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-              ),
-              children: [
-                TextSpan(text: caloriesConsumed.toStringAsFixed(0)),
-                if (calorieGoal != null)
-                  TextSpan(
-                    text: ' / ${calorieGoal!.toStringAsFixed(0)} kcal',
-                    style: AppTextStyles.headline.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w600,
-                      color: _mutedText,
+          const SizedBox(height: 6),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: heroValue,
+                      style: AppTextStyles.headline.copyWith(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w700,
+                        height: 1.05,
+                        letterSpacing: -0.6,
+                        color: isOver
+                            ? AppColours.accentAlert
+                            : AppColours.textPrimary,
+                      ),
                     ),
-                  )
-                else
-                  TextSpan(
-                    text: ' kcal logged',
-                    style: AppTextStyles.headline.copyWith(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w600,
+                    TextSpan(
+                      text: ' $heroUnit',
+                      style: AppTextStyles.body.copyWith(
+                        color: _mutedText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (goal != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '${formatCalories(caloriesConsumed)} of ${formatCalories(goal)} eaten',
+                    style: AppTextStyles.bodyMuted.copyWith(
                       color: _mutedText,
+                      fontSize: 14,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
           _SegmentedBar(
             segments: [
               for (final segment in segments)
@@ -98,27 +118,24 @@ class CalorieBreakdownCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 12,
-            runSpacing: 10,
+            spacing: 14,
+            runSpacing: 6,
             children: [
               for (final segment in segments)
                 _LegendItem(
                   label: segment.label,
-                  value: '${_formatMetric(segment.calories)} kcal',
+                  value: formatCalories(segment.calories),
                   colour: segment.colour,
                 ),
             ],
           ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColours.background.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
+          if (stats.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColours.panelBorder),
+            const SizedBox(height: 12),
+            Row(
               children: [
                 for (final stat in stats)
                   Expanded(
@@ -126,9 +143,9 @@ class CalorieBreakdownCard extends StatelessWidget {
                   ),
               ],
             ),
-          ),
+          ],
           if (helperText != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               helperText!,
               style: AppTextStyles.bodyMuted.copyWith(
@@ -142,12 +159,15 @@ class CalorieBreakdownCard extends StatelessWidget {
     );
   }
 
-  static String _formatMetric(double value) {
-    if (value == value.roundToDouble()) {
-      return value.toStringAsFixed(0);
+  /// Whole calories with a thousands separator, e.g. 1,186.
+  static String formatCalories(double value) {
+    final digits = value.round().abs().toString();
+    final buffer = StringBuffer(value.round() < 0 ? '-' : '');
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+      buffer.write(digits[i]);
     }
-
-    return value.toStringAsFixed(1);
+    return buffer.toString();
   }
 }
 
@@ -195,7 +215,7 @@ class _SegmentedBar extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
       child: SizedBox(
-        height: 18,
+        height: 8,
         child: Stack(
           children: [
             Container(color: AppColours.surfaceTrack),
@@ -291,32 +311,19 @@ class _LegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
+          width: 7,
+          height: 7,
           decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         // One flexible text so a long label wraps on narrow screens or at
         // large text sizes instead of overflowing the card.
         Flexible(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$label  ',
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: AppColours.textSubtle,
-                    fontSize: 15,
-                  ),
-                ),
-                TextSpan(
-                  text: value,
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
+          child: Text(
+            '$label $value',
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 13,
             ),
           ),
         ),

@@ -38,16 +38,6 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.9, -1.0),
-            size: 180,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.7),
-            size: 220,
-            colour: AppColours.accentHydration.withValues(alpha: 0.08),
-          ),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -127,7 +117,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -308,7 +298,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -353,26 +343,6 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
           style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
     );
   }
 

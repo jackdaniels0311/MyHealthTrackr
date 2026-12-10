@@ -291,7 +291,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -389,7 +389,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
               width: 260,
               height: 260,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColours.primary, width: 3),
               ),
             ),
@@ -539,7 +539,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: AppColours.secondary.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.panelBorder),
         ),
         child: Column(

@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 
 class AppColours {
   // Brand / primary
-  static const Color primary = Color(0xFFCC471E);
-  static const Color primaryActive = Color(0xFFC24A2A);
-  static const Color primaryPressed = Color(0xFF8D3C23);
+  static const Color primary = Color(0xFFDB5A2C);
+  static const Color primaryActive = Color(0xFFC84F25);
+  static const Color primaryPressed = Color(0xFFA8441F);
 
-  // Surfaces
-  static const Color background = Color(0xFF1D2123);
-  static const Color secondary = Color(0xFF2F3134);
-  static const Color surfaceTrack = Color(0xFF1B1E21);
+  // Surfaces: one flat card tone on a near-black page. Cards are separated
+  // by a hairline (panelBorder), not by colour or shadow.
+  static const Color background = Color(0xFF141619);
+  static const Color secondary = Color(0xFF1D2024);
+  static const Color surfaceRaised = Color(0xFF262A2F);
+  static const Color surfaceTrack = Color(0xFF2B2F34);
 
   // Content
   static const Color onDark = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFFF3F5F7);
   static const Color textMuted = Color(0xB3FFFFFF);
-  static const Color textSubtle = Color(0xFF9AA3B2);
+  static const Color textSubtle = Color(0xFF8F98A1);
   static const Color textFaint = Color(0x8AFFFFFF);
   static const Color textHigh = Color(0xEBFFFFFF);
 
@@ -25,13 +27,13 @@ class AppColours {
   static const Color danger = Color(0xFFE74C3C);
 
   // Accent colours
-  static const Color accentMeal = Color(0xFFFF9F43);
-  static const Color accentProtein = Color(0xFF10C98A);
-  static const Color accentSleep = Color(0xFF6D8CFF);
-  static const Color accentAlert = Color(0xFFFF6B6B);
+  static const Color accentMeal = Color(0xFFF2A65A);
+  static const Color accentProtein = Color(0xFF4CC99A);
+  static const Color accentSleep = Color(0xFF7B93F5);
+  static const Color accentAlert = Color(0xFFEE7A7A);
   static const Color accentHydration = Color(0xFF5DA2FF);
-  static const Color accentFat = Color(0xFF1FB5F4);
-  static const Color accentCarbs = Color(0xFFFF971A);
+  static const Color accentFat = Color(0xFF5DB8F0);
+  static const Color accentCarbs = Color(0xFFF2A65A);
   static const Color accentLime = Color(0xFF9CDE68);
   static const Color accentPink = Color(0xFFE889C4);
   static const Color accentGreen = Color(0xFF76D146);
@@ -44,21 +46,21 @@ class AppColours {
   static const Color mealWater = accentHydration;
 
   // Borders / dividers
-  static const Color outline = Color(0xFF3A3D41);
-  static const Color panelBorder = Color(0x66CC471E);
-  static const Color borderLight = Color(0x40FFFFFF);
+  static const Color outline = Color(0xFF2C3035);
+  static const Color panelBorder = Color(0x0FFFFFFF);
+  static const Color borderLight = Color(0x24FFFFFF);
   static const Color dividerLight = Color(0x1FFFFFFF);
   static const Color dividerLightMuted = Color(0x1AFFFFFF);
   static const Color dividerLightSubtle = Color(0x14FFFFFF);
 
   // Inputs / overlays
-  static const Color inputFill = Color(0xFF26292B);
+  static const Color inputFill = Color(0xFF24282C);
   static const Color transparent = Color(0x00000000);
   static const Color overlayLight = Color(0x42000000);
   static const Color overlayDark = Color(0x8A000000);
-  static const Color shadowSoft = Color(0x20000000);
-  static const Color shadowMedium = Color(0x22000000);
-  static const Color shadowStrong = Color(0x25000000);
-  static const Color shadowPanel = Color(0x2B000000);
-  static const Color shadowHeavy = Color(0x30000000);
+  static const Color shadowSoft = Color(0x00000000);
+  static const Color shadowMedium = Color(0x00000000);
+  static const Color shadowStrong = Color(0x00000000);
+  static const Color shadowPanel = Color(0x1A000000);
+  static const Color shadowHeavy = Color(0x00000000);
 }

@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 
@@ -50,34 +51,18 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  AppIcons.waterDropRounded,
-                  color: _accent,
-                  size: 24,
-                ),
+              const AppIconTile(
+                icon: AppIcons.waterDropRounded,
+                colour: _accent,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -87,7 +72,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                     Text(
                       'Water',
                       style: AppTextStyles.title.copyWith(
-                        fontSize: 20,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -99,7 +84,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                                 '${WaterService.formatAmount(target)}',
                       style: AppTextStyles.bodyMuted.copyWith(
                         color: AppColours.textSubtle,
-                        fontSize: 15,
+                        fontSize: 14,
                       ),
                     ),
                   ],
@@ -124,7 +109,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
                 value: _data.progress,
-                minHeight: 10,
+                minHeight: 6,
                 backgroundColor: AppColours.surfaceTrack,
                 valueColor: const AlwaysStoppedAnimation<Color>(_accent),
               ),
@@ -142,7 +127,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               for (final amount in WaterService.quickAddAmountsMl) ...[
@@ -159,7 +144,6 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                 child: _buildQuickAddButton(
                   label: 'Other',
                   semanticLabel: 'Add a custom amount of water',
-                  filled: true,
                   onPressed: _addCustom,
                 ),
               ),
@@ -207,18 +191,19 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
             foregroundColor: AppColours.onDark,
             elevation: 0,
             padding: EdgeInsets.zero,
-            minimumSize: const Size(0, 48),
+            minimumSize: const Size(0, 40),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
           )
         : OutlinedButton.styleFrom(
             foregroundColor: AppColours.onDark,
+            backgroundColor: AppColours.surfaceRaised,
             padding: EdgeInsets.zero,
-            minimumSize: const Size(0, 48),
-            side: BorderSide(color: _accent.withValues(alpha: 0.55)),
+            minimumSize: const Size(0, 40),
+            side: BorderSide.none,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
           );
     final text = FittedBox(
@@ -226,7 +211,10 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
       child: Text(
         label,
         maxLines: 1,
-        style: AppTextStyles.button.copyWith(fontSize: 15),
+        style: AppTextStyles.button.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
     return Semantics(
@@ -234,7 +222,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
       button: true,
       excludeSemantics: true,
       child: SizedBox(
-        height: 48,
+        height: 40,
         child: filled
             ? ElevatedButton(
                 onPressed: _isSaving ? null : onPressed,

@@ -108,16 +108,6 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.95, -1.0),
-            size: 220,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.45),
-            size: 200,
-            colour: AppColours.primary.withValues(alpha: 0.08),
-          ),
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -313,7 +303,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -371,7 +361,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -440,7 +430,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -464,26 +454,6 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
           const SizedBox(height: 18),
           child,
         ],
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
       ),
     );
   }

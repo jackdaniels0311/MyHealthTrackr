@@ -331,7 +331,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: AppColours.secondary.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: AppColours.primary.withValues(alpha: 0.25),
                       ),
@@ -516,11 +516,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -577,11 +577,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -609,7 +609,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: AppColours.inputFill,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: _selectedGoalDate == null
                 ? AppColours.transparent
@@ -700,11 +700,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,

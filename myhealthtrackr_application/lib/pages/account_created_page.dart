@@ -430,7 +430,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: AppColours.secondary.withValues(alpha: 0.96),
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: AppColours.primary.withValues(alpha: 0.25),
                 ),
@@ -533,7 +533,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
           color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
         ),
         child: Column(
@@ -721,11 +721,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -747,7 +747,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           decoration: BoxDecoration(
             color: AppColours.inputFill.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
             widget.email,
@@ -774,7 +774,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColours.inputFill,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: _selectedDateOfBirth == null
                     ? AppColours.transparent
@@ -869,11 +869,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -932,11 +932,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -965,7 +965,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             onTap: () {
               setState(() => _selectedActivityLevel = level);
             },
@@ -974,7 +974,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColours.inputFill,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected
                       ? AppColours.primary
@@ -1102,11 +1102,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
