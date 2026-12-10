@@ -95,14 +95,17 @@ class _RemindersPageState extends State<RemindersPage>
               ),
               const SizedBox(height: 24),
               _buildSection('Weight', const [ReminderKind.weighIn]),
+              const SizedBox(height: 24),
+              _buildSection('Summary', const [ReminderKind.weeklySummary]),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   'You can have up to three water reminders a day. Reminders '
                   'are skipped on days you\'ve already logged that meal, hit '
-                  'your water goal or weighed in. Open the app every few days '
-                  'to keep them coming.',
+                  'your water goal or weighed in. The weekly summary opens a '
+                  'look back at your week. Open the app every few days to '
+                  'keep them coming.',
                   style: AppTextStyles.bodyMuted.copyWith(
                     color: AppColours.textSubtle,
                     fontSize: 13,

@@ -5,7 +5,16 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 /// The things the app can remind the user to do.
 ///
 /// New kinds go at the end: the order feeds notification ids.
-enum ReminderKind { breakfast, lunch, dinner, water, weighIn, water2, water3 }
+enum ReminderKind {
+  breakfast,
+  lunch,
+  dinner,
+  water,
+  weighIn,
+  water2,
+  water3,
+  weeklySummary,
+}
 
 extension ReminderKindInfo on ReminderKind {
   String get label => switch (this) {
@@ -16,6 +25,7 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.weighIn => 'Weigh-in',
     ReminderKind.water2 => 'Second water',
     ReminderKind.water3 => 'Third water',
+    ReminderKind.weeklySummary => 'Weekly summary',
   };
 
   /// The water reminders, in order. Up to three can be on at once.
@@ -43,6 +53,7 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.water2 ||
     ReminderKind.water3 => 'Time for some water',
     ReminderKind.weighIn => 'Weekly weigh-in',
+    ReminderKind.weeklySummary => 'Your week is ready',
   };
 
   String get body => switch (this) {
@@ -55,6 +66,8 @@ extension ReminderKindInfo on ReminderKind {
       "You're still short of today's water goal. Log a glass.",
     ReminderKind.weighIn =>
       'Step on the scale and log your weight to keep your trend up to date.',
+    ReminderKind.weeklySummary =>
+      'See your averages, streak and weight change for the week.',
   };
 
   IconData get icon => switch (this) {
@@ -65,6 +78,7 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.water2 ||
     ReminderKind.water3 => AppIcons.waterDropRounded,
     ReminderKind.weighIn => AppIcons.monitorWeightOutlined,
+    ReminderKind.weeklySummary => AppIcons.insightsRounded,
   };
 
   Color get colour => switch (this) {
@@ -75,10 +89,12 @@ extension ReminderKindInfo on ReminderKind {
     ReminderKind.water2 ||
     ReminderKind.water3 => AppColours.accentHydration,
     ReminderKind.weighIn => AppColours.accentPink,
+    ReminderKind.weeklySummary => AppColours.primary,
   };
 
   /// Weekly reminders fire on one weekday; the rest fire every day.
-  bool get isWeekly => this == ReminderKind.weighIn;
+  bool get isWeekly =>
+      this == ReminderKind.weighIn || this == ReminderKind.weeklySummary;
 
   static ReminderKind? fromName(String? name) {
     for (final kind in ReminderKind.values) {
@@ -141,6 +157,12 @@ class ReminderSetting {
       enabled: false,
       time: const TimeOfDay(hour: 8, minute: 0),
       weekday: DateTime.monday,
+    ),
+    ReminderKind.weeklySummary => ReminderSetting(
+      kind: kind,
+      enabled: false,
+      time: const TimeOfDay(hour: 19, minute: 0),
+      weekday: DateTime.sunday,
     ),
   };
 

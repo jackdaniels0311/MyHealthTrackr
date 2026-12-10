@@ -10,6 +10,7 @@ import 'package:myhealthtrackr/pages/plans_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
+import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
@@ -42,6 +43,7 @@ class _MyAppState extends State<MyApp> {
   AppLifecycleListener? _lifecycle;
   AuthStatus? _remindersFor;
   bool _openNotificationsWhenSignedIn = false;
+  ReminderKind? _openedKind;
 
   @override
   void initState() {
@@ -61,9 +63,9 @@ class _MyAppState extends State<MyApp> {
     final reminders = ReminderService.instance;
     reminders.onNotificationOpened = _onNotificationOpened;
     reminders.initialize().then((_) {
-      if (reminders.takeLaunchNotification() != null ||
-          _openNotificationsWhenSignedIn) {
-        _onNotificationOpened(null);
+      final launched = reminders.takeLaunchNotification();
+      if (launched != null || _openNotificationsWhenSignedIn) {
+        _onNotificationOpened(launched ?? _openedKind);
       }
     });
     _authController.addListener(_syncRemindersWithAuth);
@@ -81,23 +83,32 @@ class _MyAppState extends State<MyApp> {
     _remindersFor = status;
     if (status == AuthStatus.authenticated) {
       ReminderService.instance.activate();
-      if (_openNotificationsWhenSignedIn) _onNotificationOpened(null);
+      if (_openNotificationsWhenSignedIn) _onNotificationOpened(_openedKind);
     } else {
       ReminderService.instance.deactivate();
     }
   }
 
-  /// Opens the Notifications page when the user taps a reminder.
-  void _onNotificationOpened(ReminderKind? _) {
+  /// Opens the Notifications page when the user taps a reminder, or the
+  /// Weekly summary for the weekly summary notification.
+  void _onNotificationOpened(ReminderKind? kind) {
     if (!_authController.isAuthenticated) {
       _openNotificationsWhenSignedIn = true;
+      _openedKind = kind;
       return;
     }
     _openNotificationsWhenSignedIn = false;
+    _openedKind = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final navigator = _navigatorKey.currentState;
       if (navigator == null) return;
-      navigator.pushNamed(NotificationsPage.routeName);
+      if (kind == ReminderKind.weeklySummary) {
+        navigator.push<void>(
+          MaterialPageRoute(builder: (_) => const WeeklySummaryPage()),
+        );
+      } else {
+        navigator.pushNamed(NotificationsPage.routeName);
+      }
     });
   }
 

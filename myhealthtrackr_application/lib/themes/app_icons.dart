@@ -61,6 +61,7 @@ final class AppIcons {
   static const IconData icecreamOutlined = Icons.icecream_outlined;
   static const IconData localFireDepartmentRounded =
       Icons.local_fire_department_rounded;
+  static const IconData insightsRounded = Icons.insights_rounded;
   static const IconData lock = Icons.lock;
   static const IconData lockOutlineRounded = Icons.lock_outline_rounded;
   static const IconData lockResetRounded = Icons.lock_reset_rounded;

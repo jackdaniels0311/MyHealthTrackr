@@ -5,7 +5,9 @@ import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/reminders_page.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
+import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/weekly_summary_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
@@ -217,6 +219,13 @@ class _NotificationsPageState extends State<NotificationsPage>
         await _service.updateTodayProgress({ReminderKind.weighIn});
       case ReminderKind.water || ReminderKind.water2 || ReminderKind.water3:
         _goHome();
+      case ReminderKind.weeklySummary:
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) =>
+                WeeklySummaryPage(weekStart: defaultSummaryWeek(item.at)),
+          ),
+        );
       default:
         break;
     }
