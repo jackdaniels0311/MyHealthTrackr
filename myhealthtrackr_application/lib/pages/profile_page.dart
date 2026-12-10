@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:myhealthtrackr/pages/reminders_page.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
@@ -384,6 +385,8 @@ class _ProfilePageState extends State<ProfilePage>
         const SizedBox(height: 16),
         _buildTrendsAction(),
         const SizedBox(height: 12),
+        _buildRemindersAction(),
+        const SizedBox(height: 12),
         WeightProgressCard(
           entries: _weightEntries,
           onLogCurrentWeight: _openLogWeightPage,
@@ -433,18 +436,43 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _buildTrendsAction() {
+  Widget _buildTrendsAction() => _buildLinkAction(
+    key: const ValueKey('open-trends'),
+    icon: AppIcons.queryStatsRounded,
+    title: 'Trends',
+    subtitle: 'Calories, macros and water over time',
+    onTap: () => Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const TrendsPage()),
+    ),
+  );
+
+  Widget _buildRemindersAction() => _buildLinkAction(
+    key: const ValueKey('open-reminders'),
+    icon: AppIcons.notificationsNoneRounded,
+    title: 'Reminders',
+    subtitle: 'Nudges to log meals, water and weight',
+    onTap: () => Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const RemindersPage()),
+    ),
+  );
+
+  Widget _buildLinkAction({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
     const borderRadius = BorderRadius.all(Radius.circular(18));
 
     return Material(
       color: AppColours.secondary,
       borderRadius: borderRadius,
       child: InkWell(
-        key: const ValueKey('open-trends'),
-        onTap: () => Navigator.push<void>(
-          context,
-          MaterialPageRoute(builder: (_) => const TrendsPage()),
-        ),
+        key: key,
+        onTap: onTap,
         borderRadius: borderRadius,
         child: Container(
           width: double.infinity,
@@ -462,11 +490,7 @@ class _ProfilePageState extends State<ProfilePage>
                   color: AppColours.primary.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  AppIcons.queryStatsRounded,
-                  size: 21,
-                  color: AppColours.primary,
-                ),
+                child: Icon(icon, size: 21, color: AppColours.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -474,13 +498,13 @@ class _ProfilePageState extends State<ProfilePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Trends',
+                      title,
                       style: AppTextStyles.body.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      'Calories, macros and water over time',
+                      subtitle,
                       style: AppTextStyles.label.copyWith(
                         color: _mutedText,
                         fontWeight: FontWeight.w500,
