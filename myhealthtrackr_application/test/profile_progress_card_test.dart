@@ -76,6 +76,7 @@ void main() {
     expect(find.text('−5 kg since 1 Nov'), findsOneWidget);
     expect(find.text('50% of the way'), findsOneWidget);
     expect(find.text('Goal 90 kg'), findsOneWidget);
+    expect(find.text('Start 100 kg'), findsOneWidget);
     expect(find.text('3/7'), findsOneWidget); // calories
     expect(find.text('1/7'), findsOneWidget); // steps
     expect(find.text('Steps'), findsOneWidget);

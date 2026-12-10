@@ -194,7 +194,21 @@ class ProfileProgressCard extends StatelessWidget {
               ],
             ),
             if (goal != null && goalFraction != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Spacer(),
+                  Text(
+                    '${(goalFraction * 100).round()}% of the way',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColours.primary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
@@ -210,10 +224,10 @@ class ProfileProgressCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    '${(goalFraction * 100).round()}% of the way',
+                    'Start ${_kg(goal.goalStartWeightKg)} kg',
                     style: AppTextStyles.label.copyWith(
-                      color: AppColours.textHigh,
-                      fontWeight: FontWeight.w600,
+                      color: AppColours.textSubtle,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: 0,
                     ),
                   ),
