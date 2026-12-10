@@ -307,8 +307,8 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               Text(
                 widget.isEditingGoal ? 'Update goal' : 'Set goals',
                 style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
@@ -330,7 +330,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: AppColours.secondary.withValues(alpha: 0.96),
+                      color: AppColours.secondary,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: AppColours.primary.withValues(alpha: 0.25),
@@ -343,7 +343,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                           step.title,
                           style: AppTextStyles.title.copyWith(
                             fontSize: 28,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -367,7 +367,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                   if (_currentStep > 0)
                     Expanded(
                       child: SizedBox(
-                        height: 56,
+                        height: 48,
                         child: OutlinedButton(
                           onPressed: _isSubmitting ? null : _goBack,
                           style: OutlinedButton.styleFrom(
@@ -387,7 +387,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                   if (_currentStep > 0) const SizedBox(width: 14),
                   Expanded(
                     child: SizedBox(
-                      height: 56,
+                      height: 48,
                       child: ElevatedButton(
                         onPressed: _canAdvance ? _goNext : null,
                         style: ElevatedButton.styleFrom(

@@ -8,6 +8,7 @@ import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
@@ -68,30 +69,25 @@ class _PlansPageState extends State<PlansPage> {
                       _buildTopBar(),
                       const SizedBox(height: 24),
                       _buildMealPlanSection(),
-                      const SizedBox(height: 22),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Saved meals',
-                              style: AppTextStyles.title.copyWith(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                              ),
+                      const SizedBox(height: 28),
+                      AppSectionHeader(
+                        title: 'Saved meals',
+                        action: TextButton.icon(
+                          onPressed: _openCreateMeal,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColours.primary,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(
+                            'New meal',
+                            style: AppTextStyles.button.copyWith(
+                              fontSize: 14,
+                              color: AppColours.primary,
                             ),
                           ),
-                          FilledButton.icon(
-                            onPressed: _openCreateMeal,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColours.primary,
-                              foregroundColor: AppColours.onDark,
-                            ),
-                            icon: const Icon(AppIcons.editOutlined, size: 18),
-                            label: const Text('Create Meal'),
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
                       if (_isLoading)
                         _buildLoadingState()
                       else if (_errorMessage != null)
@@ -124,16 +120,9 @@ class _PlansPageState extends State<PlansPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,18 +130,10 @@ class _PlansPageState extends State<PlansPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColours.primary.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  AppIcons.queryStatsRounded,
-                  color: AppColours.primary,
-                  size: 28,
-                ),
+              const AppIconTile(
+                icon: AppIcons.queryStatsRounded,
+                colour: AppColours.primary,
+                size: 40,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -160,18 +141,18 @@ class _PlansPageState extends State<PlansPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'AI meal recommendations',
+                      'Meal ideas',
                       style: AppTextStyles.title.copyWith(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
                     Text(
-                      'Want personalised meals based on your goals and preferences?',
+                      'Meals suggested for your goal and the foods you like.',
                       style: AppTextStyles.bodyMuted.copyWith(
-                        color: AppColours.textMuted,
-                        fontSize: 15,
+                        color: _mutedText,
+                        fontSize: 14,
                       ),
                     ),
                   ],
@@ -187,10 +168,13 @@ class _PlansPageState extends State<PlansPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColours.primary,
                 foregroundColor: AppColours.onDark,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                minimumSize: const Size.fromHeight(44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
+                ),
               ),
-              icon: const Icon(AppIcons.restaurantMenuRounded, size: 19),
-              label: const Text('Get Started'),
+              icon: const Icon(AppIcons.restaurantMenuRounded, size: 18),
+              label: const Text('Get meal ideas'),
             ),
           ),
         ],
@@ -224,7 +208,7 @@ class _PlansPageState extends State<PlansPage> {
         dividerColor: AppColours.dividerLight.withValues(alpha: 0.4),
         labelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
@@ -261,7 +245,7 @@ class _PlansPageState extends State<PlansPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
@@ -271,7 +255,7 @@ class _PlansPageState extends State<PlansPage> {
           Text(
             'No $_selectedMealType meals yet',
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -295,37 +279,21 @@ class _PlansPageState extends State<PlansPage> {
         borderRadius: BorderRadius.circular(20),
         onTap: () => _openMealDetails(meal),
         child: Ink(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _panelBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColours.shadowSoft,
-                blurRadius: 16,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: AppCard.decoration,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: AppColours.primary.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      AppIcons.restaurantMenuRounded,
-                      color: AppColours.primary,
-                      size: 28,
-                    ),
+                  AppIconTile(
+                    icon: meal.mealType == null
+                        ? AppIcons.restaurantMenuRounded
+                        : MealVisuals.forType(meal.mealType!).icon,
+                    colour: meal.mealType == null
+                        ? AppColours.primary
+                        : MealVisuals.forType(meal.mealType!).accent,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -335,16 +303,19 @@ class _PlansPageState extends State<PlansPage> {
                         Text(
                           meal.name,
                           style: AppTextStyles.title.copyWith(
-                            fontSize: 19,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 2),
                         Text(
                           [
+                            FoodService.formatCalories(meal.totalCalories),
                             '${meal.items.length} item${meal.items.length == 1 ? '' : 's'}',
-                            if (meal.mealType != null) meal.mealType!,
-                          ].join(' • '),
+                            'P ${FoodService.formatMetric(meal.totalProtein)}',
+                            'C ${FoodService.formatMetric(meal.totalCarbs)}',
+                            'F ${FoodService.formatMetric(meal.totalFat)}',
+                          ].join('  ·  '),
                           style: AppTextStyles.bodyMuted.copyWith(
                             color: AppColours.textMuted,
                             fontSize: 14,
@@ -357,32 +328,7 @@ class _PlansPageState extends State<PlansPage> {
                   const Icon(
                     AppIcons.chevronRightRounded,
                     color: AppColours.textSubtle,
-                    size: 26,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _MetricPill(
-                icon: AppIcons.localFireDepartmentRounded,
-                label: FoodService.formatCalories(meal.totalCalories),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _MetricPill(
-                    icon: AppIcons.spaRounded,
-                    label:
-                        '${FoodService.formatMetric(meal.totalProtein)} protein',
-                  ),
-                  _MetricPill(
-                    icon: AppIcons.grainRounded,
-                    label: '${FoodService.formatMetric(meal.totalCarbs)} carbs',
-                  ),
-                  _MetricPill(
-                    icon: AppIcons.boltRounded,
-                    label: '${FoodService.formatMetric(meal.totalFat)} fat',
+                    size: 22,
                   ),
                 ],
               ),
@@ -398,7 +344,7 @@ class _PlansPageState extends State<PlansPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
@@ -408,13 +354,13 @@ class _PlansPageState extends State<PlansPage> {
           Text(
             'No saved meals yet',
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'You currently do not have any meals saved. Tap the "Create" button above to start building your meal library.',
+            'Save meals you eat often, then log them in one tap. Tap New meal to make one.',
             style: AppTextStyles.bodyMuted.copyWith(
               color: AppColours.textMuted,
               fontSize: 15,
@@ -439,7 +385,7 @@ class _PlansPageState extends State<PlansPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
@@ -552,37 +498,5 @@ class _PlansPageState extends State<PlansPage> {
       SavedMealDetailAction.logged => 'Meal added to your diary.',
     };
     AppSnack.success(context, message);
-  }
-}
-
-class _MetricPill extends StatelessWidget {
-  const _MetricPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: AppColours.primary),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTextStyles.label.copyWith(
-              fontSize: 13,
-              color: AppColours.textMuted,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

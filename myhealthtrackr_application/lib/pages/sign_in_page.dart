@@ -188,9 +188,9 @@ class _SignInPageState extends State<SignInPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColours.secondary,
-                          borderRadius: BorderRadius.circular(15),
+                        decoration: const BoxDecoration(
+                          color: AppColours.surfaceRaised,
+                          shape: BoxShape.circle,
                         ),
                         child: IconButton(
                           icon: const Icon(
@@ -288,7 +288,7 @@ class _SignInPageState extends State<SignInPage> {
               "Welcome back!",
               style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
-                fontSize: 32,
+                fontSize: 28,
                 fontWeight: FontWeight.bold,
                 color: AppColours.onDark,
               ),

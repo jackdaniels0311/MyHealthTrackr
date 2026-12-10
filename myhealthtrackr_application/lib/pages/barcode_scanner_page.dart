@@ -290,7 +290,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -308,7 +308,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             title,
             style: AppTextStyles.title.copyWith(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 10),
@@ -471,7 +471,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   'We could not match that barcode',
                   style: AppTextStyles.title.copyWith(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -538,7 +538,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         margin: const EdgeInsets.symmetric(horizontal: 24),
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.96),
+          color: AppColours.secondary,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.panelBorder),
         ),
@@ -552,7 +552,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   : 'Camera unavailable',
               style: AppTextStyles.title.copyWith(
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),

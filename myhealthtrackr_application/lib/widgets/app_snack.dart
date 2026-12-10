@@ -105,7 +105,7 @@ final class AppSnack {
     fontFamily: AppTextStyles.fontFamily,
     color: AppColours.onDark,
     fontSize: 15,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     height: 1.15,
   );
 

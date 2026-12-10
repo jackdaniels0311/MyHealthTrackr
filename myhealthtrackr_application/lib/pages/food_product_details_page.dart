@@ -126,17 +126,16 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
     return GestureDetector(
       onTap: _isSaving ? null : () => Navigator.of(context).pop(),
       child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColours.borderLight),
+        width: 40,
+        height: 40,
+        decoration: const BoxDecoration(
+          color: AppColours.surfaceRaised,
+          shape: BoxShape.circle,
         ),
         child: Icon(
           AppIcons.arrowBackRounded,
           color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-          size: 26,
+          size: 22,
         ),
       ),
     );
@@ -147,7 +146,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -164,8 +163,8 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
           Text(
             _product.name,
             style: AppTextStyles.headline.copyWith(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (brand != null && brand.isNotEmpty) ...[
@@ -338,7 +337,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [

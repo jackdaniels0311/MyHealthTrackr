@@ -201,3 +201,133 @@ class AppRoundIconButton extends StatelessWidget {
     );
   }
 }
+
+/// A titled card that holds a list of [AppDetailRow]s, used on the profile,
+/// goal and nutrition detail screens.
+class AppDetailSection extends StatelessWidget {
+  const AppDetailSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: AppCard.decoration,
+          child: child,
+        ),
+      ],
+    );
+  }
+}
+
+/// One label and value line inside an [AppDetailSection].
+class AppDetailRow extends StatelessWidget {
+  const AppDetailRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.isMultiline = false,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final bool isMultiline;
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = AppTextStyles.body.copyWith(
+      color: AppColours.textSubtle,
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+    );
+    final valueStyle = AppTextStyles.body.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: isMultiline
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          Icon(icon, color: AppColours.textSubtle, size: 20),
+          const SizedBox(width: 14),
+          if (isMultiline)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: labelStyle),
+                  const SizedBox(height: 4),
+                  Text(value, style: valueStyle),
+                ],
+              ),
+            )
+          else ...[
+            Text(label, style: labelStyle),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(value, textAlign: TextAlign.right, style: valueStyle),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Hairline between [AppDetailRow]s, inset past the icon.
+class AppRowDivider extends StatelessWidget {
+  const AppRowDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Divider(
+      height: 1,
+      thickness: 1,
+      indent: 34,
+      color: AppColours.panelBorder,
+    );
+  }
+}

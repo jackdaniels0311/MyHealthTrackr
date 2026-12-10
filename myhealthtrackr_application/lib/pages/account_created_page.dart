@@ -407,8 +407,8 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         Text(
           widget.isEditingProfile ? 'Update profile' : 'Profile setup',
           style: AppTextStyles.headline.copyWith(
-            fontSize: 34,
-            fontWeight: FontWeight.w800,
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
@@ -429,7 +429,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColours.secondary.withValues(alpha: 0.96),
+                color: AppColours.secondary,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: AppColours.primary.withValues(alpha: 0.25),
@@ -442,7 +442,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                     step.title,
                     style: AppTextStyles.title.copyWith(
                       fontSize: 28,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -466,7 +466,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             if (_currentStep > 0)
               Expanded(
                 child: SizedBox(
-                  height: 56,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: _isSubmitting ? null : _goBack,
                     style: OutlinedButton.styleFrom(
@@ -486,7 +486,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             if (_currentStep > 0) const SizedBox(width: 14),
             Expanded(
               child: SizedBox(
-                height: 56,
+                height: 48,
                 child: ElevatedButton(
                   onPressed: canAdvance ? _goNext : null,
                   style: ElevatedButton.styleFrom(
@@ -532,7 +532,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
+          color: AppColours.secondary,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
         ),
@@ -550,7 +550,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               textAlign: TextAlign.center,
               style: AppTextStyles.title.copyWith(
                 fontSize: 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
@@ -565,7 +565,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 56,
+              height: 48,
               child: ElevatedButton(
                 onPressed: _loadExistingProfile,
                 style: ElevatedButton.styleFrom(
@@ -681,7 +681,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               : 'Welcome, ${widget.name}!',
           style: AppTextStyles.title.copyWith(
             fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 12),

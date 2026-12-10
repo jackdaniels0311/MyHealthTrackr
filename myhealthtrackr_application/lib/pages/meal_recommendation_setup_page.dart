@@ -570,8 +570,8 @@ class _MealRecommendationSetupPageState
         Text(
           'Meal recommendations',
           style: AppTextStyles.headline.copyWith(
-            fontSize: 34,
-            fontWeight: FontWeight.w800,
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
@@ -603,7 +603,7 @@ class _MealRecommendationSetupPageState
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
+          color: AppColours.secondary,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
         ),
@@ -620,7 +620,7 @@ class _MealRecommendationSetupPageState
               'Unable to load setup',
               style: AppTextStyles.title.copyWith(
                 fontSize: 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
@@ -635,7 +635,7 @@ class _MealRecommendationSetupPageState
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 56,
+              height: 48,
               child: ElevatedButton(
                 onPressed: _loadDefaults,
                 style: ElevatedButton.styleFrom(
@@ -663,7 +663,7 @@ class _MealRecommendationSetupPageState
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
+          color: AppColours.secondary,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.32)),
         ),
@@ -684,7 +684,7 @@ class _MealRecommendationSetupPageState
               textAlign: TextAlign.center,
               style: AppTextStyles.title.copyWith(
                 fontSize: 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
@@ -707,7 +707,7 @@ class _MealRecommendationSetupPageState
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColours.primary.withValues(alpha: 0.25)),
       ),
@@ -718,7 +718,7 @@ class _MealRecommendationSetupPageState
             step.title,
             style: AppTextStyles.title.copyWith(
               fontSize: 28,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -879,7 +879,7 @@ class _MealRecommendationSetupPageState
                                 option.name,
                                 style: AppTextStyles.title.copyWith(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -1277,7 +1277,7 @@ class _MealRecommendationSetupPageState
       children: [
         Expanded(
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: OutlinedButton(
               onPressed: _isGenerating ? null : _goBack,
               style: OutlinedButton.styleFrom(
@@ -1297,7 +1297,7 @@ class _MealRecommendationSetupPageState
         const SizedBox(width: 14),
         Expanded(
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: ElevatedButton(
               onPressed: canAdvance ? _goNext : null,
               style: ElevatedButton.styleFrom(
@@ -1341,17 +1341,17 @@ class _MealRecommendationSetupPageState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               child: OutlinedButton(
                 onPressed: _goBack,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.zero,
+                  minimumSize: const Size(40, 40),
                   foregroundColor: AppColours.onDark,
-                  side: BorderSide(color: AppColours.borderLight),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  backgroundColor: AppColours.surfaceRaised,
+                  side: BorderSide.none,
+                  shape: const CircleBorder(),
                 ),
                 child: const Icon(AppIcons.arrowBackRounded, size: 22),
               ),
@@ -1359,10 +1359,10 @@ class _MealRecommendationSetupPageState
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                'Your Recommended meals',
+                'Your meal ideas',
                 style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1379,7 +1379,7 @@ class _MealRecommendationSetupPageState
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 48,
           child: ElevatedButton(
             onPressed: _returnToMealPlans,
             style: ElevatedButton.styleFrom(
@@ -1404,7 +1404,7 @@ class _MealRecommendationSetupPageState
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
@@ -1436,7 +1436,7 @@ class _MealRecommendationSetupPageState
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
@@ -1468,7 +1468,7 @@ class _MealRecommendationSetupPageState
             dividerColor: AppColours.dividerLight.withValues(alpha: 0.4),
             labelStyle: AppTextStyles.label.copyWith(
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
             unselectedLabelStyle: AppTextStyles.label.copyWith(
               fontSize: 14,
@@ -1563,7 +1563,7 @@ class _MealRecommendationSetupPageState
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.96),
+            color: AppColours.secondary,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColours.panelBorder),
           ),
@@ -1596,7 +1596,7 @@ class _MealRecommendationSetupPageState
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
@@ -1608,7 +1608,7 @@ class _MealRecommendationSetupPageState
             style: AppTextStyles.label.copyWith(
               color: AppColours.primary,
               fontSize: 13,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
@@ -1616,7 +1616,7 @@ class _MealRecommendationSetupPageState
             meal.name,
             style: AppTextStyles.title.copyWith(
               fontSize: 20,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),

@@ -140,17 +140,16 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
         GestureDetector(
           onTap: _isBusy ? null : () => Navigator.of(context).pop(),
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               AppIcons.arrowBackRounded,
               color: _isBusy ? AppColours.textSubtle : AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -163,7 +162,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
                 'Edit meal item',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -186,7 +185,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -204,7 +203,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
             _item.name,
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -386,7 +385,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [

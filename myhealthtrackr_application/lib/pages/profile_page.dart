@@ -352,7 +352,7 @@ class _ProfilePageState extends State<ProfilePage>
     const borderRadius = BorderRadius.all(Radius.circular(18));
 
     return Material(
-      color: AppColours.secondary.withValues(alpha: 0.92),
+      color: AppColours.secondary,
       borderRadius: borderRadius,
       child: InkWell(
         key: const ValueKey('open-trends'),
@@ -416,7 +416,7 @@ class _ProfilePageState extends State<ProfilePage>
     const borderRadius = BorderRadius.all(Radius.circular(18));
 
     return Material(
-      color: AppColours.secondary.withValues(alpha: 0.92),
+      color: AppColours.secondary,
       borderRadius: borderRadius,
       child: InkWell(
         onTap: _logout,
@@ -467,7 +467,7 @@ class _ProfilePageState extends State<ProfilePage>
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.96),
+          color: AppColours.secondary,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: _panelBorder),
         ),
@@ -484,7 +484,7 @@ class _ProfilePageState extends State<ProfilePage>
               'Unable to load profile',
               style: AppTextStyles.title.copyWith(
                 fontSize: 24,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -499,7 +499,7 @@ class _ProfilePageState extends State<ProfilePage>
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: 48,
               child: ElevatedButton(
                 onPressed: () => _loadProfile(),
                 style: ElevatedButton.styleFrom(

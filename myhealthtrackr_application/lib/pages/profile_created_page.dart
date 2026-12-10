@@ -80,7 +80,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
                 'Profile created successfully',
                 style: AppTextStyles.headline.copyWith(
                   fontSize: 38,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 14),
@@ -94,7 +94,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
               const Spacer(),
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 48,
                 child: ElevatedButton(
                   onPressed: _goToGoalsSetup,
                   style: ElevatedButton.styleFrom(
@@ -113,7 +113,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 48,
                 child: OutlinedButton(
                   onPressed: _continueToHome,
                   style: OutlinedButton.styleFrom(

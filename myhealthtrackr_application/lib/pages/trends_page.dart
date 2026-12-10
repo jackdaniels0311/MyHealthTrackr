@@ -290,17 +290,16 @@ class _Header extends StatelessWidget {
             child: GestureDetector(
               onTap: onBack,
               child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColours.secondary.withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColours.borderLight),
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColours.surfaceRaised,
+                  shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   AppIcons.arrowBackRounded,
                   color: AppColours.onDark,
-                  size: 26,
+                  size: 22,
                 ),
               ),
             ),
@@ -315,7 +314,7 @@ class _Header extends StatelessWidget {
                 'Trends',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -389,7 +388,7 @@ class _Panel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -440,7 +439,7 @@ class _PanelTitle extends StatelessWidget {
                 title,
                 style: AppTextStyles.title.copyWith(
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               if (subtitle != null)
@@ -703,7 +702,7 @@ class _AverageTile extends StatelessWidget {
               value,
               style: AppTextStyles.title.copyWith(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -887,7 +886,7 @@ class _BarTrendChart extends StatelessWidget {
                         style: AppTextStyles.label.copyWith(
                           color: colour,
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -1008,7 +1007,7 @@ class _MacroTrendChart extends StatelessWidget {
                       style: AppTextStyles.label.copyWith(
                         color: series[spots[i].barIndex].$2,
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

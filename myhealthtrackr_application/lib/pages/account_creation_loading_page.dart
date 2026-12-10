@@ -99,8 +99,8 @@ class _AccountCreationLoadingPageState
                     'Creating your account',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.headline.copyWith(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 12),

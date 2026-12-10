@@ -141,17 +141,16 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
         GestureDetector(
           onTap: _isSaving ? null : _handleBackNavigation,
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               AppIcons.arrowBackRounded,
               color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -164,7 +163,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                 _pageTitle,
                 style: AppTextStyles.title.copyWith(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -413,7 +412,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [

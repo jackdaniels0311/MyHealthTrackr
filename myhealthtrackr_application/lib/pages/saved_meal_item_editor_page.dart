@@ -141,17 +141,16 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
     return GestureDetector(
       onTap: _isSaving ? null : () => Navigator.of(context).pop(),
       child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColours.borderLight),
+        width: 40,
+        height: 40,
+        decoration: const BoxDecoration(
+          color: AppColours.surfaceRaised,
+          shape: BoxShape.circle,
         ),
         child: Icon(
           AppIcons.arrowBackRounded,
           color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-          size: 26,
+          size: 22,
         ),
       ),
     );
@@ -162,7 +161,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -180,7 +179,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
             _displayName,
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (_subtitle != null) ...[
@@ -319,7 +318,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [

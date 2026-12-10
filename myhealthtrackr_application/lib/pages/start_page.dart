@@ -98,7 +98,7 @@ class _StartPageState extends State<StartPage> {
                   ),
                   const Spacer(),
                   SizedBox(
-                    height: 55,
+                    height: 48,
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
@@ -121,7 +121,7 @@ class _StartPageState extends State<StartPage> {
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
-                    height: 55,
+                    height: 48,
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {

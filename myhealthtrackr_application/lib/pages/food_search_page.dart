@@ -168,17 +168,16 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       child: GestureDetector(
         onTap: _closePage,
         child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.88),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColours.borderLight),
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            color: AppColours.surfaceRaised,
+            shape: BoxShape.circle,
           ),
           child: const Icon(
             AppIcons.arrowBackRounded,
             color: AppColours.onDark,
-            size: 26,
+            size: 22,
           ),
         ),
       ),
@@ -190,7 +189,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
@@ -208,7 +207,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             'Search for your food',
             style: AppTextStyles.title.copyWith(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 10),
@@ -411,7 +410,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         dividerColor: AppColours.dividerLight.withValues(alpha: 0.4),
         labelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
@@ -452,7 +451,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
@@ -484,7 +483,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
+        color: AppColours.secondary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
@@ -564,7 +563,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         child: Ink(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
           decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.95),
+            color: AppColours.secondary,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColours.panelBorder),
             boxShadow: const [
@@ -658,7 +657,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         child: Ink(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
           decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.95),
+            color: AppColours.secondary,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColours.panelBorder),
             boxShadow: const [
@@ -771,7 +770,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             style: AppTextStyles.label.copyWith(
               color: accent,
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
