@@ -193,6 +193,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
           _buildFieldLabel('Diary meal'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _selectedMealType,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,

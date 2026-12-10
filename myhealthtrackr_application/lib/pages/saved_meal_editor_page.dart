@@ -183,7 +183,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
 
   Widget _buildMealNameCard() {
     return _buildSectionCard(
-      title: 'Meal Details',
+      title: 'Meal details',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -207,6 +207,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           _buildFieldLabel('Meal type'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue:
                 MealLoggingService.calorieMealTypes.contains(_selectedMealType)
                 ? _selectedMealType
@@ -220,7 +221,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
               fontWeight: FontWeight.w600,
             ),
             decoration: _inputDecoration(
-              hintText: 'Choose when this meal is usually logged',
+              hintText: 'Choose a meal',
               suffixText: null,
             ),
             items: MealLoggingService.calorieMealTypes
@@ -242,7 +243,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
 
   Widget _buildNutritionSummary(_MealTotals totals) {
     return _buildSectionCard(
-      title: 'Nutrition Summary',
+      title: 'Nutrition summary',
       child: Column(
         children: [
           NutritionBreakdownCard(

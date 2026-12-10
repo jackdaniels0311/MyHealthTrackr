@@ -487,6 +487,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _selectedGoalType,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
@@ -671,6 +672,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<double>(
+          isExpanded: true,
           initialValue: _selectedWeeklyGoal,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,

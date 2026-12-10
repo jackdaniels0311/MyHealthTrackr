@@ -955,6 +955,7 @@ class _MealRecommendationSetupPageState
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<T>(
+          isExpanded: true,
           initialValue: value,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,

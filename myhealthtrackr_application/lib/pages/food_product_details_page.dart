@@ -250,6 +250,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
           _buildFieldLabel('Meal'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _selectedMealType,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,

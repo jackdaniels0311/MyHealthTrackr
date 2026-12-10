@@ -298,6 +298,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
           _buildFieldLabel('Meal'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: selectedMealType,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,

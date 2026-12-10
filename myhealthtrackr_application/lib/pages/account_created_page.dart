@@ -838,6 +838,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _selectedGender,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
