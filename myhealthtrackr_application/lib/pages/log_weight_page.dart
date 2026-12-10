@@ -398,7 +398,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 disabledBackgroundColor: AppColours.primary.withValues(
                   alpha: 0.45,
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 18),
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               child: Text(
                 _isSaving
@@ -414,9 +414,10 @@ class _LogWeightPageState extends State<LogWeightPage> {
               child: OutlinedButton(
                 onPressed: (_isSaving || _isDeleting) ? null : _confirmDelete,
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColours.surfaceRaised,
                   foregroundColor: AppColours.danger,
-                  side: const BorderSide(color: AppColours.danger),
-                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: Text(
                   _isDeleting ? 'Deleting...' : 'Delete weight entry',

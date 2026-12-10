@@ -341,7 +341,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   disabledBackgroundColor: AppColours.primary.withValues(
                     alpha: 0.45,
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: Text(
                   isPermissionPending
@@ -360,9 +360,10 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             child: OutlinedButton.icon(
               onPressed: _isHandlingBarcode ? null : _openManualSearch,
               style: OutlinedButton.styleFrom(
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
-                side: const BorderSide(color: AppColours.borderLight),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               icon: const Icon(AppIcons.searchRounded),
               label: const Text('Search manually'),
@@ -489,9 +490,10 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(true),
                         style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColours.surfaceRaised,
                           foregroundColor: AppColours.onDark,
-                          side: const BorderSide(color: AppColours.borderLight),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Try again'),
                       ),
@@ -503,7 +505,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColours.primary,
                           foregroundColor: AppColours.onDark,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Close'),
                       ),

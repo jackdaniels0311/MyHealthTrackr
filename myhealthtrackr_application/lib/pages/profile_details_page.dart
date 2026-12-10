@@ -170,7 +170,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                         foregroundColor: AppColours.onDark,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
                       child: Text(
@@ -186,10 +186,11 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColours.surfaceRaised,
                         foregroundColor: AppColours.onDark,
-                        side: BorderSide(color: AppColours.borderLight),
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
                       child: Text(

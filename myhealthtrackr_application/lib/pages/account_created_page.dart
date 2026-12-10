@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -468,10 +469,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                   child: OutlinedButton(
                     onPressed: _isSubmitting ? null : _goBack,
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColours.surfaceRaised,
                       foregroundColor: AppColours.onDark,
-                      side: BorderSide(color: AppColours.borderLight),
+                      side: BorderSide.none,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadii.inner),
                       ),
                     ),
                     child: Text(
@@ -495,7 +497,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                     ),
                     disabledForegroundColor: AppColours.textHigh,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: _isSubmitting
@@ -570,7 +572,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                   backgroundColor: AppColours.primary,
                   foregroundColor: AppColours.onDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 child: Text(

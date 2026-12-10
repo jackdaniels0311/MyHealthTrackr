@@ -8,6 +8,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 
@@ -352,15 +353,15 @@ class _RangeSelector extends StatelessWidget {
               selected: range == selected,
               onSelected: (_) => onChanged(range),
               showCheckmark: false,
-              backgroundColor: AppColours.secondary,
-              selectedColor: AppColours.primary,
+              backgroundColor: AppColours.transparent,
+              selectedColor: AppColours.surfaceRaised,
               side: BorderSide(
                 color: range == selected
-                    ? AppColours.primary
-                    : AppColours.borderLight,
+                    ? AppColours.surfaceRaised
+                    : AppColours.panelBorder,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadii.chip),
               ),
               labelStyle: AppTextStyles.label.copyWith(
                 fontSize: 14,

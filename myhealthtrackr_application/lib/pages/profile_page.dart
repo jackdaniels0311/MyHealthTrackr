@@ -506,7 +506,7 @@ class _ProfilePageState extends State<ProfilePage>
                   backgroundColor: AppColours.primary,
                   foregroundColor: AppColours.onDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 child: Text(

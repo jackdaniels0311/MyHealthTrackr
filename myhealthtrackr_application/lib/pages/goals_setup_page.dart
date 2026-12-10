@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -369,10 +370,13 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                         child: OutlinedButton(
                           onPressed: _isSubmitting ? null : _goBack,
                           style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColours.surfaceRaised,
                             foregroundColor: AppColours.onDark,
-                            side: BorderSide(color: AppColours.borderLight),
+                            side: BorderSide.none,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.inner,
+                              ),
                             ),
                           ),
                           child: Text(
@@ -395,7 +399,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                               .withValues(alpha: 0.5),
                           disabledForegroundColor: AppColours.textHigh,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadii.inner),
                           ),
                         ),
                         child: _isSubmitting

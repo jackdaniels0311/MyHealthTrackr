@@ -267,7 +267,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
               foregroundColor: AppColours.onDark,
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             icon: const Icon(AppIcons.editOutlined, size: 18),
             label: const Text('Edit meal'),
@@ -279,9 +279,10 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
           child: OutlinedButton.icon(
             onPressed: _isDeleting ? null : _confirmDelete,
             style: OutlinedButton.styleFrom(
+              backgroundColor: AppColours.surfaceRaised,
               foregroundColor: AppColours.danger,
-              side: const BorderSide(color: AppColours.danger),
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              side: BorderSide.none,
+              padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             icon: const Icon(AppIcons.closeRounded, size: 18),
             label: Text(_isDeleting ? 'Deleting...' : 'Delete meal'),

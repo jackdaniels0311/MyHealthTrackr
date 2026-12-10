@@ -40,7 +40,7 @@ Future<bool> showConfirmationDialog({
       final cancelFilledButton = FilledButton(
         onPressed: () => Navigator.of(dialogContext).pop(false),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColours.primary,
+          backgroundColor: AppColours.surfaceRaised,
           foregroundColor: AppColours.onDark,
         ),
         child: Text(cancelLabel),

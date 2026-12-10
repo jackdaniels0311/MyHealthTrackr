@@ -2,6 +2,7 @@ import 'package:myhealthtrackr/pages/account_creation_loading_page.dart';
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -333,12 +334,12 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
             child: ElevatedButton(
               onPressed: _isSubmitting ? null : _handleCreateAccount,
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 backgroundColor: _canSubmit
                     ? AppColours.primaryActive
                     : AppColours.primaryPressed,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),

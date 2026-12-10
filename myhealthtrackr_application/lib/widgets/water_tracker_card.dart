@@ -193,7 +193,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
             padding: EdgeInsets.zero,
             minimumSize: const Size(0, 40),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.inner),
             ),
           )
         : OutlinedButton.styleFrom(
@@ -203,7 +203,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
             minimumSize: const Size(0, 40),
             side: BorderSide.none,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.inner),
             ),
           );
     final text = FittedBox(

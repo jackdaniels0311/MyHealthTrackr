@@ -4,6 +4,7 @@ import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 
 class CreateAccountPage extends StatefulWidget {
@@ -238,12 +239,12 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
             child: ElevatedButton(
               onPressed: _continueWithEmail,
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 backgroundColor: _canSubmit
                     ? AppColours.primaryActive
                     : AppColours.primaryPressed,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),

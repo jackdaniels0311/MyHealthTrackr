@@ -108,7 +108,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(_isSaving ? 'Adding item...' : 'Add to meal'),
                     ),

@@ -260,10 +260,11 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
           child: OutlinedButton(
             onPressed: () => Navigator.pop(context),
             style: OutlinedButton.styleFrom(
+              backgroundColor: AppColours.surfaceRaised,
               foregroundColor: AppColours.onDark,
-              side: BorderSide(color: AppColours.borderLight),
+              side: BorderSide.none,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
             ),
             child: Text(
@@ -370,7 +371,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
                 backgroundColor: AppColours.primary,
                 foregroundColor: AppColours.onDark,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: Text(

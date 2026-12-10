@@ -83,7 +83,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
                         _isSaving ? 'Logging meal...' : 'Log to diary',

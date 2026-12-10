@@ -4,6 +4,7 @@ import 'package:myhealthtrackr/pages/goals_setup_page.dart';
 import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -101,7 +102,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
                     backgroundColor: AppColours.primary,
                     foregroundColor: AppColours.onDark,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: Text(
@@ -117,10 +118,11 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
                 child: OutlinedButton(
                   onPressed: _continueToHome,
                   style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColours.surfaceRaised,
                     foregroundColor: AppColours.onDark,
-                    side: BorderSide(color: AppColours.borderLight),
+                    side: BorderSide.none,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: Text(

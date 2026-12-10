@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
@@ -99,7 +100,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                           foregroundColor: AppColours.onDark,
                           disabledBackgroundColor: AppColours.primary
                               .withValues(alpha: 0.45),
-                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: Text(
                           _isSaving
@@ -116,11 +117,10 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                       child: OutlinedButton(
                         onPressed: _isSaving ? null : _handleBackNavigation,
                         style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColours.surfaceRaised,
                           foregroundColor: AppColours.onDark,
-                          side: BorderSide(
-                            color: AppColours.primary.withValues(alpha: 0.55),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Back'),
                       ),
@@ -298,11 +298,10 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
             child: OutlinedButton.icon(
               onPressed: _isSaving ? null : _addItem,
               style: OutlinedButton.styleFrom(
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
-                side: BorderSide(
-                  color: AppColours.primary.withValues(alpha: 0.55),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               icon: const Icon(AppIcons.searchRounded, size: 20),
               label: const Text('Add food item'),
@@ -378,7 +377,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                     vertical: 10,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 icon: const Icon(AppIcons.editOutlined, size: 18),
@@ -388,14 +387,15 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
               OutlinedButton.icon(
                 onPressed: _isSaving ? null : () => _removeItem(index),
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColours.surfaceRaised,
                   foregroundColor: AppColours.danger,
-                  side: const BorderSide(color: AppColours.danger),
+                  side: BorderSide.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 icon: const Icon(AppIcons.closeRounded, size: 18),

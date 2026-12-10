@@ -103,7 +103,7 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
                         _isSaving ? 'Updating item...' : 'Update item',
@@ -116,9 +116,10 @@ class _EditMealItemPageState extends State<EditMealItemPage> {
                     child: OutlinedButton(
                       onPressed: _isBusy ? null : _deleteMealItem,
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColours.surfaceRaised,
                         foregroundColor: AppColours.danger,
-                        side: const BorderSide(color: AppColours.danger),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        side: BorderSide.none,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
                         _isDeleting ? 'Deleting item...' : 'Delete item',
