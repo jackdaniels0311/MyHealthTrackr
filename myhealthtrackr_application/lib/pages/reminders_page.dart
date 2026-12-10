@@ -152,7 +152,6 @@ class _RemindersPageState extends State<RemindersPage>
     );
     if (picked == null || !mounted) return;
     setState(() => _shownWater.add(next));
-    await _service.updateSetting(setting.copyWith(time: picked));
     await _toggle(setting.copyWith(time: picked), true);
   }
 
@@ -325,8 +324,9 @@ class _RemindersPageState extends State<RemindersPage>
       helpText: '${setting.kind.label} reminder',
     );
     if (picked == null || !mounted) return;
-    await _service.updateSetting(setting.copyWith(time: picked));
-    if (!setting.enabled) await _toggle(setting.copyWith(time: picked), true);
+    // Picking a time for a reminder that is off also turns it on, in one
+    // step so the switch doesn't flicker.
+    await _toggle(setting.copyWith(time: picked), true);
   }
 
   Future<void> _editWeekly(ReminderSetting setting) async {
@@ -335,8 +335,7 @@ class _RemindersPageState extends State<RemindersPage>
       builder: (context) => _WeeklyReminderSheet(setting: setting),
     );
     if (result == null || !mounted) return;
-    await _service.updateSetting(result);
-    if (!setting.enabled) await _toggle(result, true);
+    await _toggle(result, true);
   }
 }
 
