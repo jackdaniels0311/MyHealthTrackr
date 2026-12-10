@@ -499,5 +499,30 @@ void main() {
       expect(find.text('Strength training'), findsWidgets);
       expect(find.text('280 kcal'), findsOneWidget);
     });
+
+    testWidgets('empty charts say so instead of showing a bare grid', (
+      tester,
+    ) async {
+      await service.turnOn();
+      store
+        ..active = 0
+        ..stepCount = 0;
+      tester.view.physicalSize = const Size(1170, 4000);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ActivityPage(
+            service: service,
+            loadEaten: () async => List<double?>.filled(7, null),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No meals or activity logged this week yet.'),
+        findsOneWidget,
+      );
+      expect(find.text('No steps recorded this week yet.'), findsOneWidget);
+    });
   });
 }

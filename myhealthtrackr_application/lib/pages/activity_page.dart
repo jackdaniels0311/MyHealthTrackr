@@ -207,6 +207,7 @@ class _ActivityPageState extends State<ActivityPage> {
             ),
           ],
           unit: 'kcal',
+          emptyText: 'No meals or activity logged this week yet.',
         ),
       ),
       if (eaten == null) ...[
@@ -228,6 +229,7 @@ class _ActivityPageState extends State<ActivityPage> {
           ],
           unit: 'steps',
           goal: dailyStepGoal.toDouble(),
+          emptyText: 'No steps recorded this week yet.',
         ),
       ),
       const SizedBox(height: 28),
@@ -434,6 +436,7 @@ class _DayBarChart extends StatelessWidget {
     required this.series,
     required this.unit,
     this.goal,
+    this.emptyText = 'Nothing recorded this week yet.',
   });
 
   final List<DateTime> days;
@@ -441,8 +444,39 @@ class _DayBarChart extends StatelessWidget {
   final String unit;
   final double? goal;
 
+  /// Shown over the grid when every value is zero or missing.
+  final String emptyText;
+
+  bool get _isEmpty => series.every(
+    (entry) => entry.$1.every((value) => value == null || value <= 0),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final chart = _buildChart();
+    if (!_isEmpty) return chart;
+    return Stack(
+      children: [
+        chart,
+        Positioned.fill(
+          left: 40,
+          bottom: 24,
+          child: Center(
+            child: Text(
+              emptyText,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChart() {
     final maxValue = [
       for (final (values, _, _) in series) ...values.whereType<double>(),
       ?goal,
@@ -458,7 +492,13 @@ class _DayBarChart extends StatelessWidget {
             maxY: maxY,
             minY: 0,
             alignment: BarChartAlignment.spaceAround,
-            borderData: FlBorderData(show: false),
+            // A baseline under the bars anchors the grid.
+            borderData: FlBorderData(
+              show: true,
+              border: const Border(
+                bottom: BorderSide(color: AppColours.borderLight),
+              ),
+            ),
             gridData: FlGridData(
               drawVerticalLine: false,
               horizontalInterval: maxY / 4,
