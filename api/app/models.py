@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -559,6 +560,14 @@ class UserFoodItem(Base):
     fibre: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     sugar: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     times_logged: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # Starred by the user. Applies to every meal row with the same name, and
+    # keeps the row even after all of its diary entries are deleted.
+    is_favourite: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
     last_logged_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

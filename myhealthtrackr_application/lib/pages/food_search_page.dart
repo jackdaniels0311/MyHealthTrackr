@@ -83,6 +83,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   String? _savedMealsErrorMessage;
   final Set<String> _relogInProgress = <String>{};
   final Map<String, int> _relogCounts = <String, int>{};
+  final Set<String> _favouriteInProgress = <String>{};
 
   bool get _canOneTapLog {
     final mealType = widget.initialMealType?.trim();
@@ -291,28 +292,13 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
     if (!_hasSearched) {
       if (_results.isNotEmpty) {
-        return [
-          if (_canOneTapLog && _results.any((p) => p.isQuickAdd)) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                'Tap + to log a recent food again with the same portion.',
-                style: AppTextStyles.bodyMuted.copyWith(
-                  color: AppColours.textMuted,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          ..._buildResultCards(),
-        ];
+        return _buildQuickFoodsSections();
       }
       return <Widget>[
         _buildInfoCard(
           title: 'Start searching',
           message:
-              'Type a food or brand above. Foods you log often will show here.',
+              'Type a food or brand above. Foods you log will show here, and you can star your favourites to keep them at the top.',
         ),
       ];
     }
@@ -328,6 +314,66 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     }
 
     return _buildResultCards();
+  }
+
+  /// Favourites first, then recent foods, each with a one-tap log button.
+  List<Widget> _buildQuickFoodsSections() {
+    final favourites = _results.where((p) => p.isFavourite).toList();
+    final recents = _results.where((p) => !p.isFavourite).toList();
+    final hasHistory = _results.any((p) => p.isQuickAdd);
+
+    Widget header(String title, IconData icon, Color colour) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: colour),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: AppTextStyles.title.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return [
+      if (hasHistory) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            _canOneTapLog
+                ? 'Tap + to log with the same portion as last time. Star the foods you have most to keep them at the top.'
+                : 'Star the foods you have most to keep them at the top.',
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textMuted,
+              fontSize: 14,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (favourites.isNotEmpty) ...[
+        header('Favourites', Icons.star_rounded, AppColours.warning),
+        for (var index = 0; index < favourites.length; index++) ...[
+          if (index > 0) const SizedBox(height: 14),
+          _buildResultCard(favourites[index]),
+        ],
+        if (recents.isNotEmpty) const SizedBox(height: 24),
+      ],
+      if (recents.isNotEmpty) ...[
+        if (hasHistory)
+          header('Recent', Icons.history_rounded, AppColours.textSubtle),
+        for (var index = 0; index < recents.length; index++) ...[
+          if (index > 0) const SizedBox(height: 14),
+          _buildResultCard(recents[index]),
+        ],
+      ],
+    ];
   }
 
   List<Widget> _buildSavedMealsSection() {
@@ -579,7 +625,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                           label:
                               product.isQuickAdd &&
                                   product.nutrients.caloriesPerServing != null
-                              ? _formatLastPortion(product)
+                              ? product.lastPortionLabel
                               : _formatCaloriesPer100g(
                                   product.nutrients.caloriesPer100g,
                                 ),
@@ -589,7 +635,8 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
+              if (product.isQuickAdd) _buildFavouriteButton(product),
               if (_canOneTapLog && product.isQuickAdd)
                 _buildRelogButton(product)
               else
@@ -663,6 +710,78 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildFavouriteButton(FoodProduct product) {
+    final isSaving = _favouriteInProgress.contains(product.sourceId);
+    return SizedBox(
+      width: 40,
+      height: 48,
+      child: IconButton(
+        tooltip: product.isFavourite
+            ? 'Remove from favourites'
+            : 'Add to favourites',
+        padding: EdgeInsets.zero,
+        onPressed: isSaving ? null : () => _toggleFavourite(product),
+        icon: Icon(
+          product.isFavourite ? Icons.star_rounded : Icons.star_border_rounded,
+          size: 26,
+          color: product.isFavourite
+              ? AppColours.warning
+              : AppColours.textSubtle,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleFavourite(FoodProduct product) async {
+    final key = product.sourceId;
+    final makeFavourite = !product.isFavourite;
+    // Show the star straight away; put it back if the server says no.
+    setState(() {
+      _favouriteInProgress.add(key);
+      _replaceResult(product.withFavourite(makeFavourite));
+    });
+
+    try {
+      await AuthScope.of(context).withAuthenticatedSession((session) {
+        return _foodService.setFavourite(
+          session: session,
+          product: product,
+          isFavourite: makeFavourite,
+        );
+      });
+      if (!mounted) return;
+      setState(() => _favouriteInProgress.remove(key));
+      AppSnack.success(
+        context,
+        makeFavourite
+            ? '${product.displayName} added to favourites.'
+            : '${product.displayName} removed from favourites.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _favouriteInProgress.remove(key);
+        _replaceResult(product.withFavourite(!makeFavourite));
+      });
+      AppSnack.error(
+        context,
+        error is ApiFailure && !error.isNetworkError
+            ? error.message
+            : "Couldn't update favourites. Check your connection and try again.",
+      );
+    }
+  }
+
+  void _replaceResult(FoodProduct updated) {
+    _results = [
+      for (final product in _results)
+        if (product.isQuickAdd && product.sourceId == updated.sourceId)
+          updated
+        else
+          product,
+    ];
   }
 
   Widget _buildRelogButton(FoodProduct product) {
@@ -763,19 +882,6 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       return;
     }
     Navigator.of(context).pop();
-  }
-
-  String _formatLastPortion(FoodProduct product) {
-    final calories = FoodService.formatCalories(
-      product.nutrients.caloriesPerServing,
-    );
-    final servingSize = product.servingSize;
-    final quantity = product.servingQuantity;
-    if (servingSize == null) return 'Last time: $calories';
-    final portion = quantity == null || quantity == 1
-        ? servingSize
-        : '${quantity == quantity.roundToDouble() ? quantity.toStringAsFixed(0) : quantity.toStringAsFixed(1)} × $servingSize';
-    return '$portion • $calories';
   }
 
   Future<void> _performSearch() async {

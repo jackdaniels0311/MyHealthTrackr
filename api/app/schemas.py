@@ -429,6 +429,10 @@ class FoodSearchResult(BaseModel):
     image_url: str | None = Field(default=None, max_length=2048)
     times_logged: int | None = Field(default=None, ge=1, le=100000)
     last_logged_at: datetime | None = None
+    # Only set for foods from the user's own history.
+    is_favourite: bool | None = None
+    # The meal this history entry was last logged in.
+    meal_type: str | None = Field(default=None, max_length=100)
     nutrients: FoodNutrients = Field(default_factory=FoodNutrients)
 
 
@@ -507,6 +511,10 @@ class RecentFoodLogRequest(BaseModel):
     meal_type: str | None = Field(default=None, min_length=1, max_length=100)
     # Multiplies the remembered portion, e.g. 2 for a double helping.
     servings: float = Field(default=1, gt=0, le=100)
+
+
+class FavouriteFoodUpdate(BaseModel):
+    is_favourite: bool
 
 
 class DiaryCopyRequest(BaseModel):

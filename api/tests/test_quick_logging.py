@@ -315,6 +315,84 @@ class QuickLoggingTests(unittest.TestCase):
                 response = self.client.post("/users/1/quick-add", json=payload)
                 self.assertIn(response.status_code, (400, 422))
 
+    # Favourites --------------------------------------------------------
+
+    def _quick_foods(self, meal_type=None):
+        params = {"q": ""}
+        if meal_type is not None:
+            params["meal_type"] = meal_type
+        response = self.client.get("/users/me/foods/search", params=params)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def _favourite(self, item_id, value=True):
+        return self.client.put(
+            f"/users/1/recent-foods/{item_id}/favourite",
+            json={"is_favourite": value},
+        )
+
+    def test_favourite_shows_first_in_every_meal(self):
+        self._log_item(YESTERDAY, "Snacks", "Banana", serving_size=120, quantity=1, calories=105)
+        self._log_item(TODAY, "Breakfast", "Porridge", serving_size=40, quantity=1, calories=150)
+        banana = self._history_item("Banana", "Snacks")
+
+        response = self._favourite(banana.user_food_item_id)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["is_favourite"])
+
+        breakfast = self._quick_foods("Breakfast")
+        self.assertEqual([item["name"] for item in breakfast], ["Banana", "Porridge"])
+        self.assertTrue(breakfast[0]["is_favourite"])
+        self.assertEqual(breakfast[0]["meal_type"], "Snacks")
+        self.assertFalse(breakfast[1]["is_favourite"])
+
+    def test_recents_put_this_meal_first_and_top_up_from_others(self):
+        self._log_item(TODAY, "Dinner", "Pasta", calories=600)
+        self._log_item(YESTERDAY, "Lunch", "Soup", calories=200)
+        self._log_item(TODAY, "Lunch", "Soup", calories=220)
+
+        lunch = self._quick_foods("Lunch")
+        self.assertEqual([item["name"] for item in lunch], ["Soup", "Pasta"])
+        self.assertEqual(lunch[0]["meal_type"], "Lunch")
+
+    def test_same_food_in_two_meals_is_listed_once(self):
+        self._log_item(YESTERDAY, "Breakfast", "Coffee", calories=40)
+        self._log_item(TODAY, "Snacks", "Coffee", calories=40)
+        names = [item["name"] for item in self._quick_foods("Breakfast")]
+        self.assertEqual(names, ["Coffee"])
+
+    def test_favourite_applies_to_every_meal_row_and_new_ones(self):
+        self._log_item(YESTERDAY, "Breakfast", "Coffee", calories=40)
+        self._log_item(YESTERDAY, "Snacks", "Coffee", calories=40)
+        self._favourite(self._history_item("Coffee", "Breakfast").user_food_item_id)
+
+        self.assertTrue(self._history_item("Coffee", "Snacks").is_favourite)
+        self._log_item(TODAY, "Lunch", "coffee", calories=40)
+        self.assertTrue(self._history_item("Coffee", "Lunch").is_favourite)
+
+    def test_favourite_survives_deleting_its_diary_entries(self):
+        item = self._log_item(TODAY, "Snacks", "Flapjack", calories=300)
+        history_id = self._history_item("Flapjack", "Snacks").user_food_item_id
+        self._favourite(history_id)
+
+        response = self.client.delete(f"/users/1/meal-items/{item['meal_item_id']}")
+        self.assertIn(response.status_code, (200, 204), response.text)
+        self.assertIsNotNone(self._history_item("Flapjack", "Snacks"))
+
+        # Unstarring it now removes it, since nothing in the diary uses it.
+        self.assertEqual(self._favourite(history_id, False).status_code, 200)
+        self.assertIsNone(self._history_item("Flapjack", "Snacks"))
+
+    def test_favourite_of_another_user_is_not_found(self):
+        self._log_item(TODAY, "Snacks", "Banana", calories=105)
+        history_id = self._history_item("Banana", "Snacks").user_food_item_id
+        self.current_user_id = 2
+        response = self.client.put(
+            f"/users/2/recent-foods/{history_id}/favourite",
+            json={"is_favourite": True},
+        )
+        self.assertEqual(response.status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()

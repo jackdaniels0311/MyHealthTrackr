@@ -19,6 +19,7 @@ import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
+import 'package:myhealthtrackr/widgets/quick_foods_list.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 
 class DiaryPage extends StatefulWidget {
@@ -471,8 +472,11 @@ class _DiaryPageState extends State<DiaryPage>
   }
 
   Future<void> _showAddOptions(String mealType) async {
+    var quickLogged = 0;
+    var quickQueued = false;
     final action = await showModalBottomSheet<_AddAction>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColours.secondary,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
@@ -489,6 +493,11 @@ class _DiaryPageState extends State<DiaryPage>
         }
 
         return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+            ),
+            child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,10 +512,18 @@ class _DiaryPageState extends State<DiaryPage>
                   ),
                 ),
               ),
+              QuickFoodsList(
+                mealType: mealType,
+                logDate: _selectedDate,
+                onLogged: (food, outcome) {
+                  quickLogged++;
+                  if (outcome == LogOutcome.queued) quickQueued = true;
+                },
+              ),
               option(
                 _AddAction.search,
                 const Icon(AppIcons.searchRounded),
-                'Search foods',
+                'Search all foods',
               ),
               option(
                 _AddAction.scan,
@@ -526,9 +543,31 @@ class _DiaryPageState extends State<DiaryPage>
               const SizedBox(height: 8),
             ],
           ),
+            ),
+          ),
         );
       },
     );
+    if (!mounted) return;
+    if (quickLogged > 0) {
+      if (quickQueued) {
+        AppSnack.warning(
+          context,
+          offlineSavedMessage(
+            quickLogged == 1 ? 'that food' : '$quickLogged foods',
+          ),
+          title: 'Saved offline',
+        );
+      } else {
+        AppSnack.success(
+          context,
+          quickLogged == 1
+              ? '1 item added to $mealType.'
+              : '$quickLogged items added to $mealType.',
+        );
+      }
+      await _loadDiary();
+    }
     if (!mounted || action == null) return;
     switch (action) {
       case _AddAction.search:

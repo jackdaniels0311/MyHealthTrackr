@@ -16,6 +16,8 @@ from ..models import MealItem, User, UserFoodItem
 from ..schemas import (
     DiaryCopyRequest,
     DiaryCopyResult,
+    FavouriteFoodUpdate,
+    FoodSearchResult,
     MealItemOut,
     QuickAddRequest,
     RecentFoodLogRequest,
@@ -100,6 +102,32 @@ def log_recent_food(
     db.commit()
     db.refresh(meal_item)
     return meal_item
+
+
+@router.put(
+    "/users/{user_id}/recent-foods/{user_food_item_id}/favourite",
+    response_model=FoodSearchResult,
+)
+def set_favourite_food(
+    user_id: int,
+    user_food_item_id: int,
+    payload: FavouriteFoodUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Star or unstar a food from the recent foods list."""
+    enforce_user_scope(user_id, current_user)
+    history_item = _food_history_service.set_favourite(
+        db,
+        user_id=user_id,
+        user_food_item_id=user_food_item_id,
+        is_favourite=payload.is_favourite,
+    )
+    if history_item is None:
+        raise HTTPException(status_code=404, detail="Recent food not found")
+    result = _food_history_service.to_search_result(history_item)
+    db.commit()
+    return result
 
 
 @router.post(
