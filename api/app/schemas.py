@@ -585,3 +585,12 @@ class TrendsOut(BaseModel):
     summary: TrendSummary
     # One entry for every day in the range, oldest first, including empty days.
     days: list[TrendDay]
+
+
+class StreakOut(BaseModel):
+    # Days in a row with something logged, ending today (or yesterday when
+    # nothing is logged yet today).
+    current_days: int
+    longest_days: int
+    logged_today: bool
+    last_logged_day: date | None

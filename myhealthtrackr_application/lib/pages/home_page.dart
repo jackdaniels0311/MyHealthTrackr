@@ -20,6 +20,7 @@ import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/streak_service.dart';
 import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -35,6 +36,7 @@ import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
+import 'package:myhealthtrackr/widgets/streak_badge.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
@@ -66,6 +68,7 @@ class _HomePageState extends State<HomePage>
       const WeightHistoryService();
   final WaterService _waterService = const WaterService();
   final AvatarService _avatarService = const AvatarService();
+  final StreakService _streakService = const StreakService();
 
   bool _hasLoadedDashboard = false;
   bool _isLoadingDashboard = true;
@@ -170,6 +173,13 @@ class _HomePageState extends State<HomePage>
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(bottom: 2),
+                          child: StreakChip(
+                            userId: AuthScope.of(context).session?.userId,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
                           child: NotificationBellButton(
                             onPressed: _openNotifications,
                           ),
@@ -203,6 +213,7 @@ class _HomePageState extends State<HomePage>
                       onChanged: (water) {
                         setState(() => _todayWater = water);
                         _syncReminderProgress();
+                        _loadStreak(AuthScope.of(context));
                       },
                     ),
                     const SizedBox(height: 28),
@@ -614,6 +625,7 @@ class _HomePageState extends State<HomePage>
 
     final authController = AuthScope.of(context);
     _loadAvatar(authController);
+    _loadStreak(authController);
 
     try {
       final snapshot = await authController.withAuthenticatedSession((
@@ -699,6 +711,16 @@ class _HomePageState extends State<HomePage>
     try {
       await authController.withAuthenticatedSession(
         (session) => _avatarService.fetchAvatar(session: session),
+      );
+    } catch (_) {}
+  }
+
+  /// Loads the logging streak on its own, like the picture, so it never
+  /// holds up Home. The last known streak stays on failure.
+  Future<void> _loadStreak(AuthController authController) async {
+    try {
+      await authController.withAuthenticatedSession(
+        (session) => _streakService.fetchStreak(session: session),
       );
     } catch (_) {}
   }
