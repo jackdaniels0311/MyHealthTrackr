@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/auth_token_store.dart';
+import 'package:myhealthtrackr/services/identity_provider.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,9 +14,11 @@ class AuthController extends ChangeNotifier {
   AuthController({
     AuthService? authService,
     AuthTokenStore? tokenStore,
+    IdentityProvider? identityProvider,
     Future<SharedPreferences>? preferences,
   }) : _authService = authService ?? const AuthService(),
        _tokenStore = tokenStore ?? const SecureAuthTokenStore(),
+       _identity = identityProvider ?? FirebaseIdentityProvider(),
        _preferences = preferences ?? SharedPreferences.getInstance();
 
   static const _accessTokenKey = 'auth.access_token';
@@ -25,6 +28,7 @@ class AuthController extends ChangeNotifier {
 
   final AuthService _authService;
   final AuthTokenStore _tokenStore;
+  final IdentityProvider _identity;
   final Future<SharedPreferences> _preferences;
 
   AuthStatus _status = AuthStatus.loading;
@@ -36,6 +40,10 @@ class AuthController extends ChangeNotifier {
   AuthSession? get session => _session;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
   String? get currentEmail => _currentEmail;
+
+  /// The display name from the latest sign-in (e.g. the Google account's).
+  String? get lastSignInName => _lastSignInName;
+  String? _lastSignInName;
 
   Future<void> restoreSession() async {
     _status = AuthStatus.loading;
@@ -97,14 +105,82 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Signs in with an email and password held by Firebase.
   Future<AuthSession> login({
     required String email,
     required String password,
   }) async {
-    final session = await _authService.login(email: email, password: password);
+    final identity = await _identity.signInWithEmail(
+      email: email,
+      password: password,
+    );
+    return _completeSignIn(identity, fallbackEmail: email);
+  }
+
+  /// Creates a Firebase email/password account and signs in with it.
+  Future<AuthSession> createAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final identity = await _identity.createAccountWithEmail(
+      name: name,
+      email: email,
+      password: password,
+    );
+    return _completeSignIn(identity, fallbackEmail: email, name: name);
+  }
+
+  /// Signs in (or up) with Google. Returns null if the user cancelled.
+  Future<AuthSession?> signInWithGoogle() async {
+    final identity = await _identity.signInWithGoogle();
+    if (identity == null) return null;
+    return _completeSignIn(identity, name: identity.displayName);
+  }
+
+  Future<void> sendPasswordReset(String email) {
+    return _identity.sendPasswordReset(email.trim());
+  }
+
+  Future<AuthSession> _completeSignIn(
+    IdentityToken identity, {
+    String? fallbackEmail,
+    String? name,
+  }) async {
+    final AuthSession session;
+    try {
+      session = await _authService.exchangeFirebaseToken(
+        idToken: identity.idToken,
+        name: name,
+      );
+    } on AuthFailure catch (error) {
+      if (error.statusCode == 409 &&
+          !identity.emailVerified &&
+          error.message.contains('Verify your email')) {
+        // An account from before the move to Firebase has this email. It is
+        // linked once the address is verified, so send the link again.
+        try {
+          await _identity.sendEmailVerification();
+        } on AuthFailure catch (sendError) {
+          debugPrint('Could not resend verification email: $sendError');
+        }
+        await _identity.signOut();
+        throw AuthFailure(
+          'You already have a MyHealthTrackr account with this email. '
+          "We've sent a verification link to ${identity.email ?? fallbackEmail}. "
+          'Open it, then sign in again to keep your data.',
+          statusCode: 409,
+        );
+      }
+      await _identity.signOut();
+      rethrow;
+    }
+
+    final email = identity.email ?? fallbackEmail;
     await _storeSession(session, email: email);
     _session = session;
     _currentEmail = email;
+    _lastSignInName = identity.displayName ?? name;
     _status = AuthStatus.authenticated;
     notifyListeners();
     return session;
@@ -173,6 +249,7 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _identity.signOut();
     await _setUnauthenticated(clearStorage: true);
   }
 

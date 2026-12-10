@@ -30,7 +30,7 @@ MyHealthTrackr is a full-stack health and nutrition tracking application built a
 - PostgreSQL with SQLAlchemy
 - Alembic database migrations
 - Pydantic request and response validation
-- JWT authentication with password hashing
+- Firebase Authentication (email/password and Google), exchanged for API JWTs
 - Open Food Facts and Google Gemini integrations
 
 **Infrastructure**
@@ -72,7 +72,10 @@ MyHealthTrackr is a full-stack health and nutrition tracking application built a
    POSTGRES_PASSWORD=replace_with_a_strong_password
    JWT_SECRET=replace_with_a_random_secret_at_least_32_characters_long
    GEMINI_API_KEY=your_gemini_api_key
+   FIREBASE_PROJECT_ID=your_firebase_project_id
    ```
+
+   Sign-in needs a Firebase project. See [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
 3. Start the database and API services:
 

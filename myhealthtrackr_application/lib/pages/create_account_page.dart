@@ -1,5 +1,6 @@
 import 'package:myhealthtrackr/pages/account_creation_loading_page.dart';
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -391,6 +392,8 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                     ),
             ),
           ),
+          const SizedBox(height: 20),
+          GoogleSignInSection(enabled: !_isSubmitting),
           const SizedBox(height: 16),
           Center(
             child: Text(
