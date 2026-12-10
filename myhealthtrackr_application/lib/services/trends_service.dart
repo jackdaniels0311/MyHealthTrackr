@@ -294,12 +294,25 @@ class TrendsService {
     DateTime? today,
   }) async {
     final end = dateOnly(today ?? DateTime.now());
+    return fetchTrendsBetween(
+      session: session,
+      start: range.startFor(end),
+      end: end,
+    );
+  }
+
+  /// Trends for the days from [start] to [end], both included.
+  Future<TrendsData> fetchTrendsBetween({
+    required AuthSession session,
+    required DateTime start,
+    required DateTime end,
+  }) async {
     final userId = await _fetchCurrentUserId(session: session);
     final json = await _apiClient.getJson(
       AppConfig.userTrendsUri(
         userId,
-        startDay: formatDay(range.startFor(end)),
-        endDay: formatDay(end),
+        startDay: formatDay(dateOnly(start)),
+        endDay: formatDay(dateOnly(end)),
       ),
       session: session,
     );

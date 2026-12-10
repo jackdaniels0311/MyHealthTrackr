@@ -13,6 +13,7 @@ import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/trends_page.dart';
 import 'package:myhealthtrackr/pages/weight_history_page.dart';
+import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
@@ -553,6 +554,14 @@ class _ProfilePageState extends State<ProfilePage>
             subtitle: 'Calories, macros and water over time',
             onTap: () => _push(const TrendsPage()),
           ),
+          _SettingsRow(
+            key: const ValueKey('open-weekly-summary'),
+            icon: AppIcons.insightsRounded,
+            colour: AppColours.accentLime,
+            title: 'Weekly summary',
+            subtitle: 'Your week: days logged, averages and weight',
+            onTap: () => _push(const WeeklySummaryPage()),
+          ),
           if (health.platform != HealthPlatform.none)
             _SettingsRow(
               key: const ValueKey('open-activity'),
@@ -584,7 +593,7 @@ class _ProfilePageState extends State<ProfilePage>
               icon: AppIcons.notificationsActiveRounded,
               colour: AppColours.primary,
               title: 'Notification reminders',
-              subtitle: 'Meals, water and weekly weigh-in',
+              subtitle: 'Meals, water, weigh-in and weekly summary',
               onTap: () => _push(const RemindersPage()),
             ),
             _SettingsRow(
@@ -849,9 +858,7 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
               ),
               const SizedBox(width: 10),
-              ProfileStreakBadge(
-                userId: AuthScope.of(context).session?.userId,
-              ),
+              ProfileStreakBadge(userId: AuthScope.of(context).session?.userId),
             ],
           ),
           if (showCompletionWidget) ...[
