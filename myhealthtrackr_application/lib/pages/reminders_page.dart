@@ -225,6 +225,7 @@ class _RemindersPageState extends State<RemindersPage>
                 AppRoundIconButton(
                   key: ValueKey('reminder-remove-${kind.name}'),
                   icon: AppIcons.closeRounded,
+                  iconColour: AppColours.danger,
                   tooltip: 'Remove ${kind.label} reminder',
                   onPressed: () => _removeWater(setting),
                 ),

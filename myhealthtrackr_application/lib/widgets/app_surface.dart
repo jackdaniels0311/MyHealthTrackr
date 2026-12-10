@@ -168,12 +168,16 @@ class AppRoundIconButton extends StatelessWidget {
     required this.onPressed,
     required this.tooltip,
     this.size = 34,
+    this.iconColour,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final String tooltip;
   final double size;
+
+  /// Colour of the icon when enabled. Defaults to the primary text colour.
+  final Color? iconColour;
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +197,7 @@ class AppRoundIconButton extends StatelessWidget {
               size: size * 0.6,
               color: onPressed == null
                   ? AppColours.textSubtle
-                  : AppColours.textPrimary,
+                  : iconColour ?? AppColours.textPrimary,
             ),
           ),
         ),
