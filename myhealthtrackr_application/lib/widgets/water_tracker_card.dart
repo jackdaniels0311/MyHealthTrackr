@@ -23,6 +23,7 @@ class WaterTrackerCard extends StatefulWidget {
     required this.data,
     required this.onChanged,
     this.showEntries = true,
+    this.compact = false,
     this.waterService = const WaterService(),
   });
 
@@ -31,6 +32,10 @@ class WaterTrackerCard extends StatefulWidget {
 
   /// Lists each drink so it can be edited or removed.
   final bool showEntries;
+
+  /// One slim row: amount, a segmented bar and a + that opens the
+  /// quick-add amounts in a sheet. Used on the home dashboard.
+  final bool compact;
   final WaterService waterService;
 
   @override
@@ -44,6 +49,8 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compact) return _buildCompact();
+
     final target = _data.targetMl;
     final total = _data.totalMl;
 
@@ -156,6 +163,161 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
         ],
       ),
     );
+  }
+
+  static const _segmentCount = 12;
+
+  Widget _buildCompact() {
+    final target = _data.targetMl;
+    final total = _data.totalMl;
+    final progress = (_data.progress ?? 0).clamp(0.0, 1.0);
+    final filledSegments = (progress * _segmentCount).round();
+
+    return Semantics(
+      container: true,
+      label: target == null
+          ? 'Water, ${WaterService.formatAmount(total)} logged'
+          : 'Water, ${WaterService.formatAmount(total)} of '
+                '${WaterService.formatAmount(target)}',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        decoration: AppCard.decoration,
+        child: Row(
+          children: [
+            const AppIconTile(icon: AppIcons.waterDropRounded, colour: _accent),
+            const SizedBox(width: 12),
+            ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        WaterService.formatAmount(total),
+                        style: AppTextStyles.title.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        target == null
+                            ? 'water today'
+                            : 'of ${WaterService.formatAmount(target)} water',
+                        style: AppTextStyles.bodyMuted.copyWith(
+                          color: AppColours.textSubtle,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _segmentCount; i++) ...[
+                      Expanded(
+                        child: Container(
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: i < filledSegments
+                                ? _accent
+                                : AppColours.surfaceTrack,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                      if (i != _segmentCount - 1) const SizedBox(width: 3),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (_isSaving)
+              const SizedBox(
+                width: 34,
+                height: 34,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: _accent,
+                  ),
+                ),
+              )
+            else
+              AppRoundIconButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Add water',
+                onPressed: _showQuickAddSheet,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showQuickAddSheet() async {
+    final amount = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColours.secondary,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Add water',
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  for (final amount in WaterService.quickAddAmountsMl) ...[
+                    Expanded(
+                      child: _buildQuickAddButton(
+                        label: '+$amount',
+                        semanticLabel: 'Add $amount millilitres of water',
+                        onPressed: () => Navigator.of(sheetContext).pop(amount),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: _buildQuickAddButton(
+                      label: 'Other',
+                      semanticLabel: 'Add a custom amount of water',
+                      onPressed: () => Navigator.of(sheetContext).pop(-1),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (amount == null || !mounted) return;
+    if (amount == -1) {
+      await _addCustom();
+    } else {
+      await _add(amount);
+    }
   }
 
   Widget _buildProgressPill() {

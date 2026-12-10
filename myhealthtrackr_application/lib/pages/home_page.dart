@@ -162,6 +162,7 @@ class _HomePageState extends State<HomePage>
                             _nutritionTargets?.recommendedWaterMl,
                           ),
                       showEntries: false,
+                      compact: true,
                       onChanged: (water) => setState(() => _todayWater = water),
                     ),
                     const SizedBox(height: 28),
