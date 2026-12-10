@@ -7,6 +7,8 @@ import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/nutrition_breakdown_card.dart';
 
 class FoodProductDetailsPage extends StatefulWidget {
@@ -481,7 +483,9 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
     setState(() => _isSaving = true);
 
     try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
+      final outcome = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
         return _mealLoggingService.addFoodToMeal(
           session: session,
           product: _product,
@@ -493,6 +497,13 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       });
 
       if (!mounted) return;
+      if (outcome == LogOutcome.queued) {
+        AppSnack.warning(
+          context,
+          offlineSavedMessage(_product.name),
+          title: 'Saved offline',
+        );
+      }
       Navigator.of(context).pop(_selectedMealType);
     } on ApiFailure catch (error) {
       AppSnack.error(context, error.message);

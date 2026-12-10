@@ -116,11 +116,9 @@ void main() {
     await expectLater(
       client.getJson(address),
       throwsA(
-        isA<ApiFailure>().having(
-          (e) => e.message,
-          'message',
-          contains('Unable to reach'),
-        ),
+        isA<ApiFailure>()
+            .having((e) => e.message, 'message', contains('offline'))
+            .having((e) => e.isNetworkError, 'isNetworkError', isTrue),
       ),
     );
   });

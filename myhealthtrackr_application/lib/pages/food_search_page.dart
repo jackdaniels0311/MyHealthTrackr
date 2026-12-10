@@ -11,6 +11,8 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 
 class FoodSearchPage extends StatefulWidget {
@@ -813,7 +815,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     setState(() => _relogInProgress.add(key));
 
     try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
+      final outcome = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
         return _mealLoggingService.logRecentFood(
           session: session,
           product: product,
@@ -826,7 +830,15 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         _relogInProgress.remove(key);
         _relogCounts[key] = (_relogCounts[key] ?? 0) + 1;
       });
-      AppSnack.success(context, '${product.displayName} added to $mealType.');
+      if (outcome == LogOutcome.queued) {
+        AppSnack.warning(
+          context,
+          offlineSavedMessage(product.displayName),
+          title: 'Saved offline',
+        );
+      } else {
+        AppSnack.success(context, '${product.displayName} added to $mealType.');
+      }
     } on ApiFailure catch (error) {
       if (!mounted) return;
       setState(() => _relogInProgress.remove(key));
@@ -893,7 +905,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       if (!mounted) return;
       setState(() {
         _results = const <FoodProduct>[];
-        _errorMessage = error.message;
+        _errorMessage = error.isNetworkError
+            ? "You're offline. Food search needs a connection. Clear the search to log one of your recent foods instead."
+            : error.message;
         _isSearching = false;
       });
     } catch (_) {
@@ -948,7 +962,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       if (!mounted) return;
       setState(() {
         _results = const <FoodProduct>[];
-        _errorMessage = error.message;
+        _errorMessage = error.isNetworkError
+            ? "You're offline and your recent foods for this meal aren't saved on this phone yet. Use Quick add in the diary instead."
+            : error.message;
         _isLoadingQuickAdd = false;
       });
     } catch (_) {

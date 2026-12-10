@@ -40,7 +40,8 @@ class _MealRecommendationSetupPageState
     ),
     _SetupStep(
       title: 'Foods to avoid',
-      subtitle: 'Select or enter foods you dislike to avoid in form meal plans.',
+      subtitle:
+          'Select or enter foods you dislike to avoid in form meal plans.',
     ),
     _SetupStep(
       title: 'Choose a plan style',
@@ -446,7 +447,12 @@ class _MealRecommendationSetupPageState
     } on ApiFailure catch (error) {
       if (!mounted) return;
       setState(() => _isGenerating = false);
-      AppSnack.error(context, error.message);
+      AppSnack.error(
+        context,
+        error.isNetworkError
+            ? "You're offline. AI meal plans need a connection, so try again once you're back online."
+            : error.message,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _isGenerating = false);

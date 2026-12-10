@@ -20,6 +20,7 @@ import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
@@ -33,7 +34,8 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends State<ProfilePage>
+    with ReloadAfterOfflineSync<ProfilePage> {
   static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
@@ -60,6 +62,9 @@ class _ProfilePageState extends State<ProfilePage> {
     _hasLoadedProfile = true;
     _loadProfile();
   }
+
+  @override
+  void onOfflineLogsSynced() => _loadProfile(showLoader: false);
 
   Future<void> _loadProfile({bool showLoader = true}) async {
     if (showLoader) {
@@ -193,6 +198,13 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _openWeightEntryEditor(WeightEntryData entry) async {
+    if (entry.isPending) {
+      AppSnack.show(
+        context,
+        'This weight is waiting to sync. You can edit it once it has synced.',
+      );
+      return;
+    }
     final result = await Navigator.push<LogWeightResult>(
       context,
       MaterialPageRoute<LogWeightResult>(
@@ -211,6 +223,7 @@ class _ProfilePageState extends State<ProfilePage> {
       LogWeightResult.created => 'Weight entry logged.',
       LogWeightResult.updated => 'Weight entry updated.',
       LogWeightResult.deleted => 'Weight entry deleted.',
+      LogWeightResult.queued => offlineSavedMessage('your weight'),
     };
   }
 

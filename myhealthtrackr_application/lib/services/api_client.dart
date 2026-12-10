@@ -3,32 +3,88 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/offline/connectivity_status.dart';
+import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.message, {this.statusCode});
+  const ApiFailure(
+    this.message, {
+    this.statusCode,
+    this.isNetworkError = false,
+  });
+
+  /// The phone could not reach the server (no connection, or it timed out).
+  const ApiFailure.offline([
+    this.message = "You're offline. Check your connection and try again.",
+  ]) : statusCode = null,
+       isNetworkError = true;
 
   final String message;
   final int? statusCode;
+
+  /// True when the request never got an answer from the server, so the
+  /// caller can fall back to cached data or queue the change for later.
+  final bool isNetworkError;
 
   @override
   String toString() => message;
 }
 
 class ApiClient {
-  const ApiClient({HttpClient Function()? clientFactory})
-    : _clientFactory = clientFactory;
+  const ApiClient({HttpClient Function()? clientFactory, OfflineCache? cache})
+    : _clientFactory = clientFactory,
+      _cache = cache;
 
   final HttpClient Function()? _clientFactory;
+  final OfflineCache? _cache;
+
+  /// The app-wide cache unless one was passed in. Null in tests by default.
+  OfflineCache? get _activeCache => _cache ?? OfflineCache.shared;
 
   Future<Map<String, dynamic>?> getJson(Uri uri, {AuthSession? session}) async {
-    return _sendJsonRequest(uri, method: 'GET', session: session);
+    final cached = await _withOfflineFallback(
+      uri,
+      session,
+      () => _sendJsonRequest(uri, method: 'GET', session: session),
+    );
+    return cached is Map<String, dynamic> ? cached : null;
   }
 
   Future<List<Map<String, dynamic>>> getJsonList(
     Uri uri, {
     AuthSession? session,
   }) async {
-    return _sendJsonListRequest(uri, session: session);
+    final cached = await _withOfflineFallback(
+      uri,
+      session,
+      () => _sendJsonListRequest(uri, session: session),
+    );
+    return cached is List
+        ? cached.whereType<Map<String, dynamic>>().toList()
+        : const <Map<String, dynamic>>[];
+  }
+
+  /// Runs a GET, saving its answer for offline use. When the phone is
+  /// offline, answers from the last saved copy instead, if there is one.
+  Future<Object?> _withOfflineFallback(
+    Uri uri,
+    AuthSession? session,
+    Future<Object?> Function() request,
+  ) async {
+    final cache = _activeCache;
+    final cacheable = cache != null && OfflineCache.isCacheable(uri);
+    try {
+      final result = await request();
+      if (cacheable) {
+        await cache.write(uri, session, result);
+      }
+      return result;
+    } on ApiFailure catch (error) {
+      if (!cacheable || !error.isNetworkError) rethrow;
+      final cached = await cache.read(uri, session);
+      if (cached == null) rethrow;
+      return cached.json;
+    }
   }
 
   Future<Map<String, dynamic>?> postJson(
@@ -95,6 +151,7 @@ class ApiClient {
           .transform(utf8.decoder)
           .join()
           .timeout(timeout);
+      ConnectivityStatus.instance.reportOnline();
       final responseJson = _decodeObject(responseBody);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -108,9 +165,16 @@ class ApiClient {
         statusCode: response.statusCode,
       );
     } on SocketException {
-      throw const ApiFailure('Unable to reach the API server.');
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline();
+    } on HttpException {
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline();
     } on TimeoutException {
-      throw const ApiFailure('The API request timed out.');
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline(
+        "The server didn't answer in time. Check your connection and try again.",
+      );
     } on FormatException {
       throw const ApiFailure('The API response was not valid JSON.');
     } finally {
@@ -142,6 +206,7 @@ class ApiClient {
           .transform(utf8.decoder)
           .join()
           .timeout(const Duration(seconds: 15));
+      ConnectivityStatus.instance.reportOnline();
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return _decodeList(responseBody);
@@ -155,9 +220,16 @@ class ApiClient {
         statusCode: response.statusCode,
       );
     } on SocketException {
-      throw const ApiFailure('Unable to reach the API server.');
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline();
+    } on HttpException {
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline();
     } on TimeoutException {
-      throw const ApiFailure('The API request timed out.');
+      ConnectivityStatus.instance.reportOffline();
+      throw const ApiFailure.offline(
+        "The server didn't answer in time. Check your connection and try again.",
+      );
     } on FormatException {
       throw const ApiFailure('The API response was not valid JSON.');
     } finally {

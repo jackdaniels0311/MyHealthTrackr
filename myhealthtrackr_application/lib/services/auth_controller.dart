@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/auth_token_store.dart';
+import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AuthStatus { loading, authenticated, unauthenticated }
@@ -61,7 +62,19 @@ class AuthController extends ChangeNotifier {
 
       if (restoredSession.isExpired) {
         if (refreshToken != null && refreshToken.isNotEmpty) {
-          final refreshedSession = await refreshSession(notify: false);
+          final AuthSession? refreshedSession;
+          try {
+            refreshedSession = await refreshSession(notify: false);
+          } on AuthFailure catch (error) {
+            if (!error.isNetworkError) rethrow;
+            // Offline: stay signed in with the stored tokens so cached data
+            // and offline logging work. The refresh is retried on the next
+            // request once the server can be reached.
+            _session = restoredSession;
+            _status = AuthStatus.authenticated;
+            notifyListeners();
+            return;
+          }
           if (refreshedSession != null) {
             _session = refreshedSession;
             _status = AuthStatus.authenticated;
@@ -101,7 +114,14 @@ class AuthController extends ChangeNotifier {
     final session = _session;
     if (session == null) return null;
     if (!session.isExpired) return session;
-    return refreshSession();
+    try {
+      return await refreshSession();
+    } on AuthFailure catch (error) {
+      if (!error.isNetworkError) rethrow;
+      // Offline: hand back the expired session. Requests made with it fail
+      // as offline, so callers can use cached data or queue the change.
+      return session;
+    }
   }
 
   Future<AuthSession?> refreshSession({bool notify = true}) async {
@@ -135,7 +155,13 @@ class AuthController extends ChangeNotifier {
         rethrow;
       }
 
-      final refreshedSession = await refreshSession();
+      final AuthSession? refreshedSession;
+      try {
+        refreshedSession = await refreshSession();
+      } on AuthFailure catch (refreshError) {
+        if (!refreshError.isNetworkError) rethrow;
+        throw const ApiFailure.offline();
+      }
       if (refreshedSession == null) {
         throw const AuthFailure(
           'Your session has expired. Please sign in again.',
@@ -181,6 +207,9 @@ class AuthController extends ChangeNotifier {
     await preferences.remove(_refreshTokenKey);
     await preferences.remove(_tokenTypeKey);
     await preferences.remove(_emailKey);
+    // Saved copies of the user's data go with the session. Logs still
+    // waiting to sync are kept and sync when that user signs in again.
+    await OfflineCache.shared?.clear();
   }
 
   Future<AuthSession?> _refreshSessionInternal({required bool notify}) async {
@@ -203,7 +232,9 @@ class AuthController extends ChangeNotifier {
         notifyListeners();
       }
       return refreshedSession;
-    } on AuthFailure {
+    } on AuthFailure catch (error) {
+      // A network failure says nothing about the tokens: keep them.
+      if (error.isNetworkError) rethrow;
       await _setUnauthenticated(clearStorage: true, notify: notify);
       return null;
     }
