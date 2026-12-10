@@ -69,12 +69,14 @@ class NotificationBellButton extends StatelessWidget {
                         height: 18,
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         alignment: Alignment.center,
+                        // Orange only as the accent: an orange count on a
+                        // dark badge with a thin orange edge.
                         decoration: BoxDecoration(
-                          color: AppColours.primary,
+                          color: AppColours.background,
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
-                            color: AppColours.background,
-                            width: 2,
+                            color: AppColours.primary,
+                            width: 1.5,
                           ),
                         ),
                         child: Text(
@@ -84,6 +86,7 @@ class NotificationBellButton extends StatelessWidget {
                             height: 1,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0,
+                            color: AppColours.primary,
                           ),
                         ),
                       ),
