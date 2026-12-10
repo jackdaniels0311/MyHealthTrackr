@@ -36,6 +36,24 @@ if [ -n "${API_BASE_URL:-}" ]; then
   DEFINES="--dart-define=API_BASE_URL=$API_BASE_URL"
 fi
 
+# Xcode reuses a cached profile until it expires, so a reinstall alone would
+# not push the 7-day limit back. Remove this app's cached profile once it is
+# older than RENEW_AFTER_HOURS (default 24) so Xcode makes a fresh one.
+PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+NOW="$(date +%s)"
+for P in "$PROFILES"/*.mobileprovision; do
+  [ -f "$P" ] || continue
+  PL="$(security cms -D -i "$P" 2>/dev/null)" || continue
+  APPID="$(printf '%s' "$PL" | plutil -extract Entitlements.application-identifier raw - 2>/dev/null || true)"
+  case "$APPID" in *".$BUNDLE_ID") ;; *) continue ;; esac
+  CREATED="$(printf '%s' "$PL" | plutil -extract CreationDate raw -)"
+  CREATED_S="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$CREATED" +%s)"
+  if [ $((NOW - CREATED_S)) -ge $((${RENEW_AFTER_HOURS:-24} * 3600)) ]; then
+    echo "Renewing provisioning profile made $CREATED"
+    rm -f "$P"
+  fi
+done
+
 cd "$APP_DIR"
 # shellcheck disable=SC2086
 "$FLUTTER" build ios --release --config-only --no-codesign $DEFINES
@@ -47,7 +65,7 @@ xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
 
 APP="$DERIVED/Build/Products/Release-iphoneos/Runner.app"
 xcrun devicectl device install app --device "$DEVICE" "$APP"
-xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID" \
+[ -n "${NO_LAUNCH:-}" ] || xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID" \
   || echo "Installed. Open MyHealthTrackr on the phone (the first time, trust the developer in Settings > General > VPN & Device Management)."
 
 EXPIRES="$(security cms -D -i "$APP/embedded.mobileprovision" | plutil -extract ExpirationDate raw -)"
