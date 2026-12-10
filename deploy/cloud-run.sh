@@ -135,6 +135,7 @@ cmd_deploy() {
     --region="$REGION" \
     --service-account="$SERVICE_ACCOUNT" \
     --allow-unauthenticated \
+    --no-invoker-iam-check \
     --min-instances=0 \
     --max-instances=1 \
     --cpu=1 \

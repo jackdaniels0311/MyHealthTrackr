@@ -6,7 +6,7 @@ class AppConfig {
   const AppConfig._();
 
   static const String _productionApiBaseUrl =
-      'https://api-myhealthtrackr.duckdns.org';
+      'https://myhealthtrackr-api-266810427216.europe-west2.run.app';
   static const String _localDevelopmentApiBaseUrl = 'http://127.0.0.1:8000';
 
   static String get apiBaseUrl {

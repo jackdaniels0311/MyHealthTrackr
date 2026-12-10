@@ -54,5 +54,12 @@ deploy/cloud-run.sh deploy         # every time the API changes
 Migrations run when the container starts, as they do locally. Logs are in the
 Cloud Console under Cloud Run, `myhealthtrackr-api`, **Logs**.
 
-The app's production URL is set in
-`myhealthtrackr_application/lib/config/app_config.dart`.
+The service URL is <https://myhealthtrackr-api-266810427216.europe-west2.run.app>,
+set as the app's production URL in
+`myhealthtrackr_application/lib/config/app_config.dart`. iOS builds use it by
+default; pass `--dart-define=API_BASE_URL=http://127.0.0.1:8000` to use the
+local Docker API instead.
+
+The service is deployed with `--no-invoker-iam-check`. Without it, Cloud Run
+tries to verify the app's own `Authorization: Bearer` JWT as a Google token and
+rejects the request before it reaches the API. The API does its own auth.
