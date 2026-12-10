@@ -13,7 +13,8 @@ final class AppIcons {
   );
   static const IconData bakeryDiningRounded = Icons.bakery_dining_rounded;
   static const IconData boltRounded = Icons.bolt_rounded;
-  static const IconData eggAltRounded = Icons.egg_alt_rounded;
+  static const IconData cookieRounded = Icons.cookie_rounded;
+  static const IconData kebabDiningRounded = Icons.kebab_dining_rounded;
   static const IconData bookmarkAddRounded = Icons.bookmark_add_rounded;
   static const IconData cakeOutlined = Icons.cake_outlined;
   static const IconData cakeRounded = Icons.cake_rounded;

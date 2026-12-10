@@ -85,7 +85,7 @@ class _HomePageState extends State<HomePage>
     return <_ProgressStat>[
       _ProgressStat(
         label: 'Protein',
-        icon: AppIcons.eggAltRounded,
+        icon: AppIcons.kebabDiningRounded,
         value: diary.totalProtein,
         goal: _nutritionTargets?.recommendedProteinG,
         unit: 'g',
@@ -101,7 +101,7 @@ class _HomePageState extends State<HomePage>
       ),
       _ProgressStat(
         label: 'Fat',
-        icon: AppIcons.opacityRounded,
+        icon: AppIcons.cookieRounded,
         value: diary.totalFat,
         goal: _nutritionTargets?.recommendedFatG,
         unit: 'g',
