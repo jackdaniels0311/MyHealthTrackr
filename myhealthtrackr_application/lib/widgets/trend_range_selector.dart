@@ -22,37 +22,59 @@ class TrendRangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final range in TrendRange.values) ...[
-            ChoiceChip(
-              key: ValueKey('$keyPrefix-${range.name}'),
-              label: Text(range.label),
-              selected: range == selected,
-              onSelected: (_) => onChanged(range),
-              showCheckmark: false,
-              backgroundColor: AppColours.transparent,
-              selectedColor: AppColours.surfaceRaised,
-              side: BorderSide(
-                color: range == selected
-                    ? AppColours.surfaceRaised
-                    : AppColours.panelBorder,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.chip),
-              ),
-              labelStyle: AppTextStyles.label.copyWith(
-                fontSize: 14,
-                color: range == selected
-                    ? AppColours.onDark
-                    : AppColours.textMuted,
+    // One equal slot each, so all five always fit across the screen.
+    return Row(
+      children: [
+        for (final range in TrendRange.values) ...[
+          Expanded(child: _buildChip(range)),
+          if (range != TrendRange.values.last) const SizedBox(width: 6),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildChip(TrendRange range) {
+    final isSelected = range == selected;
+    final radius = BorderRadius.circular(AppRadii.chip);
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: isSelected ? AppColours.surfaceRaised : AppColours.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: isSelected
+                ? AppColours.surfaceRaised
+                : AppColours.panelBorder,
+          ),
+        ),
+        child: InkWell(
+          key: ValueKey('$keyPrefix-${range.name}'),
+          borderRadius: radius,
+          onTap: () => onChanged(range),
+          child: SizedBox(
+            height: 40,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    range.label,
+                    maxLines: 1,
+                    style: AppTextStyles.label.copyWith(
+                      fontSize: 14,
+                      color: isSelected
+                          ? AppColours.onDark
+                          : AppColours.textMuted,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

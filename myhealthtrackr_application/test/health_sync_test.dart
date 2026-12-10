@@ -478,8 +478,6 @@ void main() {
       expect(store.dailyQueries.last.$1, DateTime(2026, 9, 11));
 
       final year = find.byKey(const ValueKey('activity-range-year'));
-      await tester.ensureVisible(year);
-      await tester.pumpAndSettle();
       await tester.tap(year);
       await tester.pumpAndSettle();
       expect(store.dailyQueries.last.$1, DateTime(2025, 12, 11));
@@ -487,6 +485,22 @@ void main() {
       expect(find.text("Dec '25"), findsNWidgets(2));
       expect(find.text("Dec '26"), findsNWidgets(2));
       expect(find.text('No active calories in this period yet.'), findsNothing);
+    });
+
+    testWidgets('all five range chips fit across a phone', (tester) async {
+      await service.turnOn();
+      // iPhone 16-sized screen: 393 points wide.
+      tester.view.physicalSize = const Size(1179, 4000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: ActivityPage(service: service)),
+      );
+      await tester.pumpAndSettle();
+      final year = tester.getRect(
+        find.byKey(const ValueKey('activity-range-year')),
+      );
+      expect(year.right, lessThanOrEqualTo(393 - 20));
     });
 
     test('fetchRecentActivity is empty while sync is off', () async {
