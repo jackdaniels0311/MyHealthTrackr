@@ -1,0 +1,312 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A weight already in MyHealthTrackr, for spotting duplicates.
+typedef KnownWeight = ({double weightKg, DateTime recordedAt});
+
+/// What one sync did.
+@immutable
+class HealthSyncResult {
+  const HealthSyncResult({required this.importedWeights});
+
+  final int importedWeights;
+}
+
+/// Keeps weight in step with Apple Health or Health Connect, and reads
+/// today's active calories.
+///
+/// Weight goes both ways: weigh-ins from other apps and scales come in, and
+/// weights logged here go out. Weights this app wrote are recognised by
+/// their source and never come back in.
+class HealthSyncService extends ChangeNotifier {
+  HealthSyncService({required HealthStore store, DateTime Function()? clock})
+    : _store = store,
+      _clock = clock ?? DateTime.now;
+
+  /// The app-wide instance. Tests can replace it.
+  static HealthSyncService instance = HealthSyncService(
+    store: PluginHealthStore(),
+  );
+
+  /// How far back the first sync looks.
+  static const Duration firstSyncWindow = Duration(days: 30);
+
+  /// Later syncs look back this far past the last one, to catch readings a
+  /// scale uploaded late.
+  static const Duration overlap = Duration(days: 2);
+
+  /// Home syncs at most this often.
+  static const Duration autoSyncEvery = Duration(minutes: 15);
+
+  /// A Health reading within this of an existing entry, at the same weight,
+  /// counts as the same weigh-in.
+  static const Duration sameWeighInWindow = Duration(minutes: 10);
+
+  /// Bundle and package ids this app writes to the health store under.
+  static const ownSourceIds = {
+    'com.jackdaniels.MyHealthTrackr',
+    'com.example.MyHealthTrackr.myhealthtrackr_application',
+  };
+
+  static const _prefsKey = 'health_sync.v1';
+  static const _maxRememberedIds = 400;
+
+  final HealthStore _store;
+  final DateTime Function() _clock;
+
+  bool _loaded = false;
+  Future<void>? _loading;
+  bool _enabled = false;
+  DateTime? _lastSyncedAt;
+  List<String> _importedIds = [];
+  HealthAvailability? _availability;
+  double? _activeKcal;
+  DateTime? _activeKcalDay;
+  bool _syncing = false;
+  Future<HealthSyncResult>? _inFlight;
+  String? _lastError;
+
+  HealthPlatform get platform => _store.platform;
+  bool get enabled => _enabled;
+  bool get syncing => _syncing;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
+  HealthAvailability? get availability => _availability;
+  String? get lastError => _lastError;
+
+  /// Today's active calories, or null when sync is off, nothing was
+  /// recorded, or the last reading was from an earlier day.
+  double? get activeCaloriesToday {
+    final day = _activeKcalDay;
+    if (!_enabled || day == null || !_isSameDay(day, _clock())) return null;
+    return _activeKcal;
+  }
+
+  Future<void> initialize() => _loading ??= _load();
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsKey);
+    if (raw != null) {
+      try {
+        final json = jsonDecode(raw) as Map<String, dynamic>;
+        _enabled = json['enabled'] == true;
+        _lastSyncedAt = DateTime.tryParse(
+          '${json['last_synced_at']}',
+        )?.toLocal();
+        _importedIds = [
+          for (final id in json['imported_ids'] as List? ?? const []) '$id',
+        ];
+      } catch (_) {
+        // A damaged setting just means starting over with sync off.
+      }
+    }
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _prefsKey,
+      jsonEncode({
+        'enabled': _enabled,
+        'last_synced_at': _lastSyncedAt?.toUtc().toIso8601String(),
+        'imported_ids': _importedIds,
+      }),
+    );
+  }
+
+  Future<HealthAvailability> checkAvailability() async {
+    try {
+      _availability = await _store.availability();
+    } catch (_) {
+      _availability = HealthAvailability.unsupported;
+    }
+    notifyListeners();
+    return _availability!;
+  }
+
+  Future<void> openInstall() => _store.openInstall();
+
+  /// Asks for access and turns sync on. False when the health app isn't
+  /// available or the user backed out of the permission sheet.
+  Future<bool> turnOn() async {
+    await initialize();
+    final availability = await checkAvailability();
+    if (availability != HealthAvailability.available) return false;
+    final bool granted;
+    try {
+      granted = await _store.requestAccess();
+    } catch (_) {
+      return false;
+    }
+    if (!granted) return false;
+    _enabled = true;
+    _lastError = null;
+    await _save();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> turnOff() async {
+    await initialize();
+    _enabled = false;
+    _activeKcal = null;
+    _activeKcalDay = null;
+    await _save();
+    notifyListeners();
+  }
+
+  /// Brings in new weigh-ins and refreshes today's active calories.
+  ///
+  /// [knownWeights] returns the weights already logged, and [logWeight]
+  /// saves one, so this class doesn't need to know about the API.
+  Future<HealthSyncResult> syncNow({
+    required Future<List<KnownWeight>> Function() knownWeights,
+    required Future<void> Function(double weightKg, DateTime recordedAt)
+    logWeight,
+  }) {
+    return _inFlight ??= _sync(
+      knownWeights: knownWeights,
+      logWeight: logWeight,
+    ).whenComplete(() => _inFlight = null);
+  }
+
+  /// [syncNow], but only when sync is on and the last one was a while ago.
+  /// Never throws. Null when it didn't run.
+  Future<HealthSyncResult?> syncIfDue({
+    required Future<List<KnownWeight>> Function() knownWeights,
+    required Future<void> Function(double weightKg, DateTime recordedAt)
+    logWeight,
+  }) async {
+    await initialize();
+    if (!_enabled) return null;
+    final last = _lastSyncedAt;
+    final now = _clock();
+    if (last != null &&
+        now.difference(last) < autoSyncEvery &&
+        activeCaloriesToday != null) {
+      return null;
+    }
+    try {
+      return await syncNow(knownWeights: knownWeights, logWeight: logWeight);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<HealthSyncResult> _sync({
+    required Future<List<KnownWeight>> Function() knownWeights,
+    required Future<void> Function(double weightKg, DateTime recordedAt)
+    logWeight,
+  }) async {
+    await initialize();
+    if (!_enabled) return const HealthSyncResult(importedWeights: 0);
+    _syncing = true;
+    _lastError = null;
+    notifyListeners();
+    try {
+      final now = _clock();
+      final last = _lastSyncedAt;
+      final from = last == null
+          ? now.subtract(firstSyncWindow)
+          : last.subtract(overlap);
+
+      final samples = await _store.readWeights(from, now);
+      final fresh = samples
+          .where((sample) => !_isOwn(sample))
+          .where((sample) => !_importedIds.contains(sample.id))
+          .toList();
+
+      var imported = 0;
+      if (fresh.isNotEmpty) {
+        final known = [...await knownWeights()];
+        fresh.sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
+        for (final sample in fresh) {
+          if (!_alreadyLogged(sample, known)) {
+            await logWeight(_roundKg(sample.weightKg), sample.recordedAt);
+            known.add((
+              weightKg: sample.weightKg,
+              recordedAt: sample.recordedAt,
+            ));
+            imported++;
+          }
+          _rememberImported(sample.id);
+          // Save as we go, so a failure halfway doesn't import twice.
+          await _save();
+        }
+      }
+
+      await _refreshActiveCalories(now);
+      _lastSyncedAt = now;
+      await _save();
+      return HealthSyncResult(importedWeights: imported);
+    } catch (error) {
+      _lastError = 'Couldn\'t sync with ${platform.label}. Try again later.';
+      rethrow;
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _refreshActiveCalories(DateTime now) async {
+    final midnight = DateTime(now.year, now.month, now.day);
+    try {
+      _activeKcal = await _store.activeCalories(midnight, now) ?? 0;
+      _activeKcalDay = now;
+    } catch (_) {
+      // Weight still synced; the Home figure just stays as it was.
+    }
+  }
+
+  /// Sends a weight logged in the app to the health app. Never throws: the
+  /// weight is already saved here, and Health is a copy.
+  Future<void> exportWeight(double weightKg, DateTime recordedAt) async {
+    await initialize();
+    if (!_enabled) return;
+    try {
+      await _store.writeWeight(weightKg, recordedAt);
+    } catch (_) {}
+  }
+
+  bool _isOwn(HealthWeightSample sample) =>
+      ownSourceIds.contains(sample.sourceId) ||
+      sample.sourceName == 'MyHealthTrackr';
+
+  static bool _alreadyLogged(
+    HealthWeightSample sample,
+    List<KnownWeight> known,
+  ) {
+    for (final entry in known) {
+      final sameWeight =
+          (entry.weightKg - _roundKg(sample.weightKg)).abs() < 0.06;
+      final gap = entry.recordedAt.difference(sample.recordedAt).abs();
+      if (sameWeight && gap <= sameWeighInWindow) return true;
+    }
+    return false;
+  }
+
+  void _rememberImported(String id) {
+    if (id.isEmpty) return;
+    _importedIds = [..._importedIds, id];
+    if (_importedIds.length > _maxRememberedIds) {
+      _importedIds = _importedIds.sublist(
+        _importedIds.length - _maxRememberedIds,
+      );
+    }
+  }
+
+  /// Scales report weights like 81.64999; the app works in tenths.
+  static double _roundKg(double kg) => (kg * 10).roundToDouble() / 10;
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @visibleForTesting
+  bool get isLoaded => _loaded;
+}

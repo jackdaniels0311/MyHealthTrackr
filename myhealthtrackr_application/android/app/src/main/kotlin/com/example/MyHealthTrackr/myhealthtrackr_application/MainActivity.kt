@@ -1,5 +1,6 @@
 package com.example.MyHealthTrackr.myhealthtrackr_application
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// Health Connect asks for permissions through the AndroidX activity APIs.
+class MainActivity : FlutterFragmentActivity()

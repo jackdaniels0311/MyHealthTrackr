@@ -38,6 +38,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>MyHealthTrackr reads your weight and active calories from Apple Health so your progress stays up to date.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>MyHealthTrackr saves the weights you log to Apple Health.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MyHealthTrackr uses the camera to scan food barcodes and to take a profile picture.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

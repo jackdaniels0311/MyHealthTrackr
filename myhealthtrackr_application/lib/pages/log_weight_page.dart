@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
@@ -457,6 +460,16 @@ class _LogWeightPageState extends State<LogWeightPage> {
           recordedAt: _buildUpdatedRecordedAt(),
         );
       });
+
+      if (widget.entry == null) {
+        // A copy for Apple Health or Health Connect, when sync is on.
+        unawaited(
+          HealthSyncService.instance.exportWeight(
+            saved.weightKg,
+            saved.recordedAt,
+          ),
+        );
+      }
 
       if (!mounted) return;
       Navigator.of(context).pop(

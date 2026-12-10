@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:myhealthtrackr/pages/health_sync_page.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
+import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FakeHealthStore implements HealthStore {
+  FakeHealthStore({this.platform = HealthPlatform.appleHealth});
+
+  @override
+  final HealthPlatform platform;
+
+  HealthAvailability available = HealthAvailability.available;
+  bool grant = true;
+  int accessRequests = 0;
+  List<HealthWeightSample> weights = [];
+  double? active = 312;
+  final List<(double, DateTime)> written = [];
+  final List<DateTime> readFrom = [];
+
+  @override
+  Future<HealthAvailability> availability() async => available;
+
+  @override
+  Future<void> openInstall() async {}
+
+  @override
+  Future<bool> requestAccess() async {
+    accessRequests++;
+    return grant;
+  }
+
+  @override
+  Future<List<HealthWeightSample>> readWeights(
+    DateTime from,
+    DateTime to,
+  ) async {
+    readFrom.add(from);
+    return weights
+        .where((w) => !w.recordedAt.isBefore(from) && !w.recordedAt.isAfter(to))
+        .toList();
+  }
+
+  @override
+  Future<double?> activeCalories(DateTime from, DateTime to) async => active;
+
+  @override
+  Future<bool> writeWeight(double weightKg, DateTime recordedAt) async {
+    written.add((weightKg, recordedAt));
+    return true;
+  }
+}
+
+HealthWeightSample sample(
+  String id,
+  double kg,
+  DateTime at, {
+  String sourceId = 'com.withings.wiScaleNG',
+  String sourceName = 'Withings',
+}) => HealthWeightSample(
+  id: id,
+  weightKg: kg,
+  recordedAt: at,
+  sourceId: sourceId,
+  sourceName: sourceName,
+);
+
+void main() {
+  final now = DateTime(2026, 12, 10, 9, 30);
+  late FakeHealthStore store;
+  late HealthSyncService service;
+  late List<KnownWeight> known;
+  late List<(double, DateTime)> logged;
+
+  Future<List<KnownWeight>> knownWeights() async => known;
+  Future<void> logWeight(double kg, DateTime at) async {
+    logged.add((kg, at));
+    known.add((weightKg: kg, recordedAt: at));
+  }
+
+  Future<HealthSyncResult> sync() =>
+      service.syncNow(knownWeights: knownWeights, logWeight: logWeight);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    store = FakeHealthStore();
+    service = HealthSyncService(store: store, clock: () => now);
+    known = [];
+    logged = [];
+  });
+
+  group('HealthSyncService', () {
+    test('turning on asks for access and stays off if refused', () async {
+      store.grant = false;
+      expect(await service.turnOn(), isFalse);
+      expect(service.enabled, isFalse);
+
+      store.grant = true;
+      expect(await service.turnOn(), isTrue);
+      expect(service.enabled, isTrue);
+      expect(store.accessRequests, 2);
+    });
+
+    test('does nothing while off', () async {
+      store.weights = [sample('a', 80, now.subtract(const Duration(days: 1)))];
+      final result = await sync();
+      expect(result.importedWeights, 0);
+      expect(logged, isEmpty);
+      expect(store.readFrom, isEmpty);
+      expect(service.activeCaloriesToday, isNull);
+    });
+
+    test('first sync imports the last 30 days, rounded to 0.1 kg', () async {
+      await service.turnOn();
+      store.weights = [
+        sample('old', 85, now.subtract(const Duration(days: 40))),
+        sample('b', 81.64999, now.subtract(const Duration(days: 2))),
+        sample('a', 82.2, now.subtract(const Duration(days: 10))),
+      ];
+
+      final result = await sync();
+
+      expect(result.importedWeights, 2);
+      expect(logged.map((e) => e.$1), [82.2, 81.6]);
+      expect(store.readFrom.single, now.subtract(const Duration(days: 30)));
+      expect(service.lastSyncedAt, now);
+      expect(service.activeCaloriesToday, 312);
+    });
+
+    test('skips weights this app wrote and ones already logged', () async {
+      await service.turnOn();
+      final at = now.subtract(const Duration(hours: 3));
+      known = [(weightKg: 80.4, recordedAt: at)];
+      store.weights = [
+        sample(
+          'own',
+          79,
+          at,
+          sourceId: 'com.jackdaniels.MyHealthTrackr',
+          sourceName: 'MyHealthTrackr',
+        ),
+        // Same weigh-in as the one already logged, a few minutes apart.
+        sample('dupe', 80.43, at.add(const Duration(minutes: 4))),
+      ];
+
+      expect((await sync()).importedWeights, 0);
+      expect(logged, isEmpty);
+    });
+
+    test('never imports the same reading twice', () async {
+      await service.turnOn();
+      store.weights = [sample('a', 80, now.subtract(const Duration(hours: 1)))];
+      await sync();
+      // The user deletes the imported entry in the app.
+      known = [];
+      await sync();
+      expect(logged, hasLength(1));
+    });
+
+    test('later syncs look back two days past the last one', () async {
+      await service.turnOn();
+      await sync();
+      final later = HealthSyncService(
+        store: store,
+        clock: () => now.add(const Duration(days: 1)),
+      );
+      await later.syncNow(knownWeights: knownWeights, logWeight: logWeight);
+      expect(store.readFrom.last, now.subtract(const Duration(days: 2)));
+    });
+
+    test('syncIfDue waits 15 minutes between syncs', () async {
+      var clock = now;
+      service = HealthSyncService(store: store, clock: () => clock);
+      await service.turnOn();
+
+      expect(
+        await service.syncIfDue(
+          knownWeights: knownWeights,
+          logWeight: logWeight,
+        ),
+        isNotNull,
+      );
+      clock = now.add(const Duration(minutes: 5));
+      expect(
+        await service.syncIfDue(
+          knownWeights: knownWeights,
+          logWeight: logWeight,
+        ),
+        isNull,
+      );
+      clock = now.add(const Duration(minutes: 16));
+      expect(
+        await service.syncIfDue(
+          knownWeights: knownWeights,
+          logWeight: logWeight,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('active calories from yesterday are not shown today', () async {
+      var clock = now;
+      service = HealthSyncService(store: store, clock: () => clock);
+      await service.turnOn();
+      await service.syncNow(knownWeights: knownWeights, logWeight: logWeight);
+      expect(service.activeCaloriesToday, 312);
+      clock = now.add(const Duration(days: 1));
+      expect(service.activeCaloriesToday, isNull);
+    });
+
+    test('exports logged weights only while on', () async {
+      await service.exportWeight(80, now);
+      expect(store.written, isEmpty);
+      await service.turnOn();
+      await service.exportWeight(80, now);
+      expect(store.written, [(80.0, now)]);
+    });
+
+    test('remembers it is on across restarts', () async {
+      await service.turnOn();
+      await sync();
+      final restarted = HealthSyncService(store: store, clock: () => now);
+      await restarted.initialize();
+      expect(restarted.enabled, isTrue);
+      expect(restarted.lastSyncedAt, now);
+    });
+  });
+
+  group('HealthSyncPage', () {
+    Future<void> pump(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: HealthSyncPage(service: service)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows what syncs with the switch off', (tester) async {
+      await pump(tester);
+      expect(find.text('Apple Health'), findsOneWidget);
+      expect(find.text('Sync with Apple Health'), findsOneWidget);
+      expect(find.text('Off'), findsOneWidget);
+      expect(find.text('Weight'), findsOneWidget);
+      expect(find.text('Active calories'), findsOneWidget);
+      expect(find.text('Sync now'), findsNothing);
+    });
+
+    testWidgets('stays off when access is refused', (tester) async {
+      store.grant = false;
+      await pump(tester);
+      await tester.tap(find.byKey(const ValueKey('health-sync-switch')));
+      await tester.pumpAndSettle();
+      expect(store.accessRequests, 1);
+      expect(service.enabled, isFalse);
+      expect(find.text('Off'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('asks to install Health Connect when it is missing', (
+      tester,
+    ) async {
+      store = FakeHealthStore(platform: HealthPlatform.healthConnect)
+        ..available = HealthAvailability.needsInstall;
+      service = HealthSyncService(store: store, clock: () => now);
+      await pump(tester);
+      expect(find.text('Health Connect'), findsOneWidget);
+      expect(find.text('Get Health Connect'), findsOneWidget);
+      expect(find.byKey(const ValueKey('health-sync-switch')), findsNothing);
+    });
+
+    testWidgets('explains when the device has no health app', (tester) async {
+      store.available = HealthAvailability.unsupported;
+      await pump(tester);
+      expect(find.text('Not available on this device'), findsOneWidget);
+    });
+  });
+}

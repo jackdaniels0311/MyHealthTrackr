@@ -10,6 +10,9 @@ import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
+import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
+import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -301,16 +304,31 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildHeroCard() {
     final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
+    final health = HealthSyncService.instance;
 
-    return CalorieBreakdownCard(
-      title: 'Calories',
-      caloriesConsumed: diary.totalCalories,
-      calorieGoal: _nutritionTargets?.recommendedCaloriesKcal,
-      segments: _mealBreakdownSegments,
-      stats: const [],
-      helperText: _nutritionTargets == null
-          ? 'Complete your health profile to get a daily calorie target.'
-          : null,
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) {
+        final active = health.activeCaloriesToday;
+        return CalorieBreakdownCard(
+          title: 'Calories',
+          caloriesConsumed: diary.totalCalories,
+          calorieGoal: _nutritionTargets?.recommendedCaloriesKcal,
+          segments: _mealBreakdownSegments,
+          stats: [
+            if (active != null)
+              CalorieBreakdownStat(
+                label: health.platform == HealthPlatform.appleHealth
+                    ? 'Active · Apple Health'
+                    : 'Active · Health Connect',
+                value: '${CalorieBreakdownCard.formatCalories(active)} kcal',
+              ),
+          ],
+          helperText: _nutritionTargets == null
+              ? 'Complete your health profile to get a daily calorie target.'
+              : null,
+        );
+      },
     );
   }
 
@@ -617,6 +635,7 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
       _syncReminderProgress();
+      _syncHealthIfDue(authController);
     } on AuthFailure catch (error) {
       await _handleUnauthorizedSession(message: error.message);
     } on ApiFailure catch (error) {
@@ -633,6 +652,18 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
     }
+  }
+
+  /// Pulls new weigh-ins and today's active calories from Apple Health or
+  /// Health Connect when sync is on. Runs after Home has loaded so it never
+  /// holds it up, and reloads Home only if a weigh-in came in.
+  Future<void> _syncHealthIfDue(AuthController authController) async {
+    final result = await HealthSyncRunner(
+      auth: authController,
+      weights: _weightHistoryService,
+    ).syncIfDue();
+    if (!mounted || result == null || result.importedWeights == 0) return;
+    await _loadDashboard();
   }
 
   /// Loads the profile picture on its own so a slow or failed picture never

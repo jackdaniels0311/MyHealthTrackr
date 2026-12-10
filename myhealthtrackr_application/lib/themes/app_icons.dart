@@ -36,6 +36,7 @@ final class AppIcons {
   static const IconData expandLessRounded = Icons.expand_less_rounded;
   static const IconData expandMoreRounded = Icons.expand_more_rounded;
   static const IconData eventRounded = Icons.event_rounded;
+  static const IconData favoriteRounded = Icons.favorite_rounded;
   static const IconData fitnessCenterRounded = Icons.fitness_center_rounded;
   static const IconData flagOutlined = Icons.flag_outlined;
   static const IconData flagRounded = Icons.flag_rounded;
@@ -78,6 +79,7 @@ final class AppIcons {
   static const IconData settingsOutlined = Icons.settings_outlined;
   static const IconData shieldOutlined = Icons.shield_outlined;
   static const IconData spaRounded = Icons.spa_rounded;
+  static const IconData syncRounded = Icons.sync_rounded;
   static const IconData thumbDownRounded = Icons.thumb_down_rounded;
   static const IconData thumbUpRounded = Icons.thumb_up_rounded;
   static const IconData trendingUpRounded = Icons.trending_up_rounded;
