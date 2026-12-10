@@ -17,7 +17,7 @@ class HealthSyncResult {
 }
 
 /// Keeps weight in step with Apple Health or Health Connect, and reads
-/// today's active calories and steps.
+/// today's active calories, steps and workouts.
 ///
 /// Weight goes both ways: weigh-ins from other apps and scales come in, and
 /// weights logged here go out. Weights this app wrote are recognised by
@@ -56,8 +56,8 @@ class HealthSyncService extends ChangeNotifier {
 
   /// Bumped when the app starts reading a new kind of data, so people who
   /// turned sync on earlier are asked once for the extra access.
-  /// 1: weight and active calories. 2: adds steps.
-  static const accessVersion = 2;
+  /// 1: weight and active calories. 2: adds steps. 3: adds workouts.
+  static const accessVersion = 3;
   static const _maxRememberedIds = 400;
 
   final HealthStore _store;
@@ -72,6 +72,7 @@ class HealthSyncService extends ChangeNotifier {
   int _grantedAccessVersion = 0;
   double? _activeKcal;
   int? _steps;
+  List<HealthWorkout>? _workouts;
   DateTime? _todayDay;
   bool _syncing = false;
   Future<HealthSyncResult>? _inFlight;
@@ -90,6 +91,11 @@ class HealthSyncService extends ChangeNotifier {
 
   /// Today's steps, with the same rules as [activeCaloriesToday].
   int? get stepsToday => _isToday ? _steps : null;
+
+  /// Today's workouts, oldest first. Empty when there are none or sync is
+  /// off.
+  List<HealthWorkout> get workoutsToday =>
+      _isToday ? (_workouts ?? const []) : const [];
 
   bool get _isToday {
     final day = _todayDay;
@@ -173,6 +179,7 @@ class HealthSyncService extends ChangeNotifier {
     _enabled = false;
     _activeKcal = null;
     _steps = null;
+    _workouts = null;
     _todayDay = null;
     await _save();
     notifyListeners();
@@ -287,20 +294,26 @@ class HealthSyncService extends ChangeNotifier {
     final midnight = DateTime(now.year, now.month, now.day);
     double? active;
     int? steps;
+    List<HealthWorkout>? workouts;
     try {
       active = await _store.activeCalories(midnight, now) ?? 0;
     } catch (_) {}
     try {
       steps = await _store.steps(midnight, now) ?? 0;
     } catch (_) {}
+    try {
+      workouts = List.unmodifiable(await _store.workouts(midnight, now));
+    } catch (_) {}
     // Weight still synced if these failed; Home keeps the last figures.
-    if (active == null && steps == null) return;
+    if (active == null && steps == null && workouts == null) return;
     if (_todayDay == null || !_isSameDay(_todayDay!, now)) {
       _activeKcal = null;
       _steps = null;
+      _workouts = null;
     }
     _activeKcal = active ?? _activeKcal;
     _steps = steps ?? _steps;
+    _workouts = workouts ?? _workouts;
     _todayDay = now;
   }
 

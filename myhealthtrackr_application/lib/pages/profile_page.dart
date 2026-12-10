@@ -471,8 +471,8 @@ class _ProfilePageState extends State<ProfilePage>
         icon: AppIcons.favoriteRounded,
         title: service.platform.label,
         subtitle: service.enabled
-            ? 'Syncing weight, activity and steps'
-            : 'Sync weight, activity and steps',
+            ? 'Syncing weight, activity and workouts'
+            : 'Sync weight, activity and workouts',
         onTap: () => Navigator.push<void>(
           context,
           MaterialPageRoute(builder: (_) => const HealthSyncPage()),

@@ -28,6 +28,17 @@ final class AppIcons {
   static const IconData cloudOffRounded = Icons.cloud_off_rounded;
   static const IconData cookieOutlined = Icons.cookie_outlined;
   static const IconData dinnerDiningOutlined = Icons.dinner_dining_outlined;
+  // Workout types.
+  static const IconData directionsBikeRounded = Icons.directions_bike_rounded;
+  static const IconData directionsWalkRounded = Icons.directions_walk_rounded;
+  static const IconData hikingRounded = Icons.hiking_rounded;
+  static const IconData poolRounded = Icons.pool_rounded;
+  static const IconData selfImprovementRounded = Icons.self_improvement_rounded;
+  static const IconData rowingRounded = Icons.rowing_rounded;
+  static const IconData sportsSoccerRounded = Icons.sports_soccer_rounded;
+  static const IconData sportsGymnasticsRounded =
+      Icons.sports_gymnastics_rounded;
+  static const IconData nightlifeRounded = Icons.nightlife_rounded;
   static const IconData directionsRunRounded = Icons.directions_run_rounded;
   static const IconData ecoRounded = Icons.eco_rounded;
   static const IconData editOutlined = Icons.edit_outlined;

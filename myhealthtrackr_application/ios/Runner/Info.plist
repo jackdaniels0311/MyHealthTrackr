@@ -39,7 +39,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>MyHealthTrackr reads your weight, active calories and steps from Apple Health so your progress stays up to date.</string>
+	<string>MyHealthTrackr reads your weight, active calories, steps and workouts from Apple Health so your progress stays up to date.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>MyHealthTrackr saves the weights you log to Apple Health.</string>
 	<key>NSCameraUsageDescription</key>

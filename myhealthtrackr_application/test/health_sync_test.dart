@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeHealthStore implements HealthStore {
@@ -17,6 +18,7 @@ class FakeHealthStore implements HealthStore {
   List<HealthWeightSample> weights = [];
   double? active = 312;
   int? stepCount = 6480;
+  List<HealthWorkout> workoutList = [];
   final List<(double, DateTime)> written = [];
   final List<DateTime> readFrom = [];
 
@@ -45,6 +47,10 @@ class FakeHealthStore implements HealthStore {
 
   @override
   Future<double?> activeCalories(DateTime from, DateTime to) async => active;
+
+  @override
+  Future<List<HealthWorkout>> workouts(DateTime from, DateTime to) async =>
+      workoutList;
 
   @override
   Future<int?> steps(DateTime from, DateTime to) async => stepCount;
@@ -223,7 +229,52 @@ void main() {
       expect(store.written, [(80.0, now)]);
     });
 
-    test('asks once for steps access if sync was on before', () async {
+    test('reads today\'s workouts and clears them the next day', () async {
+      var clock = now;
+      service = HealthSyncService(store: store, clock: () => clock);
+      await service.turnOn();
+      store.workoutList = [
+        HealthWorkout(
+          id: 'w1',
+          kind: WorkoutKind.running,
+          start: DateTime(2026, 12, 10, 7, 5),
+          end: DateTime(2026, 12, 10, 7, 47),
+          kcal: 412,
+          distanceMetres: 5230,
+        ),
+      ];
+      await service.syncNow(knownWeights: knownWeights, logWeight: logWeight);
+      expect(service.workoutsToday.single.kind, WorkoutKind.running);
+      clock = now.add(const Duration(days: 1));
+      expect(service.workoutsToday, isEmpty);
+    });
+
+    test('groups activity names into workout kinds', () {
+      expect(
+        WorkoutKind.fromActivityName('TRADITIONAL_STRENGTH_TRAINING'),
+        WorkoutKind.strength,
+      );
+      expect(WorkoutKind.fromActivityName('BIKING'), WorkoutKind.cycling);
+      expect(
+        WorkoutKind.fromActivityName('HIGH_INTENSITY_INTERVAL_TRAINING'),
+        WorkoutKind.hiit,
+      );
+      expect(
+        WorkoutKind.fromActivityName('SWIMMING_POOL'),
+        WorkoutKind.swimming,
+      );
+      expect(WorkoutKind.fromActivityName('TABLE_TENNIS'), WorkoutKind.sport);
+      expect(WorkoutKind.fromActivityName('OTHER'), WorkoutKind.other);
+    });
+
+    test('formats workout durations', () {
+      expect(formatWorkoutDuration(const Duration(minutes: 42)), '42 min');
+      expect(formatWorkoutDuration(const Duration(minutes: 60)), '1 h');
+      expect(formatWorkoutDuration(const Duration(minutes: 65)), '1 h 5 min');
+      expect(formatWorkoutDuration(const Duration(seconds: 20)), '1 min');
+    });
+
+    test('asks once for access to new data if sync was on before', () async {
       // Saved by the first version, which only read weight and calories.
       SharedPreferences.setMockInitialValues({
         'health_sync.v1': '{"enabled":true,"imported_ids":[]}',
@@ -235,7 +286,7 @@ void main() {
       expect(service.stepsToday, 6480);
     });
 
-    test('no extra ask for people who turned it on with steps', () async {
+    test('no extra ask for people who turned it on with everything', () async {
       await service.turnOn();
       await sync();
       expect(store.accessRequests, 1);
@@ -267,6 +318,7 @@ void main() {
       expect(find.text('Weight'), findsOneWidget);
       expect(find.text('Active calories'), findsOneWidget);
       expect(find.text('Steps'), findsOneWidget);
+      expect(find.text('Workouts'), findsOneWidget);
       expect(find.text('Sync now'), findsNothing);
     });
 
@@ -298,6 +350,42 @@ void main() {
       store.available = HealthAvailability.unsupported;
       await pump(tester);
       expect(find.text('Not available on this device'), findsOneWidget);
+    });
+  });
+
+  group('HealthWorkoutsCard', () {
+    testWidgets('lists each workout with time, length and calories', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HealthWorkoutsCard(
+              workouts: [
+                HealthWorkout(
+                  id: 'w1',
+                  kind: WorkoutKind.running,
+                  start: DateTime(2026, 12, 10, 7, 5),
+                  end: DateTime(2026, 12, 10, 7, 47),
+                  kcal: 412.4,
+                  distanceMetres: 5230,
+                ),
+                HealthWorkout(
+                  id: 'w2',
+                  kind: WorkoutKind.strength,
+                  start: DateTime(2026, 12, 10, 18, 0),
+                  end: DateTime(2026, 12, 10, 19, 5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Run'), findsOneWidget);
+      expect(find.text('7:05 AM · 42 min · 5.2 km'), findsOneWidget);
+      expect(find.text('412 kcal'), findsOneWidget);
+      expect(find.text('Strength training'), findsOneWidget);
+      expect(find.text('6:00 PM · 1 h 5 min'), findsOneWidget);
     });
   });
 }

@@ -243,6 +243,17 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                 title: 'Steps',
                 body: _stepsBody(),
               ),
+              const Divider(
+                height: 1,
+                indent: 64,
+                color: AppColours.panelBorder,
+              ),
+              _buildInfoRow(
+                icon: AppIcons.fitnessCenterRounded,
+                colour: AppColours.accentLime,
+                title: 'Workouts',
+                body: _workoutsBody(),
+              ),
             ],
           ),
         ),
@@ -265,6 +276,15 @@ class _HealthSyncPageState extends State<HealthSyncPage>
     if (steps == null) return base;
     final count = CalorieBreakdownCard.formatCalories(steps.toDouble());
     return '$count steps so far today. $base';
+  }
+
+  String _workoutsBody() {
+    final count = _service.workoutsToday.length;
+    const base =
+        'Read only. Today\'s workouts, with time and calories, are listed '
+        'on Home.';
+    if (count == 0) return base;
+    return '$count workout${count == 1 ? '' : 's'} today. $base';
   }
 
   Widget _buildInfoRow({

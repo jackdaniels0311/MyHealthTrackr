@@ -27,6 +27,7 @@ import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
+import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -223,6 +224,7 @@ class _HomePageState extends State<HomePage>
                       ),
                     ),
                     _buildMealList(),
+                    _buildWorkouts(),
                     const SizedBox(height: 28),
                     WeightProgressCard(
                       entries: _weightEntries,
@@ -330,6 +332,29 @@ class _HomePageState extends State<HomePage>
           helperText: _nutritionTargets == null
               ? 'Complete your health profile to get a daily calorie target.'
               : null,
+        );
+      },
+    );
+  }
+
+  /// Today's workouts from Apple Health or Health Connect. Hidden when
+  /// sync is off or there are none.
+  Widget _buildWorkouts() {
+    final health = HealthSyncService.instance;
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) {
+        final workouts = health.workoutsToday;
+        if (workouts.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppSectionHeader(title: 'Workouts'),
+              HealthWorkoutsCard(workouts: workouts),
+            ],
+          ),
         );
       },
     );
