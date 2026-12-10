@@ -394,5 +394,16 @@ void main() {
       expect(service.settingFor(ReminderKind.water3).enabled, isFalse);
       expect(find.byKey(const ValueKey('reminder-add-water')), findsOneWidget);
     });
+
+    testWidgets('tapping a row does not open the time picker', (tester) async {
+      final service = ReminderService(scheduler: FakeScheduler());
+      await tester.runAsync(service.initialize);
+      await tester.pumpWidget(
+        MaterialApp(home: RemindersPage(service: service)),
+      );
+      await tester.tap(find.text('Lunch'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsNothing);
+    });
   });
 }

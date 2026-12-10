@@ -189,10 +189,9 @@ class _RemindersPageState extends State<RemindersPage>
     final kind = setting.kind;
     return Material(
       type: MaterialType.transparency,
-      child: InkWell(
+      // Only the pencil opens the time picker; the row itself isn't tappable.
+      child: KeyedSubtree(
         key: ValueKey('reminder-row-${kind.name}'),
-        onTap: () => _editTime(setting),
-        borderRadius: BorderRadius.circular(AppRadii.card),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
           child: Row(
