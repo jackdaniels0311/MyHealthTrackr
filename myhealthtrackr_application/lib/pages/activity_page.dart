@@ -462,12 +462,25 @@ class _DayBarChart extends StatelessWidget {
           left: 40,
           bottom: 24,
           child: Center(
-            child: Text(
-              emptyText,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMuted.copyWith(
-                color: AppColours.textSubtle,
-                fontSize: 13,
+            // A card-coloured pill so the grid lines don't run through it.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColours.secondary,
+                borderRadius: BorderRadius.circular(AppRadii.chip),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Text(
+                  emptyText,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ),
           ),
