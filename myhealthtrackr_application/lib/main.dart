@@ -5,6 +5,7 @@ import 'package:myhealthtrackr/pages/create_account_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/pages/meal_recommendation_setup_page.dart';
+import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/plans_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
@@ -14,6 +15,8 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 import 'package:myhealthtrackr/services/offline/offline_sync.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
+import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
+import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/keyboard_dismiss_on_tap.dart';
@@ -34,12 +37,17 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final AuthController _authController = AuthController();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   OfflineSync? _offlineSync;
+  AppLifecycleListener? _lifecycle;
+  AuthStatus? _remindersFor;
+  bool _openNotificationsWhenSignedIn = false;
 
   @override
   void initState() {
     super.initState();
     _authController.restoreSession();
+    _setUpReminders();
     final queue = PendingSyncQueue.shared;
     if (queue != null) {
       final offlineSync = OfflineSync(queue: queue, auth: _authController);
@@ -49,8 +57,55 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
+  void _setUpReminders() {
+    final reminders = ReminderService.instance;
+    reminders.onNotificationOpened = _onNotificationOpened;
+    reminders.initialize().then((_) {
+      if (reminders.takeLaunchNotification() != null ||
+          _openNotificationsWhenSignedIn) {
+        _onNotificationOpened(null);
+      }
+    });
+    _authController.addListener(_syncRemindersWithAuth);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_authController.isAuthenticated) reminders.refresh();
+      },
+    );
+  }
+
+  /// Reminders only go off while someone is signed in.
+  void _syncRemindersWithAuth() {
+    final status = _authController.status;
+    if (status == _remindersFor || status == AuthStatus.loading) return;
+    _remindersFor = status;
+    if (status == AuthStatus.authenticated) {
+      ReminderService.instance.activate();
+      if (_openNotificationsWhenSignedIn) _onNotificationOpened(null);
+    } else {
+      ReminderService.instance.deactivate();
+    }
+  }
+
+  /// Opens the Notifications page when the user taps a reminder.
+  void _onNotificationOpened(ReminderKind? _) {
+    if (!_authController.isAuthenticated) {
+      _openNotificationsWhenSignedIn = true;
+      return;
+    }
+    _openNotificationsWhenSignedIn = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = _navigatorKey.currentState;
+      if (navigator == null) return;
+      navigator.pushNamed(NotificationsPage.routeName);
+    });
+  }
+
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    _authController.removeListener(_syncRemindersWithAuth);
+    ReminderService.instance.onNotificationOpened = null;
     _offlineSync?.dispose();
     if (identical(OfflineSync.shared, _offlineSync)) OfflineSync.shared = null;
     _authController.dispose();
@@ -60,6 +115,7 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'MyHealthTrackr',
       builder: (context, child) {
@@ -83,6 +139,7 @@ class _MyAppState extends State<MyApp> {
         MealRecommendationSetupPage.routeName: (_) =>
             const MealRecommendationSetupPage(),
         ProfilePage.routeName: (_) => const ProfilePage(),
+        NotificationsPage.routeName: (_) => const NotificationsPage(),
         BarcodeScannerPage.routeName: (_) =>
             const BarcodeScannerPage(asTab: true),
       },

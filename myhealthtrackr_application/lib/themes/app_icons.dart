@@ -23,6 +23,7 @@ final class AppIcons {
   static const IconData checkRounded = Icons.check_rounded;
   static const IconData chevronLeftRounded = Icons.chevron_left_rounded;
   static const IconData chevronRightRounded = Icons.chevron_right_rounded;
+  static const IconData doneAllRounded = Icons.done_all_rounded;
   static const IconData closeRounded = Icons.close_rounded;
   static const IconData cloudOffRounded = Icons.cloud_off_rounded;
   static const IconData cookieOutlined = Icons.cookie_outlined;
@@ -56,6 +57,13 @@ final class AppIcons {
   static const IconData menuBookRounded = Icons.menu_book_rounded;
   static const IconData monitorWeightOutlined = Icons.monitor_weight_outlined;
   static const IconData nightlightRound = Icons.nightlight_round;
+  static const IconData notificationsActiveRounded =
+      Icons.notifications_active_rounded;
+  static const IconData notificationsNoneRounded =
+      Icons.notifications_none_rounded;
+  static const IconData notificationsOffRounded =
+      Icons.notifications_off_rounded;
+  static const IconData notificationsRounded = Icons.notifications_rounded;
   static const IconData opacityRounded = Icons.opacity_rounded;
   static const IconData personOutlineRounded = Icons.person_outline_rounded;
   static const IconData personRounded = Icons.person_rounded;
@@ -67,6 +75,7 @@ final class AppIcons {
   static const IconData scaleRounded = Icons.scale_rounded;
   static const IconData scheduleRounded = Icons.schedule_rounded;
   static const IconData searchRounded = Icons.search_rounded;
+  static const IconData settingsOutlined = Icons.settings_outlined;
   static const IconData shieldOutlined = Icons.shield_outlined;
   static const IconData spaRounded = Icons.spa_rounded;
   static const IconData thumbDownRounded = Icons.thumb_down_rounded;

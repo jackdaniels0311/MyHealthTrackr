@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
+import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
@@ -12,6 +13,8 @@ import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
+import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
+import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
 import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -23,6 +26,7 @@ import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
@@ -155,7 +159,19 @@ class _HomePageState extends State<HomePage>
                   AppPageHeader(
                     subtitle: _formattedToday(),
                     title: 'Today',
-                    trailing: _buildProfileButton(),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: NotificationBellButton(
+                            onPressed: _openNotifications,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _buildProfileButton(),
+                      ],
+                    ),
                   ),
                   const PendingSyncIndicator(padding: EdgeInsets.only(top: 16)),
                   const SizedBox(height: 20),
@@ -177,7 +193,10 @@ class _HomePageState extends State<HomePage>
                           ),
                       showEntries: false,
                       compact: true,
-                      onChanged: (water) => setState(() => _todayWater = water),
+                      onChanged: (water) {
+                        setState(() => _todayWater = water);
+                        _syncReminderProgress();
+                      },
                     ),
                     const SizedBox(height: 28),
                     AppSectionHeader(
@@ -217,6 +236,40 @@ class _HomePageState extends State<HomePage>
         bottomNavigationBar: const AppBottomNav(current: AppTab.home),
       ),
     );
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const NotificationsPage()));
+    if (!mounted) return;
+    await _loadDashboard();
+  }
+
+  /// Tells reminders what is already done today so those are skipped.
+  void _syncReminderProgress() {
+    final diary = _todayDiary;
+    if (diary == null) return;
+    final now = DateTime.now();
+    final done = <ReminderKind>{};
+    for (final section in diary.sections) {
+      if (section.items.isEmpty) continue;
+      for (final kind in ReminderKind.values) {
+        if (kind.mealType == section.mealType) done.add(kind);
+      }
+    }
+    final water = _todayWater;
+    final waterTarget = water?.targetMl;
+    if (water != null && waterTarget != null && water.totalMl >= waterTarget) {
+      done.add(ReminderKind.water);
+    }
+    final weighedToday = _weightEntries.any((entry) {
+      if (entry.id == 0) return false; // profile fallback, not a log
+      final at = entry.recordedAt.toLocal();
+      return at.year == now.year && at.month == now.month && at.day == now.day;
+    });
+    if (weighedToday) done.add(ReminderKind.weighIn);
+    ReminderService.instance.updateTodayProgress(done);
   }
 
   Widget _buildProfileButton() {
@@ -563,6 +616,7 @@ class _HomePageState extends State<HomePage>
         _initials = snapshot.initials;
         _isLoadingDashboard = false;
       });
+      _syncReminderProgress();
     } on AuthFailure catch (error) {
       await _handleUnauthorizedSession(message: error.message);
     } on ApiFailure catch (error) {
