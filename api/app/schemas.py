@@ -491,3 +491,54 @@ class QuickAddRequest(BaseModel):
     fat: float | None = Field(default=None, ge=0, le=1000)
     # Optional label such as "Office cake". Blank means "Quick add".
     name: str | None = Field(default=None, max_length=255)
+
+
+class TrendTargets(BaseModel):
+    """The user's current daily targets. Targets aren't versioned, so these
+    apply to every day in the range."""
+
+    calories_kcal: float | None = None
+    protein_g: float | None = None
+    carbs_g: float | None = None
+    fat_g: float | None = None
+    water_ml: int | None = None
+
+
+class TrendDay(BaseModel):
+    log_day: date
+    # True when at least one food item was logged on this day.
+    food_logged: bool
+    calories_kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    water_ml: int
+    calorie_goal_hit: bool
+    protein_goal_hit: bool
+    water_goal_hit: bool
+
+
+class TrendSummary(BaseModel):
+    total_days: int
+    days_food_logged: int
+    days_water_logged: int
+    # Averages per logged day, so days with nothing logged don't drag them down.
+    average_calories_kcal: float | None = None
+    average_protein_g: float | None = None
+    average_carbs_g: float | None = None
+    average_fat_g: float | None = None
+    average_water_ml: float | None = None
+    days_calorie_goal_hit: int
+    days_protein_goal_hit: int
+    days_water_goal_hit: int
+
+
+class TrendsOut(BaseModel):
+    start_day: date
+    end_day: date
+    # Calories count as on target within this fraction either side of the target.
+    calorie_tolerance: float
+    targets: TrendTargets
+    summary: TrendSummary
+    # One entry for every day in the range, oldest first, including empty days.
+    days: list[TrendDay]

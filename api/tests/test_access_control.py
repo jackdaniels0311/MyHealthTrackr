@@ -89,9 +89,13 @@ USER_SCOPED_REQUESTS = {
     ("POST", "/users/{user_id}/water-entries"): {"amount_ml": 250, "log_day": "2026-12-09"},
     ("PUT", "/users/{user_id}/water-entries/{water_entry_id}"): {"amount_ml": 300},
     ("DELETE", "/users/{user_id}/water-entries/{water_entry_id}"): None,
+    ("GET", "/users/{user_id}/trends"): None,
 }
 
-QUERY_PARAMS = {"/users/{user_id}/water-summary": {"log_day": "2026-12-09"}}
+QUERY_PARAMS = {
+    "/users/{user_id}/water-summary": {"log_day": "2026-12-09"},
+    "/users/{user_id}/trends": {"start_day": "2026-12-03", "end_day": "2026-12-09"},
+}
 
 
 def app_routes():
