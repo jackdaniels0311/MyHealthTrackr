@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/create_account_page.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -98,7 +99,7 @@ class _StartPageState extends State<StartPage> {
                   ),
                   const Spacer(),
                   SizedBox(
-                    height: 55,
+                    height: 48,
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
@@ -106,7 +107,9 @@ class _StartPageState extends State<StartPage> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColours.primary,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
+                        ),
                       ),
                       child: const Text(
                         'Sign In',
@@ -121,7 +124,7 @@ class _StartPageState extends State<StartPage> {
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
-                    height: 55,
+                    height: 48,
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
@@ -132,7 +135,9 @@ class _StartPageState extends State<StartPage> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColours.secondary,
-                        shape: const StadiumBorder(),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
+                        ),
                       ),
                       child: const Text(
                         'Create Account',

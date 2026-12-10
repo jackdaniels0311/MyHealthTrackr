@@ -3,6 +3,7 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/account_created_page.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -16,7 +17,6 @@ class ProfileDetailsPage extends StatefulWidget {
 }
 
 class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
-  static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
   late UserProfile _profile;
@@ -51,16 +51,6 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.95, -1.0),
-            size: 220,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.45),
-            size: 200,
-            colour: AppColours.primary.withValues(alpha: 0.08),
-          ),
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -82,13 +72,13 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                           value: _profile.displayName,
                           icon: AppIcons.badgeOutlined,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Email',
                           value: _profile.email,
                           icon: AppIcons.alternateEmailRounded,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Status',
                           value: _profile.isActive
@@ -110,19 +100,19 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                           value: _formatDate(_profile.dateOfBirth),
                           icon: AppIcons.calendarMonthRounded,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Age',
                           value: _profile.age?.toString() ?? 'Not set',
                           icon: AppIcons.cakeOutlined,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Gender',
                           value: _displayValue(_profile.gender),
                           icon: AppIcons.wcRounded,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Height',
                           value: _profile.heightCm == null
@@ -130,7 +120,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                               : '${_formatNumber(_profile.heightCm!)} cm',
                           icon: AppIcons.heightRounded,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Weight',
                           value: _profile.weightKg == null
@@ -138,7 +128,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                               : '${_formatNumber(_profile.weightKg!)} kg',
                           icon: AppIcons.monitorWeightOutlined,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Activity level',
                           value: _displayValue(_profile.activityLevel),
@@ -150,7 +140,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                   const SizedBox(height: 22),
                   _buildSection(
                     title: 'Dietary profile',
-                    subtitle: 'Your Allergies and dietary preferences .',
+                    subtitle: 'Your allergies and dietary preferences.',
                     child: Column(
                       children: [
                         _DetailRow(
@@ -159,7 +149,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                           icon: AppIcons.restaurantMenuRounded,
                           isMultiline: true,
                         ),
-                        const SizedBox(height: 16),
+                        const AppRowDivider(),
                         _DetailRow(
                           label: 'Allergies',
                           value: _displayValue(_profile.allergies),
@@ -172,7 +162,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                   const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
-                    height: 56,
+                    height: 48,
                     child: ElevatedButton(
                       onPressed: _openUpdateProfileWizard,
                       style: ElevatedButton.styleFrom(
@@ -180,7 +170,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                         foregroundColor: AppColours.onDark,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
                       child: Text(
@@ -192,14 +182,15 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 56,
+                    height: 48,
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColours.surfaceRaised,
                         foregroundColor: AppColours.onDark,
-                        side: BorderSide(color: AppColours.borderLight),
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
                       child: Text(
@@ -225,10 +216,9 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            decoration: BoxDecoration(
-              color: AppColours.secondary,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _panelBorder),
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: IconButton(
               onPressed: () => Navigator.pop(context),
@@ -244,10 +234,10 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'User Profile',
+                  'Your profile',
                   style: AppTextStyles.headline.copyWith(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -271,66 +261,50 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
   Widget _buildIdentityCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowMedium,
-            blurRadius: 22,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: AppCard.decoration,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 84,
-            height: 84,
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [
-                  AppColours.primary,
-                  AppColours.primary.withValues(alpha: 0.72),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: AppColours.primary.withValues(alpha: 0.16),
             ),
             child: Center(
               child: Text(
                 _profile.initials,
                 style: AppTextStyles.headline.copyWith(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: AppColours.primary,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 18),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   _profile.displayName,
-                  style: AppTextStyles.headline.copyWith(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.title.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   _profile.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                    fontSize: 15,
+                    color: AppColours.textSubtle,
+                    fontSize: 14,
                   ),
                 ),
               ],
@@ -346,57 +320,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
     required String subtitle,
     required Widget child,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: AppTextStyles.bodyMuted.copyWith(
-              color: _mutedText,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 18),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
+    return AppDetailSection(title: title, subtitle: subtitle, child: child);
   }
 
   String _displayValue(String? value) {
@@ -407,7 +331,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
   String _formatDate(DateTime? value) {
     if (value == null) return 'Not set';
     final month = _monthName(value.month);
-    return '$month ${value.day}, ${value.year}';
+    return '${value.day} $month ${value.year}';
   }
 
   String _formatNumber(double value) {
@@ -451,52 +375,11 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        crossAxisAlignment: isMultiline
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColours.primary.withValues(alpha: 0.14),
-            ),
-            child: Icon(icon, color: AppColours.primary, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColours.textSubtle,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return AppDetailRow(
+      label: label,
+      value: value,
+      icon: icon,
+      isMultiline: isMultiline,
     );
   }
 }

@@ -83,6 +83,7 @@ void main() {
     WaterDayData data, {
     Size size = const Size(390, 844),
     double textScale = 1,
+    bool compact = false,
   }) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -96,7 +97,11 @@ void main() {
           child: Scaffold(
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(12),
-              child: WaterTrackerCard(data: data, onChanged: (_) {}),
+              child: WaterTrackerCard(
+                data: data,
+                compact: compact,
+                onChanged: (_) {},
+              ),
             ),
           ),
         ),
@@ -144,5 +149,37 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('Log at most 5000 ml at a time.'), findsOneWidget);
+  });
+
+  testWidgets('compact row shows the amount and opens quick adds', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      WaterDayData(date: day, entries: [entry(1, 1250, 8)], targetMl: 3000),
+      compact: true,
+    );
+    expect(find.text('1.25 L'), findsOneWidget);
+    expect(find.text('of 3 L water'), findsOneWidget);
+    expect(find.text('+250'), findsNothing);
+
+    await tester.tap(find.byTooltip('Add water'));
+    await tester.pumpAndSettle();
+    for (final label in ['+250', '+330', '+500', 'Other']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
+  testWidgets('compact row fits narrow phones at large text sizes', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      WaterDayData(date: day, entries: [entry(1, 1250, 8)], targetMl: 3000),
+      size: const Size(320, 640),
+      textScale: 1.6,
+      compact: true,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

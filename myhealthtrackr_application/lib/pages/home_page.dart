@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
-import 'package:myhealthtrackr/pages/plans_page.dart';
-import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
@@ -15,9 +12,12 @@ import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/water_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
-import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
+import 'package:myhealthtrackr/pages/food_search_page.dart';
+import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -38,14 +38,11 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage>
     with ReloadAfterOfflineSync<HomePage> {
-  static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
   static const Color _trackColour = AppColours.surfaceTrack;
   static const Color _proteinColour = AppColours.accentProtein;
   static const Color _fatColour = AppColours.accentFat;
   static const Color _carbColour = AppColours.accentCarbs;
-  static const Color _waterColour = AppColours.accentHydration;
-  // static const Color _sleepColour = AppColours.accentGreen;
 
   final MealLoggingService _mealLoggingService = const MealLoggingService();
   final NutritionTargetsService _nutritionTargetsService =
@@ -55,7 +52,6 @@ class _HomePageState extends State<HomePage>
       const WeightHistoryService();
   final WaterService _waterService = const WaterService();
 
-  int _navIndex = 0;
   bool _hasLoadedDashboard = false;
   bool _isLoadingDashboard = true;
   String? _dashboardErrorMessage;
@@ -84,42 +80,32 @@ class _HomePageState extends State<HomePage>
         .toList(growable: false);
   }
 
-  List<_ProgressStat> get _stats {
+  List<_ProgressStat> get _macros {
     final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
     return <_ProgressStat>[
       _ProgressStat(
         label: 'Protein',
+        icon: AppIcons.kebabDiningRounded,
         value: diary.totalProtein,
         goal: _nutritionTargets?.recommendedProteinG,
         unit: 'g',
-        icon: AppIcons.spaRounded,
         accent: _proteinColour,
       ),
       _ProgressStat(
-        label: 'Fat',
-        value: diary.totalFat,
-        goal: _nutritionTargets?.recommendedFatG,
-        unit: 'g',
-        icon: AppIcons.boltRounded,
-        accent: _fatColour,
-      ),
-      _ProgressStat(
         label: 'Carbs',
+        icon: AppIcons.bakeryDiningRounded,
         value: diary.totalCarbs,
         goal: _nutritionTargets?.recommendedCarbsG,
         unit: 'g',
-        icon: AppIcons.grainRounded,
         accent: _carbColour,
       ),
       _ProgressStat(
-        label: 'Water',
-        value: (_todayWater?.totalMl ?? 0).toDouble(),
-        goal:
-            _todayWater?.targetMl?.toDouble() ??
-            _nutritionTargets?.recommendedWaterMl,
-        unit: 'ml',
-        icon: AppIcons.waterDropRounded,
-        accent: _waterColour,
+        label: 'Fat',
+        icon: AppIcons.cookieRounded,
+        value: diary.totalFat,
+        goal: _nutritionTargets?.recommendedFatG,
+        unit: 'g',
+        accent: _fatColour,
       ),
     ];
   }
@@ -135,487 +121,313 @@ class _HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding = 140.0 + MediaQuery.paddingOf(context).bottom;
-    const horizontalPadding = 22.0;
+    const horizontalPadding = 20.0;
 
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: AppColours.background,
-        body: Container(
-          color: AppColours.background,
-          child: Stack(
-            children: [
-              _buildBackdropAccent(
-                alignment: const Alignment(-0.8, -1.05),
-                size: 180,
-                colour: AppColours.primary.withValues(alpha: 0.10),
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: _loadDashboard,
+            color: AppColours.primary,
+            backgroundColor: AppColours.secondary,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              _buildBackdropAccent(
-                alignment: const Alignment(1.0, -0.75),
-                size: 220,
-                colour: AppColours.primary.withValues(alpha: 0.08),
+              padding: const EdgeInsets.fromLTRB(
+                horizontalPadding,
+                16,
+                horizontalPadding,
+                32,
               ),
-              SafeArea(
-                bottom: false,
-                child: RefreshIndicator(
-                  onRefresh: _loadDashboard,
-                  color: AppColours.primary,
-                  backgroundColor: AppColours.secondary,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      18,
-                      horizontalPadding,
-                      bottomPadding,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTopBar(),
-                        const PendingSyncIndicator(
-                          padding: EdgeInsets.only(top: 16),
-                        ),
-                        const SizedBox(height: 28),
-                        if (_isLoadingDashboard && _todayDiary == null)
-                          _buildLoadingState()
-                        else if (_dashboardErrorMessage != null &&
-                            _todayDiary == null)
-                          _buildErrorState()
-                        else ...[
-                          _buildHeroCard(),
-                          const SizedBox(height: 28),
-                          Text(
-                            "Today's Nutrition Overview",
-                            style: AppTextStyles.title.copyWith(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _buildProgressGrid(
-                            MediaQuery.sizeOf(context).width -
-                                (horizontalPadding * 2),
-                          ),
-                          const SizedBox(height: 16),
-                          WaterTrackerCard(
-                            data:
-                                _todayWater ??
-                                WaterDayData.empty(
-                                  DateTime.now(),
-                                ).withFallbackTarget(
-                                  _nutritionTargets?.recommendedWaterMl,
-                                ),
-                            showEntries: false,
-                            onChanged: (water) =>
-                                setState(() => _todayWater = water),
-                          ),
-                          const SizedBox(height: 28),
-                          WeightProgressCard(
-                            entries: _weightEntries,
-                            onLogCurrentWeight: _openLogWeightPage,
-                            onSelectEntry: _openWeightEntryEditor,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: _buildBottomNav(),
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Dashboard',
-                style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    AppIcons.calendarMonthRounded,
-                    size: 18,
-                    color: _mutedText,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _formattedToday(),
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: _mutedText,
-                      fontSize: 16,
+                  AppPageHeader(subtitle: _formattedToday(), title: 'Today'),
+                  const PendingSyncIndicator(padding: EdgeInsets.only(top: 16)),
+                  const SizedBox(height: 20),
+                  if (_isLoadingDashboard && _todayDiary == null)
+                    _buildLoadingState()
+                  else if (_dashboardErrorMessage != null &&
+                      _todayDiary == null)
+                    _buildErrorState()
+                  else ...[
+                    _buildHeroCard(),
+                    const SizedBox(height: 12),
+                    _buildMacroCard(),
+                    const SizedBox(height: 12),
+                    WaterTrackerCard(
+                      data:
+                          _todayWater ??
+                          WaterDayData.empty(DateTime.now()).withFallbackTarget(
+                            _nutritionTargets?.recommendedWaterMl,
+                          ),
+                      showEntries: false,
+                      compact: true,
+                      onChanged: (water) => setState(() => _todayWater = water),
                     ),
-                  ),
+                    const SizedBox(height: 28),
+                    AppSectionHeader(
+                      title: 'Meals',
+                      action: TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pushNamedAndRemoveUntil(
+                              DiaryPage.routeName,
+                              (route) => false,
+                            ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColours.primary,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(
+                          'Open diary',
+                          style: AppTextStyles.button.copyWith(
+                            fontSize: 14,
+                            color: AppColours.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _buildMealList(),
+                    const SizedBox(height: 28),
+                    WeightProgressCard(
+                      entries: _weightEntries,
+                      onLogCurrentWeight: _openLogWeightPage,
+                      onSelectEntry: _openWeightEntryEditor,
+                    ),
+                  ],
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 14),
-        Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColours.primary.withValues(alpha: 0.28),
-            border: Border.all(
-              color: AppColours.primary.withValues(alpha: 0.18),
             ),
           ),
-          child: const Icon(
-            AppIcons.homeRounded,
-            color: AppColours.primary,
-            size: 30,
-          ),
         ),
-      ],
+        bottomNavigationBar: AppBottomNav(
+          current: AppTab.home,
+          onScan: () {
+            Navigator.pushNamed(context, BarcodeScannerPage.routeName).then((
+              _,
+            ) {
+              if (mounted) _loadDashboard();
+            });
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildHeroCard() {
     final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
-    final mealSegments = _mealBreakdownSegments;
-    final calorieGoal = _nutritionTargets?.recommendedCaloriesKcal;
-    final double? remainingCalories = calorieGoal == null
-        ? null
-        : (calorieGoal - diary.totalCalories).clamp(0.0, double.infinity);
 
     return CalorieBreakdownCard(
-      title: "Today's calorie breakdown",
+      title: 'Calories',
       caloriesConsumed: diary.totalCalories,
       calorieGoal: _nutritionTargets?.recommendedCaloriesKcal,
-      segments: mealSegments,
-      stats: [
-        CalorieBreakdownStat(
-          label: 'Meals logged',
-          value: '${diary.mealsLogged} / ${mealSegments.length}',
-        ),
-        CalorieBreakdownStat(
-          label: 'Items logged',
-          value: '${diary.totalItems}',
-        ),
-        CalorieBreakdownStat(
-          label: 'Remaining',
-          value: remainingCalories == null
-              ? 'Set goal'
-              : '${_formatMetric(remainingCalories)} kcal',
-        ),
-      ],
+      segments: _mealBreakdownSegments,
+      stats: const [],
       helperText: _nutritionTargets == null
-          ? 'Complete your health profile to unlock a personalised calorie target for this meal breakdown.'
+          ? 'Complete your health profile to get a daily calorie target.'
           : null,
     );
   }
 
-  Widget _buildProgressGrid(double availableWidth) {
-    const crossAxisCount = 2;
-    final totalSpacing = (crossAxisCount - 1) * 16;
-    final cardWidth = (availableWidth - totalSpacing) / crossAxisCount;
+  Widget _buildMacroCard() {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (index, stat) in _macros.indexed) ...[
+            if (index > 0) const SizedBox(width: 16),
+            Expanded(child: _buildMacro(stat)),
+          ],
+        ],
+      ),
+    );
+  }
 
-    return Wrap(
-      spacing: 16,
-      runSpacing: 16,
+  Widget _buildMacro(_ProgressStat stat) {
+    final goal = stat.goal;
+    final hasGoal = goal != null && goal > 0;
+    final progress = hasGoal ? (stat.value / goal).clamp(0.0, 1.0) : 0.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final stat in _stats)
-          SizedBox(width: cardWidth, child: _buildProgressCard(stat)),
+        Row(
+          children: [
+            AppIconTile(icon: stat.icon, colour: stat.accent, size: 26),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                stat.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.label.copyWith(
+                  color: _mutedText,
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: _formatMetric(stat.value.roundToDouble()),
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              TextSpan(
+                text: hasGoal
+                    ? ' / ${_formatMetric(goal.roundToDouble())} ${stat.unit}'
+                    : ' ${stat.unit}',
+                style: AppTextStyles.label.copyWith(
+                  color: _mutedText,
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: progress.toDouble(),
+            minHeight: 4,
+            backgroundColor: _trackColour,
+            valueColor: AlwaysStoppedAnimation<Color>(stat.accent),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildProgressCard(_ProgressStat stat) {
-    final goal = stat.goal;
-    final hasGoal = goal != null && goal > 0;
-    final completionRatio = hasGoal ? (stat.value / goal) : null;
-    final progress = completionRatio?.clamp(0.0, 1.0).toDouble();
+  Widget _buildMealList() {
+    final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
+    final sectionsByMeal = {
+      for (final section in diary.sections) section.mealType: section,
+    };
+    final mealTypes = MealLoggingService.calorieMealTypes;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+    return DecoratedBox(
+      decoration: AppCard.decoration,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  stat.label,
-                  style: AppTextStyles.title.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+          for (final (index, mealType) in mealTypes.indexed) ...[
+            if (index > 0)
+              const Divider(
+                height: 1,
+                indent: 64,
+                color: AppColours.panelBorder,
               ),
-              const SizedBox(width: 12),
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: stat.accent,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(stat.icon, color: AppColours.onDark, size: 28),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            hasGoal
-                ? '${_formatMetric(stat.value)} of ${_formatMetric(goal)} ${stat.unit}'
-                : '${_formatMetric(stat.value)} ${stat.unit} logged',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyMuted.copyWith(
-              color: _mutedText,
-              fontSize: 15,
+            _buildMealRow(
+              mealType,
+              sectionsByMeal[mealType] ??
+                  DiaryMealSection(mealType: mealType, items: const []),
             ),
-          ),
-          const SizedBox(height: 20),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              hasGoal ? '${(completionRatio! * 100).round()}%' : '--',
-              style: AppTextStyles.headline.copyWith(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildLinearProgress(progress: progress ?? 0, colour: stat.accent),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildLinearProgress({
-    required double progress,
-    required Color colour,
-  }) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: LinearProgressIndicator(
-        value: progress.clamp(0.0, 1.0),
-        minHeight: 14,
-        backgroundColor: _trackColour,
-        valueColor: AlwaysStoppedAnimation<Color>(colour),
-      ),
-    );
-  }
+  Widget _buildMealRow(String mealType, DiaryMealSection section) {
+    final visual = MealVisuals.forType(mealType);
+    final names = section.items.map((item) => item.name).join(', ');
 
-  Widget _buildBottomNav() {
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-      child: Container(
-        height: 94,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _panelBorder),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColours.shadowPanel,
-              blurRadius: 24,
-              offset: Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.homeOutlined,
-                activeIcon: AppIcons.homeRounded,
-                label: 'Home',
-                index: 0,
-                onTap: () => setState(() => _navIndex = 0),
-              ),
-            ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.menuBookOutlined,
-                activeIcon: AppIcons.menuBookRounded,
-                label: 'Diary',
-                index: 1,
-                onTap: () => _openRootRoute(DiaryPage.routeName),
-              ),
-            ),
-            _buildCenterNavAction(context),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.calendarMonthOutlined,
-                activeIcon: AppIcons.calendarMonthRounded,
-                label: 'Plans',
-                index: 3,
-                onTap: () => _openRootRoute(PlansPage.routeName),
-              ),
-            ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.personOutlineRounded,
-                activeIcon: AppIcons.personRounded,
-                label: 'Profile',
-                index: 4,
-                onTap: () {
-                  setState(() => _navIndex = 4);
-                  _openRootRoute(ProfilePage.routeName);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterNavAction(BuildContext context) {
-    final selected = _navIndex == 2;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        setState(() => _navIndex = 2);
-        Navigator.pushNamed(context, BarcodeScannerPage.routeName).then((_) {
-          if (!mounted) return;
-          _loadDashboard();
-          setState(() => _navIndex = 0);
-        });
-      },
-      child: SizedBox(
-        width: 68,
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: AppColours.primary,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColours.primary.withValues(
-                      alpha: selected ? 0.42 : 0.26,
-                    ),
-                    blurRadius: selected ? 28 : 18,
-                    offset: const Offset(0, 8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(
+        children: [
+          AppIconTile(icon: visual.icon, colour: visual.accent),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mealType,
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const BarcodeScannerSymbolIcon(size: 28),
-                  Text(
-                    'Scan',
-                    style: AppTextStyles.label.copyWith(
-                      color: AppColours.onDark,
-                      fontSize: 11,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                    ),
+                ),
+                Text(
+                  names.isEmpty ? 'Nothing logged' : names,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: _mutedText,
+                    fontSize: 13,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openRootRoute(String routeName) {
-    Navigator.of(context).pushNamedAndRemoveUntil(routeName, (route) => false);
-  }
-
-  Widget _buildNavDestination({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required int index,
-    required VoidCallback onTap,
-  }) {
-    final selected = _navIndex == index;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              selected ? activeIcon : icon,
-              size: 28,
-              color: selected ? AppColours.primary : _mutedText,
-            ),
-            const SizedBox(height: 6),
+          ),
+          if (section.items.isNotEmpty) ...[
+            const SizedBox(width: 8),
             Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label.copyWith(
-                color: selected ? AppColours.primary : _mutedText,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              CalorieBreakdownCard.formatCalories(section.totalCalories),
+              style: AppTextStyles.body.copyWith(
+                color: _mutedText,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
               ),
             ),
           ],
+          const SizedBox(width: 10),
+          AppRoundIconButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Add to $mealType',
+            onPressed: () => _openSearchForMeal(mealType),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openSearchForMeal(String mealType) async {
+    final selection = await Navigator.of(context).push<FoodSearchSelection>(
+      MaterialPageRoute<FoodSearchSelection>(
+        builder: (context) => FoodSearchPage(
+          initialMealType: mealType,
+          showSavedMealsTab: true,
+          openProductDetailsOnSelect: true,
+          openSavedMealLogOnSelect: true,
+          logDate: DateTime.now(),
         ),
       ),
     );
+    if (!mounted) return;
+
+    if (selection?.openBarcodeScanner == true) {
+      await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+          builder: (context) => BarcodeScannerPage(
+            initialMealType: mealType,
+            logDate: DateTime.now(),
+          ),
+        ),
+      );
+      if (!mounted) return;
+    } else {
+      final loggedMealType = selection?.loggedMealType;
+      if (loggedMealType != null && loggedMealType.trim().isNotEmpty) {
+        AppSnack.success(context, 'Item added to $loggedMealType.');
+      }
+    }
+    await _loadDashboard();
   }
 
   Widget _buildLoadingState() {
@@ -632,9 +444,9 @@ class _HomePageState extends State<HomePage>
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -868,7 +680,7 @@ class _HomePageState extends State<HomePage>
     final weekday = weekdays[now.weekday - 1];
     final month = months[now.month - 1];
 
-    return '$weekday, $month ${now.day}';
+    return '$weekday ${now.day} $month';
   }
 
   static String _formatMetric(double value) {
@@ -883,18 +695,18 @@ class _HomePageState extends State<HomePage>
 class _ProgressStat {
   const _ProgressStat({
     required this.label,
+    required this.icon,
     required this.value,
     required this.goal,
     required this.unit,
-    required this.icon,
     required this.accent,
   });
 
   final String label;
+  final IconData icon;
   final double value;
   final double? goal;
   final String unit;
-  final IconData icon;
   final Color accent;
 }
 

@@ -83,16 +83,6 @@ class _LogWeightPageState extends State<LogWeightPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.95, -1.0),
-            size: 220,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.45),
-            size: 200,
-            colour: AppColours.primary.withValues(alpha: 0.08),
-          ),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -126,26 +116,6 @@ class _LogWeightPageState extends State<LogWeightPage> {
     );
   }
 
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildHeader(BuildContext context) {
     return Row(
       children: [
@@ -154,17 +124,16 @@ class _LogWeightPageState extends State<LogWeightPage> {
               ? null
               : () => Navigator.of(context).pop(),
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               AppIcons.arrowBackRounded,
               color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -177,7 +146,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 widget.isEditing ? 'Edit weight entry' : 'Log current weight',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -202,8 +171,8 @@ class _LogWeightPageState extends State<LogWeightPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -240,7 +209,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                       : 'Enter current weight',
                   style: AppTextStyles.headline.copyWith(
                     fontSize: 28,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -266,8 +235,8 @@ class _LogWeightPageState extends State<LogWeightPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
@@ -316,11 +285,11 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 fontWeight: FontWeight.w700,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(
                   color: AppColours.primary,
                   width: 1.5,
@@ -339,8 +308,8 @@ class _LogWeightPageState extends State<LogWeightPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
@@ -364,13 +333,13 @@ class _LogWeightPageState extends State<LogWeightPage> {
           const SizedBox(height: 18),
           InkWell(
             onTap: (_isSaving || _isDeleting) ? null : _pickRecordedDate,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
                 color: AppColours.inputFill,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: AppColours.borderLight.withValues(alpha: 0.35),
                 ),
@@ -429,7 +398,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 disabledBackgroundColor: AppColours.primary.withValues(
                   alpha: 0.45,
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 18),
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               child: Text(
                 _isSaving
@@ -445,9 +414,10 @@ class _LogWeightPageState extends State<LogWeightPage> {
               child: OutlinedButton(
                 onPressed: (_isSaving || _isDeleting) ? null : _confirmDelete,
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColours.surfaceRaised,
                   foregroundColor: AppColours.danger,
-                  side: const BorderSide(color: AppColours.danger),
-                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: Text(
                   _isDeleting ? 'Deleting...' : 'Delete weight entry',

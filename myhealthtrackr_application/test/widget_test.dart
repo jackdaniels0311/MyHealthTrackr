@@ -61,19 +61,10 @@ void main() {
     await pumpCard(tester, size: const Size(320, 640), textScaleFactor: 1.6);
 
     expect(find.text('Weight progress'), findsOneWidget);
-    expect(
-      _tileTop(tester, 'Starting weight'),
-      _tileTop(tester, 'Current weight'),
-    );
-    expect(_tileTop(tester, 'Current weight'), _tileTop(tester, 'Progress'));
-    expect(
-      _tileHeight(tester, 'Starting weight'),
-      _tileHeight(tester, 'Current weight'),
-    );
-    expect(
-      _tileHeight(tester, 'Current weight'),
-      _tileHeight(tester, 'Progress'),
-    );
+    expect(_tileTop(tester, 'Start'), _tileTop(tester, 'Current'));
+    expect(_tileTop(tester, 'Current'), _tileTop(tester, 'Change'));
+    expect(_tileHeight(tester, 'Start'), _tileHeight(tester, 'Current'));
+    expect(_tileHeight(tester, 'Current'), _tileHeight(tester, 'Change'));
     expect(_textTop(tester, '82.4 kg'), _textTop(tester, '78.7 kg'));
     expect(_textTop(tester, '78.7 kg'), _textTop(tester, '-3.7 kg'));
     expect(tester.takeException(), isNull);

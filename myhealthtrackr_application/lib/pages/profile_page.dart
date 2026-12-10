@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
-import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
-import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
-import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
-import 'package:myhealthtrackr/pages/plans_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/trends_page.dart';
@@ -18,10 +14,12 @@ import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
-import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
@@ -300,16 +298,6 @@ class _ProfilePageState extends State<ProfilePage>
         backgroundColor: AppColours.background,
         body: Stack(
           children: [
-            _buildBackdropAccent(
-              alignment: const Alignment(-0.85, -1.0),
-              size: 210,
-              colour: AppColours.primary.withValues(alpha: 0.10),
-            ),
-            _buildBackdropAccent(
-              alignment: const Alignment(1.0, -0.4),
-              size: 220,
-              colour: AppColours.primary.withValues(alpha: 0.08),
-            ),
             SafeArea(
               bottom: false,
               child: RefreshIndicator(
@@ -340,13 +328,7 @@ class _ProfilePageState extends State<ProfilePage>
                       ),
                       const SizedBox(height: 16),
                       _buildTrendsAction(),
-                      const SizedBox(height: 22),
-                      _buildSectionTitle(
-                        title: 'Weight Progress',
-                        subtitle:
-                            'Track how your recorded weigh-ins change over time.',
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       WeightProgressCard(
                         entries: _weightEntries,
                         onLogCurrentWeight: _openLogWeightPage,
@@ -361,7 +343,7 @@ class _ProfilePageState extends State<ProfilePage>
             ),
           ],
         ),
-        bottomNavigationBar: _buildBottomNav(context),
+        bottomNavigationBar: const AppBottomNav(current: AppTab.profile),
       ),
     );
   }
@@ -370,7 +352,7 @@ class _ProfilePageState extends State<ProfilePage>
     const borderRadius = BorderRadius.all(Radius.circular(18));
 
     return Material(
-      color: AppColours.secondary.withValues(alpha: 0.92),
+      color: AppColours.secondary,
       borderRadius: borderRadius,
       child: InkWell(
         key: const ValueKey('open-trends'),
@@ -434,7 +416,7 @@ class _ProfilePageState extends State<ProfilePage>
     const borderRadius = BorderRadius.all(Radius.circular(18));
 
     return Material(
-      color: AppColours.secondary.withValues(alpha: 0.92),
+      color: AppColours.secondary,
       borderRadius: borderRadius,
       child: InkWell(
         onTap: _logout,
@@ -483,10 +465,10 @@ class _ProfilePageState extends State<ProfilePage>
     return Center(
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(28),
+          color: AppColours.secondary,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: _panelBorder),
         ),
         child: Column(
@@ -502,7 +484,7 @@ class _ProfilePageState extends State<ProfilePage>
               'Unable to load profile',
               style: AppTextStyles.title.copyWith(
                 fontSize: 24,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -517,14 +499,14 @@ class _ProfilePageState extends State<ProfilePage>
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: 48,
               child: ElevatedButton(
                 onPressed: () => _loadProfile(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColours.primary,
                   foregroundColor: AppColours.onDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 child: Text(
@@ -540,50 +522,7 @@ class _ProfilePageState extends State<ProfilePage>
   }
 
   Widget _buildHeader() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Profile',
-                style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'View your health profile and goals.',
-                style: AppTextStyles.bodyMuted.copyWith(
-                  color: _mutedText,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 14),
-        Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColours.primary.withValues(alpha: 0.26),
-            border: Border.all(
-              color: AppColours.primary.withValues(alpha: 0.18),
-            ),
-          ),
-          child: const Icon(
-            AppIcons.personRounded,
-            color: AppColours.primary,
-            size: 28,
-          ),
-        ),
-      ],
-    );
+    return const AppPageHeader(title: 'Profile');
   }
 
   Widget _buildProfileHero(UserProfile profile) {
@@ -592,19 +531,8 @@ class _ProfilePageState extends State<ProfilePage>
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowStrong,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: AppCard.decoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -612,30 +540,24 @@ class _ProfilePageState extends State<ProfilePage>
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 84,
-                height: 84,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColours.primary,
-                      AppColours.primary.withValues(alpha: 0.72),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: AppColours.primary.withValues(alpha: 0.16),
                 ),
                 child: Center(
                   child: Text(
                     profile.initials,
-                    style: AppTextStyles.headline.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
+                    style: AppTextStyles.title.copyWith(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColours.primary,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -644,14 +566,18 @@ class _ProfilePageState extends State<ProfilePage>
                   children: [
                     Text(
                       profile.displayName,
-                      style: AppTextStyles.headline.copyWith(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       profile.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyMuted.copyWith(
                         color: _mutedText,
                         fontSize: 15,
@@ -669,7 +595,7 @@ class _ProfilePageState extends State<ProfilePage>
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColours.background.withValues(alpha: 0.48),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,7 +624,7 @@ class _ProfilePageState extends State<ProfilePage>
                     borderRadius: BorderRadius.circular(999),
                     child: LinearProgressIndicator(
                       value: profile.completionRatio.clamp(0.0, 1.0),
-                      minHeight: 12,
+                      minHeight: 6,
                       backgroundColor: AppColours.surfaceTrack,
                       valueColor: const AlwaysStoppedAnimation<Color>(
                         AppColours.primary,
@@ -709,23 +635,26 @@ class _ProfilePageState extends State<ProfilePage>
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            height: 52,
+            height: 44,
             child: ElevatedButton(
               onPressed: () => _openFullProfile(profile),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColours.primary,
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: Text(
                 'View full profile',
-                style: AppTextStyles.button.copyWith(fontSize: 16),
+                style: AppTextStyles.button.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -735,25 +664,9 @@ class _ProfilePageState extends State<ProfilePage>
   }
 
   Widget _buildSectionTitle({required String title, required String subtitle}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: AppTextStyles.title.copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: _mutedText,
-            fontSize: 15,
-          ),
-        ),
-      ],
+    return AppSectionHeader(
+      title: title,
+      padding: const EdgeInsets.only(left: 4),
     );
   }
 
@@ -768,12 +681,8 @@ class _ProfilePageState extends State<ProfilePage>
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-      ),
+      padding: const EdgeInsets.all(18),
+      decoration: AppCard.decoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -787,254 +696,84 @@ class _ProfilePageState extends State<ProfilePage>
                 children: [
                   Expanded(
                     child: _OverviewCard(
-                      label: 'Current weight',
+                      label: 'Weight',
                       value: currentWeight == null
                           ? 'Not set'
                           : '${_formatNumber(currentWeight)} kg',
-                      icon: AppIcons.monitorWeightOutlined,
-                      accent: AppColours.accentHydration,
                     ),
                   ),
                   SizedBox(width: spacing),
                   Expanded(
                     child: _OverviewCard(
-                      label: 'Target weight',
+                      label: 'Target',
                       value: targetWeight == null
                           ? 'Not set'
                           : '${_formatNumber(targetWeight)} kg',
-                      icon: AppIcons.flagRounded,
-                      accent: AppColours.accentProtein,
                     ),
                   ),
                   SizedBox(width: spacing),
                   Expanded(
                     child: _OverviewCard(
-                      label: 'Daily calories',
+                      label: 'Daily target',
                       value: calorieTarget == null
                           ? 'Not set'
-                          : '${calorieTarget.round()} kcal',
-                      icon: AppIcons.localFireDepartmentRounded,
-                      accent: AppColours.primary,
+                          : '${CalorieBreakdownCard.formatCalories(calorieTarget)} kcal',
                     ),
                   ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 20),
-          Column(
+          const SizedBox(height: 18),
+          Row(
             children: [
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _openGoalOverview,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColours.primary,
-                    foregroundColor: AppColours.onDark,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: _openGoalOverview,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColours.primary,
+                      foregroundColor: AppColours.onDark,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.inner),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    goal == null ? 'Set goal' : 'View current goal',
-                    style: AppTextStyles.button.copyWith(fontSize: 16),
+                    child: Text(
+                      goal == null ? 'Set goal' : 'Goal',
+                      style: AppTextStyles.button.copyWith(fontSize: 15),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: _openNutritionGoalsOverview,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColours.onDark,
-                    side: BorderSide(color: AppColours.borderLight),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: _openNutritionGoalsOverview,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColours.surfaceRaised,
+                      foregroundColor: AppColours.onDark,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.inner),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'View nutritional goals',
-                    style: AppTextStyles.button.copyWith(fontSize: 16),
+                    child: Text(
+                      'Nutrition',
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildBottomNav(BuildContext context) {
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-      child: Container(
-        height: 94,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _panelBorder),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColours.shadowPanel,
-              blurRadius: 24,
-              offset: Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.homeOutlined,
-                activeIcon: AppIcons.homeRounded,
-                label: 'Home',
-                selected: false,
-                onTap: () => _openRootRoute(context, HomePage.routeName),
-              ),
-            ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.menuBookOutlined,
-                activeIcon: AppIcons.menuBookRounded,
-                label: 'Diary',
-                selected: false,
-                onTap: () => _openRootRoute(context, DiaryPage.routeName),
-              ),
-            ),
-            _buildCenterNavAction(context),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.calendarMonthOutlined,
-                activeIcon: AppIcons.calendarMonthRounded,
-                label: 'Plans',
-                selected: false,
-                onTap: () => _openRootRoute(context, PlansPage.routeName),
-              ),
-            ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.personOutlineRounded,
-                activeIcon: AppIcons.personRounded,
-                label: 'Profile',
-                selected: true,
-                onTap: () {},
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterNavAction(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.pushNamed(context, BarcodeScannerPage.routeName),
-      child: SizedBox(
-        width: 68,
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: AppColours.primary,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColours.primary.withValues(alpha: 0.30),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const BarcodeScannerSymbolIcon(size: 28),
-                  Text(
-                    'Scan',
-                    style: AppTextStyles.label.copyWith(
-                      color: AppColours.onDark,
-                      fontSize: 11,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openRootRoute(BuildContext context, String routeName) {
-    Navigator.of(context).pushNamedAndRemoveUntil(routeName, (route) => false);
-  }
-
-  Widget _buildNavDestination({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              selected ? activeIcon : icon,
-              size: 28,
-              color: selected ? AppColours.primary : _mutedText,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label.copyWith(
-                color: selected ? AppColours.primary : _mutedText,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
       ),
     );
   }
@@ -1049,61 +788,37 @@ class _ProfilePageState extends State<ProfilePage>
 }
 
 class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.accent,
-  });
+  const _OverviewCard({required this.label, required this.value});
 
   final String label;
   final String value;
-  final IconData icon;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColours.panelBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: accent, size: 20),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.label.copyWith(
+            color: AppColours.textSubtle,
+            fontSize: 13,
+            letterSpacing: 0,
           ),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: AppTextStyles.label.copyWith(
-              color: AppColours.textSubtle,
-              fontSize: 11,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 }

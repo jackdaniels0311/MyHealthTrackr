@@ -5,6 +5,7 @@ import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
@@ -188,9 +189,9 @@ class _SignInPageState extends State<SignInPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColours.secondary,
-                          borderRadius: BorderRadius.circular(15),
+                        decoration: const BoxDecoration(
+                          color: AppColours.surfaceRaised,
+                          shape: BoxShape.circle,
                         ),
                         child: IconButton(
                           icon: const Icon(
@@ -288,7 +289,7 @@ class _SignInPageState extends State<SignInPage> {
               "Welcome back!",
               style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
-                fontSize: 32,
+                fontSize: 28,
                 fontWeight: FontWeight.bold,
                 color: AppColours.onDark,
               ),
@@ -443,12 +444,12 @@ class _SignInPageState extends State<SignInPage> {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 backgroundColor: _canSubmit
                     ? AppColours.primaryActive
                     : AppColours.primaryPressed,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),

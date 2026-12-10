@@ -55,16 +55,6 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.9, -1.0),
-            size: 180,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.7),
-            size: 220,
-            colour: AppColours.accentHydration.withValues(alpha: 0.08),
-          ),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -93,7 +83,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
                         _isSaving ? 'Logging meal...' : 'Log to diary',
@@ -115,17 +105,16 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
         GestureDetector(
           onTap: _isSaving ? null : () => Navigator.of(context).pop(false),
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               AppIcons.arrowBackRounded,
               color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -138,7 +127,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
                 'Log meal',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -161,8 +150,8 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -179,7 +168,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
             widget.meal.name,
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -204,6 +193,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
           _buildFieldLabel('Diary meal'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _selectedMealType,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,
@@ -380,8 +370,8 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -458,32 +448,12 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
         fontWeight: FontWeight.w700,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
       ),
     );
   }

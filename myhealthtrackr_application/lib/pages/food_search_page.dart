@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
@@ -135,16 +136,6 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.9, -1.0),
-            size: 180,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.7),
-            size: 220,
-            colour: AppColours.accentHydration.withValues(alpha: 0.08),
-          ),
           SafeArea(bottom: false, child: _buildScrollableContent(context)),
         ],
       ),
@@ -155,14 +146,14 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(22, 18, 22, 22 + bottomInset),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 22 + bottomInset),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const BouncingScrollPhysics(),
       children: [
         _buildTopBar(context),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         _buildSearchCard(),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         if (widget.showSavedMealsTab) ...[
           _buildTabBar(),
           const SizedBox(height: 18),
@@ -172,144 +163,108 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     );
   }
 
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildTopBar(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: GestureDetector(
-        onTap: _closePage,
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.88),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColours.borderLight),
-          ),
-          child: const Icon(
-            AppIcons.arrowBackRounded,
-            color: AppColours.onDark,
-            size: 26,
+    final mealType = widget.initialMealType?.trim();
+    final hasMeal = mealType != null && mealType.isNotEmpty;
+
+    return Row(
+      children: [
+        AppRoundIconButton(
+          icon: AppIcons.arrowBackRounded,
+          tooltip: 'Back',
+          size: 40,
+          onPressed: _closePage,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (hasMeal)
+                Text(
+                  mealType,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 14,
+                  ),
+                ),
+              Text(
+                'Add food',
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildSearchCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _performSearch(),
+          style: const TextStyle(
+            fontFamily: AppTextStyles.fontFamily,
+            color: AppColours.onDark,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Search for your food',
-            style: AppTextStyles.title.copyWith(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Type a product name or brand to search.',
-            style: AppTextStyles.bodyMuted.copyWith(
-              color: AppColours.textMuted,
+          decoration: InputDecoration(
+            hintText: 'Search foods or brands',
+            hintStyle: const TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              color: AppColours.textSubtle,
               fontSize: 16,
             ),
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _searchController,
-            focusNode: _searchFocusNode,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _performSearch(),
-            style: const TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
+            filled: true,
+            fillColor: AppColours.inputFill,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            prefixIcon: const Icon(
+              AppIcons.searchRounded,
+              color: AppColours.primary,
             ),
-            decoration: InputDecoration(
-              hintText: 'Search for foods, brands...',
-              hintStyle: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                color: AppColours.textSubtle,
-                fontSize: 16,
-              ),
-              filled: true,
-              fillColor: AppColours.inputFill,
-              prefixIcon: const Icon(
-                AppIcons.searchRounded,
-                color: AppColours.textSubtle,
-              ),
-              suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _searchController,
-                builder: (context, value, child) {
-                  if (value.text.isEmpty) return const SizedBox.shrink();
-                  return IconButton(
-                    onPressed: _clearSearch,
-                    icon: const Icon(AppIcons.closeRounded),
-                    color: AppColours.onDark,
-                  );
-                },
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide.none,
-              ),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, child) {
+                if (value.text.isEmpty) return const SizedBox.shrink();
+                return IconButton(
+                  onPressed: _clearSearch,
+                  icon: const Icon(AppIcons.closeRounded),
+                  color: AppColours.textSubtle,
+                );
+              },
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadii.inner),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadii.inner),
+              borderSide: const BorderSide(color: AppColours.primary),
             ),
           ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _isSearching ? null : _openScanner,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
-                disabledBackgroundColor: AppColours.primary.withValues(
-                  alpha: 0.45,
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              icon: const BarcodeScannerSymbolIcon(size: 20),
-              label: const Text('Scan a barcode instead'),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _isSearching ? null : _openScanner,
+            icon: const BarcodeScannerSymbolIcon(
+              size: 18,
+              color: AppColours.primary,
             ),
+            label: const Text('Scan a barcode instead'),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -357,7 +312,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         _buildInfoCard(
           title: 'Start searching',
           message:
-              'Search results will appear here once you enter a product name. Regular foods will show up here automatically when available.',
+              'Type a food or brand above. Foods you log often will show here.',
         ),
       ];
     }
@@ -441,7 +396,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         dividerColor: AppColours.dividerLight.withValues(alpha: 0.4),
         labelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: AppTextStyles.label.copyWith(
           fontSize: 14,
@@ -480,12 +435,8 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   Widget _buildInfoCard({required String title, required String message}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColours.panelBorder),
-      ),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: AppCard.decoration,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,16 +444,16 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           Text(
             title,
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             message,
             style: AppTextStyles.bodyMuted.copyWith(
-              color: AppColours.textMuted,
-              fontSize: 15,
+              color: AppColours.textSubtle,
+              fontSize: 14,
             ),
           ),
         ],
@@ -512,10 +463,10 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
   Widget _buildTabBar() {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(AppRadii.inner),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Row(
@@ -527,7 +478,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
               icon: AppIcons.menuBookRounded,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           Expanded(
             child: _buildTabButton(
               label: 'Saved meals',
@@ -550,20 +501,18 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       onTap: () => setState(() => _selectedTabIndex = index),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColours.primary
-              : AppColours.background.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(16),
+          color: isSelected ? AppColours.surfaceRaised : AppColours.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.chip),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
-              size: 20,
-              color: isSelected ? AppColours.onDark : AppColours.textMuted,
+              size: 18,
+              color: isSelected ? AppColours.primary : AppColours.textSubtle,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -571,7 +520,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.label.copyWith(
-                  color: isSelected ? AppColours.onDark : AppColours.textMuted,
+                  color: isSelected ? AppColours.onDark : AppColours.textSubtle,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -589,38 +538,15 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     return Material(
       color: AppColours.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => _handleProductSelection(product),
         child: Ink(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColours.panelBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColours.shadowSoft,
-                blurRadius: 16,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: AppCard.decoration,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: mealVisual.accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  mealVisual.icon,
-                  color: mealVisual.accent,
-                  size: 28,
-                ),
-              ),
+              AppIconTile(icon: mealVisual.icon, colour: mealVisual.accent),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -629,7 +555,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                     Text(
                       product.displayName,
                       style: AppTextStyles.title.copyWith(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -638,12 +564,12 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                       Text(
                         product.subtitle,
                         style: AppTextStyles.bodyMuted.copyWith(
-                          color: AppColours.textMuted,
-                          fontSize: 15,
+                          color: AppColours.textSubtle,
+                          fontSize: 14,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
@@ -670,7 +596,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 const Icon(
                   AppIcons.chevronRightRounded,
                   color: AppColours.textSubtle,
-                  size: 28,
+                  size: 22,
                 ),
             ],
           ),
@@ -683,37 +609,17 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     return Material(
       color: AppColours.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => _handleSavedMealSelection(meal),
         child: Ink(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          decoration: BoxDecoration(
-            color: AppColours.secondary.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColours.panelBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColours.shadowSoft,
-                blurRadius: 16,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: AppCard.decoration,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColours.primary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  AppIcons.restaurantMenuRounded,
-                  color: AppColours.primary,
-                  size: 28,
-                ),
+              const AppIconTile(
+                icon: AppIcons.restaurantMenuRounded,
+                colour: AppColours.primary,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -723,7 +629,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                     Text(
                       meal.name,
                       style: AppTextStyles.title.copyWith(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -750,7 +656,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
               const Icon(
                 AppIcons.chevronRightRounded,
                 color: AppColours.textSubtle,
-                size: 28,
+                size: 22,
               ),
             ],
           ),
@@ -801,7 +707,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             style: AppTextStyles.label.copyWith(
               color: accent,
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

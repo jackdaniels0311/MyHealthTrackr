@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -407,8 +408,8 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         Text(
           widget.isEditingProfile ? 'Update profile' : 'Profile setup',
           style: AppTextStyles.headline.copyWith(
-            fontSize: 34,
-            fontWeight: FontWeight.w800,
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
@@ -427,13 +428,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColours.secondary.withValues(alpha: 0.96),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: AppColours.primary.withValues(alpha: 0.25),
-                ),
+                color: AppColours.secondary,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColours.panelBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +441,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                     step.title,
                     style: AppTextStyles.title.copyWith(
                       fontSize: 28,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -466,14 +465,15 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             if (_currentStep > 0)
               Expanded(
                 child: SizedBox(
-                  height: 56,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: _isSubmitting ? null : _goBack,
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColours.surfaceRaised,
                       foregroundColor: AppColours.onDark,
-                      side: BorderSide(color: AppColours.borderLight),
+                      side: BorderSide.none,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadii.inner),
                       ),
                     ),
                     child: Text(
@@ -486,7 +486,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             if (_currentStep > 0) const SizedBox(width: 14),
             Expanded(
               child: SizedBox(
-                height: 56,
+                height: 48,
                 child: ElevatedButton(
                   onPressed: canAdvance ? _goNext : null,
                   style: ElevatedButton.styleFrom(
@@ -497,7 +497,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                     ),
                     disabledForegroundColor: AppColours.textHigh,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: _isSubmitting
@@ -532,8 +532,8 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(28),
+          color: AppColours.secondary,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
         ),
         child: Column(
@@ -550,7 +550,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               textAlign: TextAlign.center,
               style: AppTextStyles.title.copyWith(
                 fontSize: 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
@@ -565,14 +565,14 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 56,
+              height: 48,
               child: ElevatedButton(
                 onPressed: _loadExistingProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColours.primary,
                   foregroundColor: AppColours.onDark,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 child: Text(
@@ -681,7 +681,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               : 'Welcome, ${widget.name}!',
           style: AppTextStyles.title.copyWith(
             fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 12),
@@ -721,11 +721,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -747,7 +747,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           decoration: BoxDecoration(
             color: AppColours.inputFill.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
             widget.email,
@@ -774,7 +774,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColours.inputFill,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: _selectedDateOfBirth == null
                     ? AppColours.transparent
@@ -840,6 +840,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _selectedGender,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
@@ -869,11 +870,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -932,11 +933,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -965,7 +966,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             onTap: () {
               setState(() => _selectedActivityLevel = level);
             },
@@ -974,7 +975,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColours.inputFill,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected
                       ? AppColours.primary
@@ -1102,11 +1103,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,

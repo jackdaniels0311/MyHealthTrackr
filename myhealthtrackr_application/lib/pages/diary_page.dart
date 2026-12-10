@@ -3,9 +3,6 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:myhealthtrackr/pages/edit_meal_item_page.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
-import 'package:myhealthtrackr/pages/home_page.dart';
-import 'package:myhealthtrackr/pages/plans_page.dart';
-import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
@@ -18,6 +15,8 @@ import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
+import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
@@ -33,7 +32,6 @@ class DiaryPage extends StatefulWidget {
 
 class _DiaryPageState extends State<DiaryPage>
     with ReloadAfterOfflineSync<DiaryPage> {
-  static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
   final MealLoggingService _mealLoggingService = const MealLoggingService();
@@ -68,99 +66,68 @@ class _DiaryPageState extends State<DiaryPage>
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding = 140.0 + MediaQuery.paddingOf(context).bottom;
-
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: AppColours.background,
-        body: Container(
-          color: AppColours.background,
-          child: Stack(
-            children: [
-              _buildBackdropAccent(
-                alignment: const Alignment(-0.9, -1.05),
-                size: 180,
-                colour: AppColours.primary.withValues(alpha: 0.10),
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: _loadDiary,
+            color: AppColours.primary,
+            backgroundColor: AppColours.secondary,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              _buildBackdropAccent(
-                alignment: const Alignment(1.0, -0.7),
-                size: 210,
-                colour: AppColours.primary.withValues(alpha: 0.07),
-              ),
-              SafeArea(
-                bottom: false,
-                child: RefreshIndicator(
-                  onRefresh: _loadDiary,
-                  color: AppColours.primary,
-                  backgroundColor: AppColours.secondary,
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: EdgeInsets.fromLTRB(22, 18, 22, bottomPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTopBar(context),
-                        const PendingSyncIndicator(
-                          padding: EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildTopBar(context),
+                  const PendingSyncIndicator(padding: EdgeInsets.only(top: 16)),
+                  const SizedBox(height: 18),
+                  _buildDateSelector(),
+                  const SizedBox(height: 20),
+                  if (_isLoading)
+                    _buildLoadingState()
+                  else if (_errorMessage != null)
+                    _buildErrorState()
+                  else ...[
+                    _buildSummaryCard(),
+                    const SizedBox(height: 28),
+                    AppSectionHeader(
+                      title: 'Meals',
+                      action: TextButton.icon(
+                        onPressed: _isCopying
+                            ? null
+                            : () => _copyFromPreviousDay(),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColours.primary,
+                          visualDensity: VisualDensity.compact,
                         ),
-                        const SizedBox(height: 24),
-                        _buildDateSelector(),
-                        const SizedBox(height: 28),
-                        if (_isLoading)
-                          _buildLoadingState()
-                        else if (_errorMessage != null)
-                          _buildErrorState()
-                        else ...[
-                          _buildSummaryCard(),
-                          const SizedBox(height: 22),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Meals',
-                                  style: AppTextStyles.title.copyWith(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              TextButton.icon(
-                                onPressed: _isCopying
-                                    ? null
-                                    : () => _copyFromPreviousDay(),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColours.primary,
-                                ),
-                                icon: const Icon(
-                                  Icons.content_copy_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  'Copy ${_previousDayLabel()}',
-                                  style: AppTextStyles.button.copyWith(
-                                    fontSize: 14,
-                                    color: AppColours.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                        icon: const Icon(Icons.content_copy_rounded, size: 16),
+                        label: Text(
+                          'Copy ${_previousDayLabel()}',
+                          style: AppTextStyles.button.copyWith(
+                            fontSize: 14,
+                            color: AppColours.primary,
                           ),
-                          const SizedBox(height: 16),
-                          ..._buildMealSections(context),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                    ..._buildMealSections(context),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
-        bottomNavigationBar: _buildBottomNav(context),
+        bottomNavigationBar: AppBottomNav(
+          current: AppTab.diary,
+          onScan: () => _openScannerForMeal(null),
+        ),
       ),
     );
   }
@@ -237,95 +204,41 @@ class _DiaryPageState extends State<DiaryPage>
     }
   }
 
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildTopBar(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Diary',
-                style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(
-                    AppIcons.calendarMonthRounded,
-                    size: 18,
-                    color: _mutedText,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _fullDateLabel(
-                      DateTime(
-                        _selectedDate.year,
-                        _selectedDate.month,
-                        _selectedDate.day,
-                      ),
-                    ),
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: _mutedText,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+    final weekStart = _startOfWeek(_selectedDate);
+    final weekEnd = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day + 6,
+    );
+
+    return AppPageHeader(
+      subtitle: _formatWeekRangeLabel(weekStart, weekEnd),
+      title: 'Diary',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppRoundIconButton(
+            icon: AppIcons.chevronLeftRounded,
+            tooltip: 'Previous week',
+            size: 38,
+            onPressed: () => _changeWeekBy(-1),
           ),
-        ),
-        const SizedBox(width: 14),
-        Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColours.primary.withValues(alpha: 0.28),
-            border: Border.all(
-              color: AppColours.primary.withValues(alpha: 0.18),
-            ),
+          const SizedBox(width: 8),
+          AppRoundIconButton(
+            icon: AppIcons.chevronRightRounded,
+            tooltip: 'Next week',
+            size: 38,
+            onPressed: () => _changeWeekBy(1),
           ),
-          child: const Icon(
-            AppIcons.menuBookRounded,
-            color: AppColours.primary,
-            size: 30,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildSummaryCard() {
     final dayData = _dayData ?? DiaryDayData.empty(_selectedDate);
     final calorieGoal = _nutritionTargets?.recommendedCaloriesKcal;
-    final double? remainingCalories = calorieGoal == null
-        ? null
-        : (calorieGoal - dayData.totalCalories).clamp(0.0, double.infinity);
     final sectionsByMeal = {
       for (final section in dayData.sections) section.mealType: section,
     };
@@ -347,24 +260,9 @@ class _DiaryPageState extends State<DiaryPage>
       caloriesConsumed: dayData.totalCalories,
       calorieGoal: calorieGoal,
       segments: mealSegments,
-      stats: [
-        CalorieBreakdownStat(
-          label: 'Meals logged',
-          value: '${dayData.mealsLogged} / ${mealSegments.length}',
-        ),
-        CalorieBreakdownStat(
-          label: 'Items logged',
-          value: '${dayData.totalItems}',
-        ),
-        CalorieBreakdownStat(
-          label: 'Remaining',
-          value: remainingCalories == null
-              ? 'Set goal'
-              : '${_formatMetric(remainingCalories)} kcal',
-        ),
-      ],
+      stats: const [],
       helperText: _nutritionTargets == null
-          ? 'Complete your health profile to unlock a personalised calorie target for this meal breakdown.'
+          ? 'Complete your health profile to get a daily calorie target.'
           : null,
     );
   }
@@ -378,70 +276,10 @@ class _DiaryPageState extends State<DiaryPage>
       growable: false,
     );
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _buildDateButton(
-                icon: AppIcons.chevronLeftRounded,
-                onTap: () => _changeWeekBy(-1),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      _formatWeekRangeLabel(weekDates.first, weekDates.last),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _formatSelectedDateLabel(),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.bodyMuted.copyWith(
-                        color: _mutedText,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              _buildDateButton(
-                icon: AppIcons.chevronRightRounded,
-                onTap: () => _changeWeekBy(1),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              for (var index = 0; index < weekDates.length; index++)
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: index == weekDates.length - 1 ? 0 : 8,
-                    ),
-                    child: _buildWeekDayTile(weekDates[index]),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        for (final date in weekDates) Expanded(child: _buildWeekDayTile(date)),
+      ],
     );
   }
 
@@ -452,70 +290,52 @@ class _DiaryPageState extends State<DiaryPage>
     final isSelected = _isSameCalendarDay(normalizedDate, _selectedDate);
     final isToday = _isSameCalendarDay(normalizedDate, normalizedToday);
 
-    final backgroundColor = isSelected
-        ? AppColours.primary
+    final Color numberColour = isSelected
+        ? AppColours.background
         : isToday
-        ? AppColours.primary.withValues(alpha: 0.14)
-        : AppColours.background.withValues(alpha: 0.45);
-    final textColor = isSelected ? AppColours.onDark : AppColours.onDark;
+        ? AppColours.primary
+        : AppColours.textPrimary;
 
-    return GestureDetector(
-      onTap: () => _selectDate(date),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected || isToday
-                ? AppColours.primary
-                : AppColours.dividerLightMuted,
-          ),
-        ),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: _fullDateLabel(normalizedDate),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _selectDate(date),
         child: Column(
           children: [
             Text(
-              _shortWeekdayLabel(date),
+              _shortWeekdayLabel(date).substring(0, 1),
               style: AppTextStyles.label.copyWith(
-                color: isSelected
-                    ? AppColours.onDark.withValues(alpha: 0.78)
-                    : _mutedText,
+                color: AppColours.textSubtle,
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              '${date.day}',
-              style: AppTextStyles.title.copyWith(
-                color: textColor,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+            const SizedBox(height: 6),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isSelected
+                    ? AppColours.textPrimary
+                    : AppColours.transparent,
+              ),
+              child: Text(
+                '${date.day}',
+                style: AppTextStyles.body.copyWith(
+                  color: numberColour,
+                  fontWeight: isSelected || isToday
+                      ? FontWeight.w700
+                      : FontWeight.w600,
+                ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDateButton({
-    required IconData icon,
-    required VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppColours.background.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(
-          icon,
-          color: onTap == null ? AppColours.textSubtle : AppColours.onDark,
         ),
       ),
     );
@@ -535,9 +355,9 @@ class _DiaryPageState extends State<DiaryPage>
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,195 +392,157 @@ class _DiaryPageState extends State<DiaryPage>
     final sections =
         _dayData?.sections ?? DiaryDayData.empty(_selectedDate).sections;
     return [
-      for (final section in sections) ...[
-        _buildMealCard(context, section),
-        const SizedBox(height: 16),
-      ],
+      DecoratedBox(
+        decoration: AppCard.decoration,
+        child: Column(
+          children: [
+            for (final (index, section) in sections.indexed) ...[
+              if (index > 0)
+                const Divider(height: 1, color: AppColours.panelBorder),
+              _buildMealCard(context, section),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
       WaterTrackerCard(
         data: _waterData ?? WaterDayData.empty(_selectedDate),
         onChanged: (water) => setState(() => _waterData = water),
       ),
-      const SizedBox(height: 16),
     ];
   }
 
   Widget _buildMealCard(BuildContext context, DiaryMealSection section) {
     final meta = MealVisuals.forType(section.mealType);
     final displayEntries = _buildMealDisplayEntries(section);
+    final hasItems = section.items.isNotEmpty;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: meta.accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(meta.icon, color: meta.accent, size: 24),
-              ),
-              const SizedBox(width: 12),
+              AppIconTile(icon: meta.icon, colour: meta.accent),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       section.mealType,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      section.loggedSummary,
+                      hasItems ? section.loggedSummary : 'Nothing logged',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyMuted.copyWith(
                         color: _mutedText,
-                        fontSize: 15,
+                        fontSize: 13,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColours.background.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${section.items.length} item${section.items.length == 1 ? '' : 's'}',
-                  style: AppTextStyles.label.copyWith(
-                    color: _mutedText,
-                    fontSize: 12,
-                  ),
-                ),
+              const SizedBox(width: 10),
+              AppRoundIconButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Add to ${section.mealType}',
+                onPressed: () => _showAddOptions(section.mealType),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (section.items.isEmpty) ...[
-            Text(
-              'Nothing logged for ${section.mealType.toLowerCase()} on this date yet.',
-              style: AppTextStyles.bodyMuted.copyWith(
-                color: _mutedText,
-                fontSize: 15,
+          if (hasItems) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 50),
+              child: Column(
+                children: [
+                  for (final entry in displayEntries)
+                    _buildMealDisplayEntry(entry),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-          ] else ...[
-            for (final (index, entry) in displayEntries.indexed) ...[
-              _buildMealDisplayEntry(entry),
-              if (index != displayEntries.length - 1)
-                const SizedBox(height: 10),
-            ],
-            const SizedBox(height: 16),
           ],
-          Text(
-            'Add ${section.mealType} item',
-            style: AppTextStyles.label.copyWith(
-              color: _mutedText,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 54,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _openSearchForMeal(section.mealType),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColours.onDark,
-                      side: BorderSide(
-                        color: meta.accent.withValues(alpha: 0.55),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    icon: const Icon(AppIcons.searchRounded, size: 20),
-                    label: Text(
-                      'Search',
-                      style: AppTextStyles.button.copyWith(fontSize: 15),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 54,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openScannerForMeal(section.mealType),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: meta.accent,
-                      foregroundColor: AppColours.onDark,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    icon: const BarcodeScannerSymbolIcon(size: 20),
-                    label: Text(
-                      'Scan',
-                      style: AppTextStyles.button.copyWith(fontSize: 15),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMealShortcutButton(
-                  icon: Icons.content_copy_rounded,
-                  label: 'Copy ${_previousDayLabel()}',
-                  accent: meta.accent,
-                  onPressed: _isCopying
-                      ? null
-                      : () => _copyFromPreviousDay(mealType: section.mealType),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildMealShortcutButton(
-                  icon: Icons.bolt_rounded,
-                  label: 'Quick add',
-                  accent: meta.accent,
-                  onPressed: () => _promptQuickAdd(section.mealType),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
+  }
+
+  Future<void> _showAddOptions(String mealType) async {
+    final action = await showModalBottomSheet<_AddAction>(
+      context: context,
+      backgroundColor: AppColours.secondary,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        Widget option(_AddAction value, Widget icon, String label) {
+          return ListTile(
+            leading: icon,
+            iconColor: AppColours.textPrimary,
+            title: Text(label, style: AppTextStyles.body),
+            onTap: () => Navigator.pop(sheetContext, value),
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'Add to $mealType',
+                  style: AppTextStyles.title.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              option(
+                _AddAction.search,
+                const Icon(AppIcons.searchRounded),
+                'Search foods',
+              ),
+              option(
+                _AddAction.scan,
+                const BarcodeScannerSymbolIcon(size: 22),
+                'Scan a barcode',
+              ),
+              option(
+                _AddAction.quickAdd,
+                const Icon(Icons.bolt_rounded),
+                'Quick add calories',
+              ),
+              option(
+                _AddAction.copy,
+                const Icon(Icons.content_copy_rounded),
+                'Copy $mealType from ${_previousDayLabel()}',
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _AddAction.search:
+        await _openSearchForMeal(mealType);
+      case _AddAction.scan:
+        await _openScannerForMeal(mealType);
+      case _AddAction.quickAdd:
+        await _promptQuickAdd(mealType);
+      case _AddAction.copy:
+        if (!_isCopying) await _copyFromPreviousDay(mealType: mealType);
+    }
   }
 
   List<_DiaryMealDisplayEntry> _buildMealDisplayEntries(
@@ -815,399 +597,137 @@ class _DiaryPageState extends State<DiaryPage>
   Widget _buildMealItemRow(DiaryMealItem item) {
     final calories = item.calories;
     final caloriesLabel = calories == null
-        ? '-- kcal'
-        : calories == calories.roundToDouble()
-        ? '${calories.toStringAsFixed(0)} kcal'
-        : '${calories.toStringAsFixed(1)} kcal';
+        ? '--'
+        : CalorieBreakdownCard.formatCalories(calories);
     final servingSize = item.servingSize;
-    final servingSizeLabel = servingSize == null || servingSize <= 0
-        ? null
-        : '${servingSize}g';
     final quantity = item.quantity;
-    final quantityLabel = quantity == null
-        ? null
-        : quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toStringAsFixed(1);
+    final details = <String>[
+      if (quantity != null)
+        '${quantity == quantity.roundToDouble() ? quantity.toStringAsFixed(0) : quantity.toStringAsFixed(1)} ×',
+      if (servingSize != null && servingSize > 0) '${servingSize}g',
+      if (item.isPending) 'Waiting to sync',
+    ].join(' ');
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  item.name,
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadii.chip),
+      onTap: item.isPending ? null : () => _openEditMealItem(item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            if (item.isPending) ...[
+              const Icon(
+                Icons.cloud_upload_outlined,
+                size: 16,
+                color: AppColours.accentHydration,
               ),
-              const SizedBox(width: 16),
-              Text(
-                caloriesLabel,
-                textAlign: TextAlign.right,
-                style: AppTextStyles.label.copyWith(
-                  color: AppColours.onDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body.copyWith(fontSize: 15),
+                  ),
+                  if (details.isNotEmpty)
+                    Text(
+                      details,
+                      style: AppTextStyles.bodyMuted.copyWith(
+                        color: item.isPending
+                            ? AppColours.accentHydration
+                            : _mutedText,
+                        fontSize: 13,
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (servingSizeLabel != null && servingSizeLabel.isNotEmpty)
-                Text(
-                  'Serving size: $servingSizeLabel',
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                    fontSize: 14,
-                  ),
-                ),
-              if (quantityLabel != null)
-                Text(
-                  'Quantity: $quantityLabel',
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: _mutedText,
-                    fontSize: 14,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              if (item.isPending) ...[
-                const Icon(
-                  Icons.cloud_upload_outlined,
-                  size: 18,
-                  color: AppColours.accentHydration,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Waiting to sync',
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: AppColours.accentHydration,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ] else
-                const Spacer(),
-              if (!item.isPending)
-                TextButton.icon(
-                  onPressed: () => _openEditMealItem(item),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColours.primary,
-                    backgroundColor: AppColours.primary.withValues(alpha: 0.10),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(AppIcons.editOutlined, size: 18),
-                  label: const Text('Edit'),
-                ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: 12),
+            Text(
+              caloriesLabel,
+              style: AppTextStyles.body.copyWith(
+                color: _mutedText,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSavedMealGroupRow(_DiaryMealGroup group) {
     final isExpanded = _expandedMealGroupIds.contains(group.groupId);
-    final calories = group.totalCalories;
-    final caloriesLabel = calories == calories.roundToDouble()
-        ? '${calories.toStringAsFixed(0)} kcal'
-        : '${calories.toStringAsFixed(1)} kcal';
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              setState(() {
-                if (isExpanded) {
-                  _expandedMealGroupIds.remove(group.groupId);
-                } else {
-                  _expandedMealGroupIds.add(group.groupId);
-                }
-              });
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColours.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      AppIcons.restaurantMenuRounded,
-                      color: AppColours.primary,
-                      size: 20,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.chip),
+          onTap: () {
+            setState(() {
+              if (isExpanded) {
+                _expandedMealGroupIds.remove(group.groupId);
+              } else {
+                _expandedMealGroupIds.add(group.groupId);
+              }
+            });
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                const Icon(
+                  AppIcons.restaurantMenuRounded,
+                  color: _mutedText,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    group.groupName,
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      group.groupName,
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  CalorieBreakdownCard.formatCalories(group.totalCalories),
+                  style: AppTextStyles.body.copyWith(
+                    color: _mutedText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 12),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        caloriesLabel,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.label.copyWith(
-                          color: AppColours.onDark,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        isExpanded
-                            ? AppIcons.expandLessRounded
-                            : AppIcons.expandMoreRounded,
-                        color: _mutedText,
-                        size: 22,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+                Icon(
+                  isExpanded
+                      ? AppIcons.expandLessRounded
+                      : AppIcons.expandMoreRounded,
+                  color: _mutedText,
+                  size: 20,
+                ),
+              ],
             ),
           ),
-          if (isExpanded) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: Column(
-                children: [
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: AppColours.dividerLightMuted.withValues(alpha: 0.7),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final (index, item) in group.items.indexed) ...[
-                    _buildMealItemRow(item),
-                    if (index != group.items.length - 1)
-                      const SizedBox(height: 10),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomNav(BuildContext context) {
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-      child: Container(
-        height: 94,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.98),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _panelBorder),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColours.shadowPanel,
-              blurRadius: 24,
-              offset: Offset(0, 12),
-            ),
-          ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.homeOutlined,
-                activeIcon: AppIcons.homeRounded,
-                label: 'Home',
-                selected: false,
-                onTap: () => _openRootRoute(context, HomePage.routeName),
-              ),
+        if (isExpanded)
+          Padding(
+            padding: const EdgeInsets.only(left: 22),
+            child: Column(
+              children: [
+                for (final item in group.items) _buildMealItemRow(item),
+              ],
             ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.menuBookOutlined,
-                activeIcon: AppIcons.menuBookRounded,
-                label: 'Diary',
-                selected: true,
-                onTap: () {},
-              ),
-            ),
-            _buildCenterNavAction(context),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.calendarMonthOutlined,
-                activeIcon: AppIcons.calendarMonthRounded,
-                label: 'Plans',
-                selected: false,
-                onTap: () => _openRootRoute(context, PlansPage.routeName),
-              ),
-            ),
-            Expanded(
-              child: _buildNavDestination(
-                icon: AppIcons.personOutlineRounded,
-                activeIcon: AppIcons.personRounded,
-                label: 'Profile',
-                selected: false,
-                onTap: () => _openRootRoute(context, ProfilePage.routeName),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterNavAction(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openScannerForMeal(null),
-      child: SizedBox(
-        width: 68,
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: AppColours.primary,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColours.primary.withValues(alpha: 0.30),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const BarcodeScannerSymbolIcon(size: 28),
-                  Text(
-                    'Scan',
-                    style: AppTextStyles.label.copyWith(
-                      color: AppColours.onDark,
-                      fontSize: 11,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openRootRoute(BuildContext context, String routeName) {
-    Navigator.of(context).pushNamedAndRemoveUntil(routeName, (route) => false);
-  }
-
-  Widget _buildNavDestination({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              selected ? activeIcon : icon,
-              size: 28,
-              color: selected ? AppColours.primary : _mutedText,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label.copyWith(
-                color: selected ? AppColours.primary : _mutedText,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMealShortcutButton({
-    required IconData icon,
-    required String label,
-    required Color accent,
-    required VoidCallback? onPressed,
-  }) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: accent,
-        minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      icon: Icon(icon, size: 18),
-      label: Text(
-        label,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.button.copyWith(fontSize: 14, color: accent),
-      ),
+          ),
+      ],
     );
   }
 
@@ -1452,30 +972,10 @@ class _DiaryPageState extends State<DiaryPage>
     );
 
     if (_isSameCalendarDay(normalizedSelected, normalizedToday)) {
-      return "Today's calorie breakdown";
+      return "Today's calories";
     }
 
-    return "${_weekdayLabel(normalizedSelected)} ${_ordinalDay(normalizedSelected.day)}'s calorie breakdown";
-  }
-
-  String _formatSelectedDateLabel() {
-    final selected = DateTime(
-      _selectedDate.year,
-      _selectedDate.month,
-      _selectedDate.day,
-    );
-    final today = DateTime.now();
-    final normalizedToday = DateTime(today.year, today.month, today.day);
-    final yesterday = normalizedToday.subtract(const Duration(days: 1));
-
-    if (_isSameCalendarDay(selected, normalizedToday)) {
-      return 'Today';
-    }
-    if (_isSameCalendarDay(selected, yesterday)) {
-      return 'Yesterday';
-    }
-
-    return _fullDateLabel(selected);
+    return "${_weekdayLabel(normalizedSelected)} ${_ordinalDay(normalizedSelected.day)}";
   }
 
   String _formatWeekRangeLabel(DateTime start, DateTime end) {
@@ -1495,14 +995,14 @@ class _DiaryPageState extends State<DiaryPage>
     ];
 
     if (start.year == end.year && start.month == end.month) {
-      return '${months[start.month - 1]} ${start.day}-${end.day}';
+      return '${start.day}–${end.day} ${months[start.month - 1]}';
     }
 
     if (start.year == end.year) {
-      return '${months[start.month - 1]} ${start.day} - ${months[end.month - 1]} ${end.day}';
+      return '${start.day} ${months[start.month - 1]} – ${end.day} ${months[end.month - 1]}';
     }
 
-    return '${months[start.month - 1]} ${start.day}, ${start.year} - ${months[end.month - 1]} ${end.day}, ${end.year}';
+    return '${start.day} ${months[start.month - 1]} ${start.year} – ${end.day} ${months[end.month - 1]} ${end.year}';
   }
 
   String _shortWeekdayLabel(DateTime date) {
@@ -1586,6 +1086,8 @@ class _DiaryPageState extends State<DiaryPage>
     return value.toStringAsFixed(1);
   }
 }
+
+enum _AddAction { search, scan, quickAdd, copy }
 
 class _DiarySnapshot {
   const _DiarySnapshot({

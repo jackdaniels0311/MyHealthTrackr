@@ -290,8 +290,8 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -308,7 +308,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             title,
             style: AppTextStyles.title.copyWith(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 10),
@@ -341,7 +341,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   disabledBackgroundColor: AppColours.primary.withValues(
                     alpha: 0.45,
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: Text(
                   isPermissionPending
@@ -360,9 +360,10 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             child: OutlinedButton.icon(
               onPressed: _isHandlingBarcode ? null : _openManualSearch,
               style: OutlinedButton.styleFrom(
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
-                side: const BorderSide(color: AppColours.borderLight),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               icon: const Icon(AppIcons.searchRounded),
               label: const Text('Search manually'),
@@ -389,7 +390,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
               width: 260,
               height: 260,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColours.primary, width: 3),
               ),
             ),
@@ -471,7 +472,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   'We could not match that barcode',
                   style: AppTextStyles.title.copyWith(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -489,9 +490,10 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(true),
                         style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColours.surfaceRaised,
                           foregroundColor: AppColours.onDark,
-                          side: const BorderSide(color: AppColours.borderLight),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Try again'),
                       ),
@@ -503,7 +505,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColours.primary,
                           foregroundColor: AppColours.onDark,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Close'),
                       ),
@@ -538,8 +540,8 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         margin: const EdgeInsets.symmetric(horizontal: 24),
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(28),
+          color: AppColours.secondary,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColours.panelBorder),
         ),
         child: Column(
@@ -552,7 +554,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   : 'Camera unavailable',
               style: AppTextStyles.title.copyWith(
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),

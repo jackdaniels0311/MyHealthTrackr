@@ -6,6 +6,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -108,16 +109,6 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.95, -1.0),
-            size: 220,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.45),
-            size: 200,
-            colour: AppColours.primary.withValues(alpha: 0.08),
-          ),
           SafeArea(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -170,19 +161,19 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
                 value: goal.goalType,
                 icon: AppIcons.flagRounded,
               ),
-              const SizedBox(height: 16),
+              const AppRowDivider(),
               _DetailRow(
                 label: 'Target weight',
                 value: '${UserGoal.formatWeight(goal.goalWeightKg)} kg',
                 icon: AppIcons.monitorWeightOutlined,
               ),
-              const SizedBox(height: 16),
+              const AppRowDivider(),
               _DetailRow(
                 label: 'Weekly goal',
                 value: goal.weeklyGoalLabel,
                 icon: AppIcons.trendingUpRounded,
               ),
-              const SizedBox(height: 16),
+              const AppRowDivider(),
               _DetailRow(
                 label: 'Target date',
                 value: UserGoal.formatDate(goal.goalDate),
@@ -202,7 +193,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
                 value: '${UserGoal.formatWeight(goal.goalStartWeightKg)} kg',
                 icon: AppIcons.fitnessCenterRounded,
               ),
-              const SizedBox(height: 16),
+              const AppRowDivider(),
               _DetailRow(
                 label: 'Goal created',
                 value: goal.goalStartDate == null
@@ -216,7 +207,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
         const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 48,
           child: ElevatedButton(
             onPressed: () => _openGoalWizard(isEditingGoal: true),
             style: ElevatedButton.styleFrom(
@@ -224,7 +215,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
               foregroundColor: AppColours.onDark,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
             ),
             child: Text(
@@ -236,14 +227,15 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
-          height: 56,
+          height: 48,
           child: OutlinedButton(
             onPressed: () => Navigator.pop(context),
             style: OutlinedButton.styleFrom(
+              backgroundColor: AppColours.surfaceRaised,
               foregroundColor: AppColours.onDark,
-              side: BorderSide(color: AppColours.borderLight),
+              side: BorderSide.none,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
             ),
             child: Text(
@@ -264,10 +256,9 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            decoration: BoxDecoration(
-              color: AppColours.secondary,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _panelBorder),
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: IconButton(
               onPressed: () => Navigator.pop(context),
@@ -283,10 +274,10 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Current Goal',
+                  'Current goal',
                   style: AppTextStyles.headline.copyWith(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -310,10 +301,10 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
   Widget _buildErrorState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -329,7 +320,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
             'Unable to load goal',
             style: AppTextStyles.title.copyWith(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -344,14 +335,14 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
-            height: 52,
+            height: 48,
             child: ElevatedButton(
               onPressed: _loadGoal,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
                 foregroundColor: AppColours.onDark,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: Text(
@@ -368,10 +359,10 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -395,7 +386,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
             'No goal set yet',
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -409,14 +400,14 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
-            height: 56,
+            height: 48,
             child: ElevatedButton(
               onPressed: () => _openGoalWizard(isEditingGoal: false),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
                 foregroundColor: AppColours.onDark,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: Text(
@@ -435,57 +426,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
     required String subtitle,
     required Widget child,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _panelBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: AppTextStyles.bodyMuted.copyWith(
-              color: _mutedText,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 18),
-          child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
-    );
+    return AppDetailSection(title: title, subtitle: subtitle, child: child);
   }
 }
 
@@ -502,49 +443,6 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColours.primary.withValues(alpha: 0.14),
-            ),
-            child: Icon(icon, color: AppColours.primary, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColours.textSubtle,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return AppDetailRow(label: label, value: value, icon: icon);
   }
 }

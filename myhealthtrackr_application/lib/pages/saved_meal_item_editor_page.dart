@@ -85,16 +85,6 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.9, -1.0),
-            size: 180,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.7),
-            size: 220,
-            colour: AppColours.accentHydration.withValues(alpha: 0.08),
-          ),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -129,7 +119,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                       child: Text(
                         _isSaving
@@ -151,17 +141,16 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
     return GestureDetector(
       onTap: _isSaving ? null : () => Navigator.of(context).pop(),
       child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColours.secondary.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColours.borderLight),
+        width: 40,
+        height: 40,
+        decoration: const BoxDecoration(
+          color: AppColours.surfaceRaised,
+          shape: BoxShape.circle,
         ),
         child: Icon(
           AppIcons.arrowBackRounded,
           color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-          size: 26,
+          size: 22,
         ),
       ),
     );
@@ -172,8 +161,8 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -190,7 +179,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
             _displayName,
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (_subtitle != null) ...[
@@ -329,8 +318,8 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -412,32 +401,12 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
         fontWeight: FontWeight.w700,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
       ),
     );
   }

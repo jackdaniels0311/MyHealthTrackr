@@ -6,6 +6,7 @@ import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 
 const _currentWeightAccent = AppColours.accentFat;
 const _progressAccent = AppColours.accentLime;
@@ -38,36 +39,16 @@ class WeightProgressCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
+      decoration: AppCard.decoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColours.accentHydration.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  AppIcons.monitorWeightOutlined,
-                  color: AppColours.accentHydration,
-                  size: 22,
-                ),
+              const AppIconTile(
+                icon: AppIcons.monitorWeightOutlined,
+                colour: AppColours.accentHydration,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -76,14 +57,14 @@ class WeightProgressCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.title.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (sortedEntries.isEmpty)
             const _EmptyWeightProgressState()
           else ...[
@@ -91,17 +72,17 @@ class WeightProgressCard extends StatelessWidget {
               builder: (context, constraints) {
                 final tiles = [
                   _WeightStatTile(
-                    label: 'Starting weight',
+                    label: 'Start',
                     value: '${_formatWeight(firstWeight!)} kg',
                     accent: AppColours.primary,
                   ),
                   _WeightStatTile(
-                    label: 'Current weight',
+                    label: 'Current',
                     value: '${_formatWeight(latestWeight!)} kg',
                     accent: _currentWeightAccent,
                   ),
                   _WeightStatTile(
-                    label: 'Progress',
+                    label: 'Change',
                     value: _formatWeightDelta(weightChange),
                     accent: _progressAccent,
                   ),
@@ -114,7 +95,7 @@ class WeightProgressCard extends StatelessWidget {
                       for (var index = 0; index < tiles.length; index++) ...[
                         Expanded(child: tiles[index]),
                         if (index != tiles.length - 1)
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                       ],
                     ],
                   ),
@@ -133,14 +114,11 @@ class WeightProgressCard extends StatelessWidget {
             child: FilledButton(
               onPressed: onLogCurrentWeight,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColours.primary,
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
-                disabledBackgroundColor: AppColours.primary.withValues(
-                  alpha: 0.45,
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                minimumSize: const Size.fromHeight(44),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: FittedBox(
@@ -149,13 +127,16 @@ class WeightProgressCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(AppIcons.monitorWeightOutlined, size: 20),
+                    const Icon(Icons.add_rounded, size: 20),
                     const SizedBox(width: 8),
                     Text(
                       'Log weight',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.button,
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -284,7 +265,7 @@ class _WeightTrendChartState extends State<_WeightTrendChart> {
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           decoration: BoxDecoration(
             color: AppColours.background.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColours.dividerLight),
           ),
           child: Column(
@@ -542,18 +523,13 @@ class _EmptyWeightProgressState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColours.background.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Text(
-        'You do not have any recorded weight entries yet. Use the button below to add your first weigh-in and start building your progress timeline.',
+        'No weigh-ins yet. Log your weight to start a progress chart.',
         style: AppTextStyles.bodyMuted.copyWith(
-          color: AppColours.textMuted,
-          fontSize: 15,
+          color: AppColours.textSubtle,
+          fontSize: 14,
         ),
       ),
     );
@@ -573,47 +549,44 @@ class _WeightStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 102),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColours.background.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
             Container(
-              width: 10,
-              height: 10,
+              width: 7,
+              height: 7,
               decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
             ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label.copyWith(
-                color: AppColours.textSubtle,
-                fontSize: 12,
-              ),
-            ),
-            const Spacer(),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+            const SizedBox(width: 6),
+            Flexible(
               child: Text(
-                value,
-                style: AppTextStyles.title.copyWith(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColours.textSubtle,
+                  fontSize: 13,
+                  letterSpacing: 0,
                 ),
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

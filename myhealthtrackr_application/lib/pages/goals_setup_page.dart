@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -307,8 +308,8 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               Text(
                 widget.isEditingGoal ? 'Update goal' : 'Set goals',
                 style: AppTextStyles.headline.copyWith(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
@@ -328,13 +329,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColours.secondary.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: AppColours.primary.withValues(alpha: 0.25),
-                      ),
+                      color: AppColours.secondary,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColours.panelBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,7 +342,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                           step.title,
                           style: AppTextStyles.title.copyWith(
                             fontSize: 28,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -367,14 +366,17 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                   if (_currentStep > 0)
                     Expanded(
                       child: SizedBox(
-                        height: 56,
+                        height: 48,
                         child: OutlinedButton(
                           onPressed: _isSubmitting ? null : _goBack,
                           style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColours.surfaceRaised,
                             foregroundColor: AppColours.onDark,
-                            side: BorderSide(color: AppColours.borderLight),
+                            side: BorderSide.none,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.inner,
+                              ),
                             ),
                           ),
                           child: Text(
@@ -387,7 +389,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                   if (_currentStep > 0) const SizedBox(width: 14),
                   Expanded(
                     child: SizedBox(
-                      height: 56,
+                      height: 48,
                       child: ElevatedButton(
                         onPressed: _canAdvance ? _goNext : null,
                         style: ElevatedButton.styleFrom(
@@ -397,7 +399,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                               .withValues(alpha: 0.5),
                           disabledForegroundColor: AppColours.textHigh,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadii.inner),
                           ),
                         ),
                         child: _isSubmitting
@@ -489,6 +491,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _selectedGoalType,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
@@ -516,11 +519,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -577,11 +580,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,
@@ -609,7 +612,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: AppColours.inputFill,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: _selectedGoalDate == null
                 ? AppColours.transparent
@@ -673,6 +676,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<double>(
+          isExpanded: true,
           initialValue: _selectedWeeklyGoal,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
@@ -700,11 +704,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
               color: AppColours.textFaint,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
               borderSide: const BorderSide(
                 color: AppColours.primary,
                 width: 1.5,

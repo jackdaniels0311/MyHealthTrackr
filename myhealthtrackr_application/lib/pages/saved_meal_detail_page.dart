@@ -38,16 +38,6 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       backgroundColor: AppColours.background,
       body: Stack(
         children: [
-          _buildBackdropAccent(
-            alignment: const Alignment(-0.9, -1.0),
-            size: 180,
-            colour: AppColours.primary.withValues(alpha: 0.10),
-          ),
-          _buildBackdropAccent(
-            alignment: const Alignment(1.0, -0.7),
-            size: 220,
-            colour: AppColours.accentHydration.withValues(alpha: 0.08),
-          ),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -80,17 +70,16 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
         GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: const Icon(
               AppIcons.arrowBackRounded,
               color: AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -103,7 +92,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
                 'Meal details',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -126,8 +115,8 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(28),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -144,7 +133,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
             _meal.name,
             style: AppTextStyles.headline.copyWith(
               fontSize: 30,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -278,7 +267,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
               foregroundColor: AppColours.onDark,
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             icon: const Icon(AppIcons.editOutlined, size: 18),
             label: const Text('Edit meal'),
@@ -290,9 +279,10 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
           child: OutlinedButton.icon(
             onPressed: _isDeleting ? null : _confirmDelete,
             style: OutlinedButton.styleFrom(
+              backgroundColor: AppColours.surfaceRaised,
               foregroundColor: AppColours.danger,
-              side: const BorderSide(color: AppColours.danger),
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              side: BorderSide.none,
+              padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             icon: const Icon(AppIcons.closeRounded, size: 18),
             label: Text(_isDeleting ? 'Deleting...' : 'Delete meal'),
@@ -307,8 +297,8 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -353,26 +343,6 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
           style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
-      ),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 
@@ -290,17 +291,16 @@ class _Header extends StatelessWidget {
             child: GestureDetector(
               onTap: onBack,
               child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColours.secondary.withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColours.borderLight),
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColours.surfaceRaised,
+                  shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   AppIcons.arrowBackRounded,
                   color: AppColours.onDark,
-                  size: 26,
+                  size: 22,
                 ),
               ),
             ),
@@ -315,7 +315,7 @@ class _Header extends StatelessWidget {
                 'Trends',
                 style: AppTextStyles.title.copyWith(
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -353,15 +353,15 @@ class _RangeSelector extends StatelessWidget {
               selected: range == selected,
               onSelected: (_) => onChanged(range),
               showCheckmark: false,
-              backgroundColor: AppColours.secondary,
-              selectedColor: AppColours.primary,
+              backgroundColor: AppColours.transparent,
+              selectedColor: AppColours.surfaceRaised,
               side: BorderSide(
                 color: range == selected
-                    ? AppColours.primary
-                    : AppColours.borderLight,
+                    ? AppColours.surfaceRaised
+                    : AppColours.panelBorder,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadii.chip),
               ),
               labelStyle: AppTextStyles.label.copyWith(
                 fontSize: 14,
@@ -389,8 +389,8 @@ class _Panel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -440,7 +440,7 @@ class _PanelTitle extends StatelessWidget {
                 title,
                 style: AppTextStyles.title.copyWith(
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               if (subtitle != null)
@@ -703,7 +703,7 @@ class _AverageTile extends StatelessWidget {
               value,
               style: AppTextStyles.title.copyWith(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -887,7 +887,7 @@ class _BarTrendChart extends StatelessWidget {
                         style: AppTextStyles.label.copyWith(
                           color: colour,
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -1008,7 +1008,7 @@ class _MacroTrendChart extends StatelessWidget {
                       style: AppTextStyles.label.copyWith(
                         color: series[spots[i].barIndex].$2,
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

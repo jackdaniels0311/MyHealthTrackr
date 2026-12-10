@@ -4,6 +4,7 @@ import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -86,11 +87,11 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
           child: OutlinedButton(
             onPressed: _busy || !widget.enabled ? null : _continueWithGoogle,
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               backgroundColor: AppColours.inputFill,
               side: BorderSide.none,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
             ),
             child: _busy

@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
@@ -74,16 +75,6 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
         backgroundColor: AppColours.background,
         body: Stack(
           children: [
-            _buildBackdropAccent(
-              alignment: const Alignment(-0.9, -1.0),
-              size: 180,
-              colour: AppColours.primary.withValues(alpha: 0.10),
-            ),
-            _buildBackdropAccent(
-              alignment: const Alignment(1.0, -0.7),
-              size: 220,
-              colour: AppColours.accentHydration.withValues(alpha: 0.08),
-            ),
             SafeArea(
               bottom: false,
               child: SingleChildScrollView(
@@ -109,7 +100,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                           foregroundColor: AppColours.onDark,
                           disabledBackgroundColor: AppColours.primary
                               .withValues(alpha: 0.45),
-                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: Text(
                           _isSaving
@@ -126,11 +117,10 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                       child: OutlinedButton(
                         onPressed: _isSaving ? null : _handleBackNavigation,
                         style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColours.surfaceRaised,
                           foregroundColor: AppColours.onDark,
-                          side: BorderSide(
-                            color: AppColours.primary.withValues(alpha: 0.55),
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          side: BorderSide.none,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Back'),
                       ),
@@ -151,17 +141,16 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
         GestureDetector(
           onTap: _isSaving ? null : _handleBackNavigation,
           child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColours.secondary.withValues(alpha: 0.88),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColours.borderLight),
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColours.surfaceRaised,
+              shape: BoxShape.circle,
             ),
             child: Icon(
               AppIcons.arrowBackRounded,
               color: _isSaving ? AppColours.textSubtle : AppColours.onDark,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
@@ -174,7 +163,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                 _pageTitle,
                 style: AppTextStyles.title.copyWith(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -194,7 +183,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
 
   Widget _buildMealNameCard() {
     return _buildSectionCard(
-      title: 'Meal Details',
+      title: 'Meal details',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -218,6 +207,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           _buildFieldLabel('Meal type'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue:
                 MealLoggingService.calorieMealTypes.contains(_selectedMealType)
                 ? _selectedMealType
@@ -231,7 +221,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
               fontWeight: FontWeight.w600,
             ),
             decoration: _inputDecoration(
-              hintText: 'Choose when this meal is usually logged',
+              hintText: 'Choose a meal',
               suffixText: null,
             ),
             items: MealLoggingService.calorieMealTypes
@@ -253,7 +243,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
 
   Widget _buildNutritionSummary(_MealTotals totals) {
     return _buildSectionCard(
-      title: 'Nutrition Summary',
+      title: 'Nutrition summary',
       child: Column(
         children: [
           NutritionBreakdownCard(
@@ -308,11 +298,10 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
             child: OutlinedButton.icon(
               onPressed: _isSaving ? null : _addItem,
               style: OutlinedButton.styleFrom(
+                backgroundColor: AppColours.surfaceRaised,
                 foregroundColor: AppColours.onDark,
-                side: BorderSide(
-                  color: AppColours.primary.withValues(alpha: 0.55),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               icon: const Icon(AppIcons.searchRounded, size: 20),
               label: const Text('Add food item'),
@@ -388,7 +377,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                     vertical: 10,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 icon: const Icon(AppIcons.editOutlined, size: 18),
@@ -398,14 +387,15 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
               OutlinedButton.icon(
                 onPressed: _isSaving ? null : () => _removeItem(index),
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColours.surfaceRaised,
                   foregroundColor: AppColours.danger,
-                  side: const BorderSide(color: AppColours.danger),
+                  side: BorderSide.none,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
                 ),
                 icon: const Icon(AppIcons.closeRounded, size: 18),
@@ -423,8 +413,8 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
-        color: AppColours.secondary.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColours.panelBorder),
         boxShadow: const [
           BoxShadow(
@@ -501,32 +491,12 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
         fontWeight: FontWeight.w700,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
-      ),
-    );
-  }
-
-  Widget _buildBackdropAccent({
-    required Alignment alignment,
-    required double size,
-    required Color colour,
-  }) {
-    return Align(
-      alignment: alignment,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [colour, AppColours.transparent]),
-          ),
-        ),
       ),
     );
   }

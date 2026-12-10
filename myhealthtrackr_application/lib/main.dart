@@ -98,7 +98,101 @@ class _MyAppState extends State<MyApp> {
         ),
         primaryColor: AppColours.primary,
         scaffoldBackgroundColor: AppColours.background,
-        tabBarTheme: const TabBarThemeData(indicatorColor: AppColours.primary),
+        tabBarTheme: const TabBarThemeData(
+          indicatorColor: AppColours.primary,
+          dividerColor: AppColours.panelBorder,
+        ),
+        dividerTheme: const DividerThemeData(color: AppColours.panelBorder),
+        // Buttons share one shape: 14px corners, 46px tall, semibold label.
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColours.primary,
+            foregroundColor: AppColours.onDark,
+            minimumSize: const Size(0, 46),
+            textStyle: AppTextStyles.button.copyWith(fontSize: 15),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColours.primary,
+            foregroundColor: AppColours.onDark,
+            elevation: 0,
+            minimumSize: const Size(0, 46),
+            textStyle: AppTextStyles.button.copyWith(fontSize: 15),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColours.onDark,
+            backgroundColor: AppColours.surfaceRaised,
+            side: BorderSide.none,
+            minimumSize: const Size(0, 46),
+            textStyle: AppTextStyles.button.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: AppColours.primary,
+            textStyle: AppTextStyles.button.copyWith(fontSize: 15),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColours.inputFill,
+          hintStyle: AppTextStyles.bodyMuted.copyWith(
+            color: AppColours.textSubtle,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColours.primary),
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: AppColours.secondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: AppColours.secondary,
+          showDragHandle: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+        ),
+        appBarTheme: AppBarTheme(
+          backgroundColor: AppColours.background,
+          surfaceTintColor: AppColours.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          titleTextStyle: AppTextStyles.title.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: AppColours.primary,
+        ),
         textSelectionTheme: TextSelectionThemeData(
           cursorColor: AppColours.primary,
           selectionColor: AppColours.primary.withValues(alpha: 0.35),
