@@ -4,6 +4,7 @@ final class AppIcons {
   AppIcons._();
 
   static const IconData alternateEmailRounded = Icons.alternate_email_rounded;
+  static const IconData addRounded = Icons.add_rounded;
   static const IconData arrowBack = Icons.arrow_back;
   static const IconData arrowBackRounded = Icons.arrow_back_rounded;
   static const IconData badgeOutlined = Icons.badge_outlined;
@@ -87,7 +88,9 @@ final class AppIcons {
   static const IconData scaleRounded = Icons.scale_rounded;
   static const IconData scheduleRounded = Icons.schedule_rounded;
   static const IconData searchRounded = Icons.search_rounded;
+  static const IconData removeRounded = Icons.remove_rounded;
   static const IconData settingsOutlined = Icons.settings_outlined;
+  static const IconData tuneRounded = Icons.tune_rounded;
   static const IconData shieldOutlined = Icons.shield_outlined;
   static const IconData spaRounded = Icons.spa_rounded;
   static const IconData syncRounded = Icons.sync_rounded;

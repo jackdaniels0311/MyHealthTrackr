@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/services/health/activity_goals.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
-import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 
 const eatenColour = AppColours.accentMeal;
 const burnedColour = AppColours.activityBurned;
 const stepsColour = AppColours.activitySteps;
 const workoutColour = AppColours.activityWorkout;
-
-/// Daily step goal shown on progress bars.
-const int dailyStepGoal = 10000;
 
 /// Home's compact summary of today's activity: calories burned, steps
 /// and workout time in one row. Tapping it opens the Activity page, which
@@ -70,61 +67,90 @@ class ActivityCard extends StatelessWidget {
   }
 }
 
-/// Workouts, Burned and Steps side by side, as on Home's Activity card
-/// and the Activity page's Today section.
-class ActivityStatsRow extends StatelessWidget {
+/// Workouts, Burned and Steps side by side, each against the user's daily
+/// goal, as on Home's Activity card and the Activity page's Today section.
+class ActivityStatsRow extends StatefulWidget {
   const ActivityStatsRow({
     super.key,
     required this.burnedKcal,
     required this.steps,
     required this.workouts,
+    this.goals,
   });
 
   final double? burnedKcal;
   final int? steps;
   final List<HealthWorkout> workouts;
 
+  /// Defaults to [ActivityGoalsService.instance].
+  final ActivityGoalsService? goals;
+
+  @override
+  State<ActivityStatsRow> createState() => _ActivityStatsRowState();
+}
+
+class _ActivityStatsRowState extends State<ActivityStatsRow> {
+  ActivityGoalsService get _goals =>
+      widget.goals ?? ActivityGoalsService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _goals.initialize();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final stepCount = steps ?? 0;
-    final workoutTime = workouts.fold(
-      Duration.zero,
-      (sum, w) => sum + w.duration,
+    return ListenableBuilder(
+      listenable: _goals,
+      builder: (context, _) => _buildRow(_goals.goals),
     );
+  }
+
+  Widget _buildRow(ActivityGoals goals) {
+    final stepCount = widget.steps ?? 0;
+    final burned = widget.burnedKcal ?? 0;
+    final workoutMinutes = widget.workouts
+        .fold(Duration.zero, (sum, w) => sum + w.duration)
+        .inMinutes;
+    String number(num value) =>
+        CalorieBreakdownCard.formatCalories(value.toDouble());
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: _CompactStat(
+            key: const ValueKey('activity-stat-workouts'),
             icon: AppIcons.fitnessCenterRounded,
             colour: workoutColour,
             label: 'Workouts',
-            value: workouts.isEmpty
-                ? 'None'
-                : formatWorkoutDuration(workoutTime),
-            muted: workouts.isEmpty,
+            value: number(workoutMinutes),
+            suffix: ' / ${number(goals.workoutMinutes)} min',
+            progress: workoutMinutes / goals.workoutMinutes,
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: _CompactStat(
+            key: const ValueKey('activity-stat-burned'),
             icon: AppIcons.localFireDepartmentRounded,
             colour: burnedColour,
             label: 'Burned',
-            value: CalorieBreakdownCard.formatCalories(burnedKcal ?? 0),
-            suffix: ' kcal',
+            value: number(burned),
+            suffix: ' / ${number(goals.burnedKcal)} kcal',
+            progress: burned / goals.burnedKcal,
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: _CompactStat(
+            key: const ValueKey('activity-stat-steps'),
             icon: AppIcons.directionsWalkRounded,
             colour: stepsColour,
             label: 'Steps',
-            value: CalorieBreakdownCard.formatCalories(stepCount.toDouble()),
-            suffix:
-                ' / ${CalorieBreakdownCard.formatCalories(dailyStepGoal.toDouble())}',
-            progress: stepCount / dailyStepGoal,
+            value: number(stepCount),
+            suffix: ' / ${number(goals.steps)}',
+            progress: stepCount / goals.steps,
           ),
         ),
       ],
@@ -134,13 +160,13 @@ class ActivityStatsRow extends StatelessWidget {
 
 class _CompactStat extends StatelessWidget {
   const _CompactStat({
+    super.key,
     required this.icon,
     required this.colour,
     required this.label,
     required this.value,
     this.suffix,
-    this.progress,
-    this.muted = false,
+    required this.progress,
   });
 
   /// Smaller muted text after the value, e.g. " / 10,000".
@@ -150,8 +176,7 @@ class _CompactStat extends StatelessWidget {
   final Color colour;
   final String label;
   final String value;
-  final double? progress;
-  final bool muted;
+  final double progress;
 
   /// Laid out like the protein, carbs and fat columns on Home: a tinted
   /// icon tile and label, a large value with a muted suffix, then a bar.
@@ -202,14 +227,12 @@ class _CompactStat extends StatelessWidget {
             style: AppTextStyles.title.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: muted ? AppColours.textSubtle : AppColours.textPrimary,
+              color: AppColours.textPrimary,
             ),
           ),
         ),
-        if (progress != null) ...[
-          const SizedBox(height: 10),
-          ProgressTrack(fraction: progress!, colour: colour, height: 4),
-        ],
+        const SizedBox(height: 10),
+        ProgressTrack(fraction: progress, colour: colour, height: 4),
       ],
     );
   }

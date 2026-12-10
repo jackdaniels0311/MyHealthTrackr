@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
+import 'package:myhealthtrackr/services/health/activity_goals.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/pages/activity_page.dart';
@@ -122,6 +123,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    ActivityGoalsService.instance = ActivityGoalsService();
     store = FakeHealthStore();
     service = HealthSyncService(store: store, clock: () => now);
     known = [];
@@ -530,9 +532,9 @@ void main() {
           ),
         ),
       );
-      expect(find.text('420 kcal'), findsOneWidget);
+      expect(find.text('420 / 500 kcal'), findsOneWidget);
       expect(find.text('6,480 / 10,000'), findsOneWidget);
-      expect(find.text('42 min'), findsOneWidget);
+      expect(find.text('42 / 60 min'), findsOneWidget);
       expect(find.text('Eaten'), findsNothing);
       await tester.tap(find.text('Activity'));
       expect(tapped, isTrue);
@@ -559,8 +561,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Today'), findsWidgets);
-      expect(find.text('312 kcal'), findsOneWidget);
+      expect(find.text('312 / 500 kcal'), findsOneWidget);
       expect(find.text('6,480 / 10,000'), findsOneWidget);
+      expect(find.text('50 / 60 min'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
       expect(find.text('Burned'), findsWidgets);
       expect(find.text('Eaten vs burned'), findsNothing);
@@ -586,6 +589,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No active calories this week yet.'), findsOneWidget);
       expect(find.text('No steps recorded this week yet.'), findsOneWidget);
+    });
+
+    testWidgets('daily goals can be changed from the Activity page', (
+      tester,
+    ) async {
+      await service.turnOn();
+      tester.view.physicalSize = const Size(1170, 4000);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: ActivityPage(service: service)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('312 / 500 kcal'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('activity-goals-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Daily goals'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('activity-goal-burned-plus')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('activity-goal-burned-plus')));
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('activity-goal-workouts-minus')),
+      );
+      await tester.tap(find.byKey(const ValueKey('activity-goal-steps-plus')));
+      await tester.pump();
+      expect(find.text('600'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('activity-goals-save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('312 / 600 kcal'), findsOneWidget);
+      expect(find.text('0 / 55 min'), findsOneWidget);
+      expect(find.text('6,480 / 10,500'), findsOneWidget);
+
+      // Saved for next time.
+      final reloaded = ActivityGoalsService();
+      await reloaded.initialize();
+      expect(
+        reloaded.goals,
+        const ActivityGoals(workoutMinutes: 55, burnedKcal: 600, steps: 10500),
+      );
+    });
+
+    test('saved goals outside the allowed range are clamped', () async {
+      SharedPreferences.setMockInitialValues({
+        'activity_goals.v1':
+            '{"workout_minutes": 0, "burned_kcal": 99999, "steps": 8000}',
+      });
+      final goals = ActivityGoalsService();
+      await goals.initialize();
+      expect(goals.goals.workoutMinutes, ActivityGoals.workoutMinutesRange.min);
+      expect(goals.goals.burnedKcal, ActivityGoals.burnedKcalRange.max);
+      expect(goals.goals.steps, 8000);
     });
   });
 }

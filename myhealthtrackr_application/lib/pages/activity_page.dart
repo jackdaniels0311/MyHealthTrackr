@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
+import 'package:myhealthtrackr/services/health/activity_goals.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/activity_card.dart';
+import 'package:myhealthtrackr/widgets/activity_goals_sheet.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
@@ -17,10 +20,13 @@ import 'package:myhealthtrackr/widgets/trend_range_selector.dart';
 /// Steps, workouts and calories burned from Apple Health or Health Connect:
 /// today, then a chosen period from 7 days to a year.
 class ActivityPage extends StatefulWidget {
-  const ActivityPage({super.key, this.service});
+  const ActivityPage({super.key, this.service, this.goals});
 
   /// Defaults to [HealthSyncService.instance].
   final HealthSyncService? service;
+
+  /// Defaults to [ActivityGoalsService.instance].
+  final ActivityGoalsService? goals;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
@@ -29,6 +35,8 @@ class ActivityPage extends StatefulWidget {
 class _ActivityPageState extends State<ActivityPage> {
   HealthSyncService get _service =>
       widget.service ?? HealthSyncService.instance;
+  ActivityGoalsService get _goals =>
+      widget.goals ?? ActivityGoalsService.instance;
 
   TrendRange _range = TrendRange.week;
   List<ActivityDay>? _activity;
@@ -41,6 +49,7 @@ class _ActivityPageState extends State<ActivityPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _goals.initialize();
     _load();
   }
 
@@ -59,6 +68,13 @@ class _ActivityPageState extends State<ActivityPage> {
     });
   }
 
+  Future<void> _editGoals() async {
+    await _goals.initialize();
+    if (!mounted) return;
+    final goals = await showActivityGoalsSheet(context, _goals.goals);
+    if (goals != null) await _goals.update(goals);
+  }
+
   void _selectRange(TrendRange range) {
     if (range == _range) return;
     setState(() => _range = range);
@@ -71,7 +87,7 @@ class _ActivityPageState extends State<ActivityPage> {
       backgroundColor: AppColours.background,
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: _service,
+          listenable: Listenable.merge([_service, _goals]),
           builder: (context, _) => RefreshIndicator(
             color: AppColours.primary,
             onRefresh: _load,
@@ -90,6 +106,15 @@ class _ActivityPageState extends State<ActivityPage> {
                   title: 'Activity',
                   subtitle: 'From ${_service.platform.label}',
                   onBack: () => Navigator.of(context).pop(),
+                  actions: [
+                    if (_service.enabled)
+                      SubPageIconButton(
+                        key: const ValueKey('activity-goals-button'),
+                        icon: AppIcons.tuneRounded,
+                        label: 'Daily goals',
+                        onPressed: _editGoals,
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 ..._buildBody(),
@@ -128,6 +153,7 @@ class _ActivityPageState extends State<ActivityPage> {
       ];
     }
 
+    final goals = _goals.goals;
     final today = activity.last;
     final week = activity.sublist(activity.length - TrendRange.week.days);
     final weekWorkouts = [
@@ -149,6 +175,7 @@ class _ActivityPageState extends State<ActivityPage> {
           burnedKcal: today.activeKcal,
           steps: today.steps,
           workouts: today.workouts,
+          goals: _goals,
         ),
       ),
       const SizedBox(height: 28),
@@ -177,6 +204,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 ],
                 colour: burnedColour,
                 unit: 'kcal',
+                goal: goals.burnedKcal.toDouble(),
                 emptyText: 'No active calories $period yet.',
               ),
             ),
@@ -194,7 +222,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 ],
                 colour: stepsColour,
                 unit: 'steps',
-                goal: dailyStepGoal.toDouble(),
+                goal: goals.steps.toDouble(),
                 emptyText: 'No steps recorded $period yet.',
               ),
             ),
