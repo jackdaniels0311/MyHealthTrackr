@@ -335,7 +335,10 @@ class FoodService {
     }
     var userId = session.userId;
     if (userId == null) {
-      final me = await _apiClient.getJson(AppConfig.userMeUri(), session: session);
+      final me = await _apiClient.getJson(
+        AppConfig.userMeUri(),
+        session: session,
+      );
       userId = _readNullableInt(me?['id']);
     }
     if (userId == null) {

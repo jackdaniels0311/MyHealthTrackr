@@ -319,9 +319,7 @@ class _DiaryPageState extends State<DiaryPage>
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected
-                    ? AppColours.primary
-                    : AppColours.transparent,
+                color: isSelected ? AppColours.primary : AppColours.transparent,
               ),
               child: Text(
                 '${date.day}',
@@ -498,51 +496,51 @@ class _DiaryPageState extends State<DiaryPage>
               maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
             ),
             child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  'Add to $mealType',
-                  style: AppTextStyles.title.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: Text(
+                      'Add to $mealType',
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
+                  QuickFoodsList(
+                    mealType: mealType,
+                    logDate: _selectedDate,
+                    onLogged: (food, outcome) {
+                      quickLogged++;
+                      if (outcome == LogOutcome.queued) quickQueued = true;
+                    },
+                  ),
+                  option(
+                    _AddAction.search,
+                    const Icon(AppIcons.searchRounded),
+                    'Search all foods',
+                  ),
+                  option(
+                    _AddAction.scan,
+                    const BarcodeScannerSymbolIcon(size: 22),
+                    'Scan a barcode',
+                  ),
+                  option(
+                    _AddAction.quickAdd,
+                    const Icon(Icons.bolt_rounded),
+                    'Quick add calories',
+                  ),
+                  option(
+                    _AddAction.copy,
+                    const Icon(Icons.content_copy_rounded),
+                    'Copy $mealType from ${_previousDayLabel()}',
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ),
-              QuickFoodsList(
-                mealType: mealType,
-                logDate: _selectedDate,
-                onLogged: (food, outcome) {
-                  quickLogged++;
-                  if (outcome == LogOutcome.queued) quickQueued = true;
-                },
-              ),
-              option(
-                _AddAction.search,
-                const Icon(AppIcons.searchRounded),
-                'Search all foods',
-              ),
-              option(
-                _AddAction.scan,
-                const BarcodeScannerSymbolIcon(size: 22),
-                'Scan a barcode',
-              ),
-              option(
-                _AddAction.quickAdd,
-                const Icon(Icons.bolt_rounded),
-                'Quick add calories',
-              ),
-              option(
-                _AddAction.copy,
-                const Icon(Icons.content_copy_rounded),
-                'Copy $mealType from ${_previousDayLabel()}',
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
             ),
           ),
         );

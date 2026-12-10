@@ -143,91 +143,89 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
     final timesAdded = _added[key] ?? 0;
 
     return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 6, 14, 6),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              child: food.isFavourite
-                  ? const Icon(
-                      Icons.star_rounded,
-                      size: 20,
-                      color: AppColours.warning,
-                    )
-                  : const Icon(
-                      Icons.history_rounded,
-                      size: 20,
-                      color: AppColours.textSubtle,
-                    ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    food.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+      padding: const EdgeInsets.fromLTRB(20, 6, 14, 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 24,
+            child: food.isFavourite
+                ? const Icon(
+                    Icons.star_rounded,
+                    size: 20,
+                    color: AppColours.warning,
+                  )
+                : const Icon(
+                    Icons.history_rounded,
+                    size: 20,
+                    color: AppColours.textSubtle,
                   ),
-                  Text(
-                    timesAdded == 0
-                        ? food.lastPortionLabel
-                        : timesAdded == 1
-                        ? 'Added'
-                        : 'Added ×$timesAdded',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: timesAdded == 0
-                          ? AppColours.textSubtle
-                          : AppColours.success,
-                      fontSize: 13,
-                      fontWeight: timesAdded == 0
-                          ? FontWeight.w400
-                          : FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: IconButton.filled(
-                tooltip: 'Add ${food.displayName}',
-                padding: EdgeInsets.zero,
-                onPressed: isLogging ? null : () => _log(food),
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
-                  disabledBackgroundColor: AppColours.primary.withValues(
-                    alpha: 0.45,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  food.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                icon: isLogging
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: AppColours.onDark,
-                        ),
-                      )
-                    : Icon(
-                        timesAdded > 0
-                            ? Icons.check_rounded
-                            : Icons.add_rounded,
-                        size: 24,
-                      ),
-              ),
+                Text(
+                  timesAdded == 0
+                      ? food.lastPortionLabel
+                      : timesAdded == 1
+                      ? 'Added'
+                      : 'Added ×$timesAdded',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: timesAdded == 0
+                        ? AppColours.textSubtle
+                        : AppColours.success,
+                    fontSize: 13,
+                    fontWeight: timesAdded == 0
+                        ? FontWeight.w400
+                        : FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: IconButton.filled(
+              tooltip: 'Add ${food.displayName}',
+              padding: EdgeInsets.zero,
+              onPressed: isLogging ? null : () => _log(food),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColours.primary,
+                foregroundColor: AppColours.onDark,
+                disabledBackgroundColor: AppColours.primary.withValues(
+                  alpha: 0.45,
+                ),
+              ),
+              icon: isLogging
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: AppColours.onDark,
+                      ),
+                    )
+                  : Icon(
+                      timesAdded > 0 ? Icons.check_rounded : Icons.add_rounded,
+                      size: 24,
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
