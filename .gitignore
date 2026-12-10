@@ -65,3 +65,4 @@ caddy_config/
 *.backup
 *.sql
 backups/
+.neon

@@ -24,12 +24,13 @@ starts to cost money. Sources: [Cloud Run pricing](https://cloud.google.com/run/
 
 ## One-off account set-up (done by hand)
 
-1. **Neon.** Sign up at <https://console.neon.tech> with Google, using the
-   myhealthtrackr Google account. Create a project named `myhealthtrackr`,
-   Postgres version 16, region AWS Europe West 2 (London). On the dashboard,
-   open **Connect**, turn **Connection pooling** off, and copy the connection
-   string. Add it to `~/FYP/.env` as one line:
-   `NEON_DATABASE_URL=postgresql://...`
+1. **Neon.** The project is `lingering-sunset-58786806` (Postgres 18, AWS
+   London). Install the Neon CLI (`brew install node`, `npm i -g neon@latest`),
+   run `neon login`, then link the repo with
+   `neon init -y --agent claude-code --org-id org-morning-darkness-51252386 --project-id lingering-sunset-58786806 --no-config`.
+   That writes `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct)
+   into `.env`; the deploy script uses the direct one. Docker Compose ignores
+   them, so local development still uses the local database.
 2. **Google Cloud billing.** At <https://console.cloud.google.com/billing>,
    signed in as the myhealthtrackr account, create a billing account (this asks
    for a card) and link it to the project `myhealthtrackr-c4d45`. Firebase then

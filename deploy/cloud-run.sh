@@ -3,7 +3,7 @@
 #
 # Usage (from the repository root):
 #   deploy/cloud-run.sh setup          one-off: enable APIs, image repo, service account
-#   deploy/cloud-run.sh secrets        copy JWT_SECRET, GEMINI_API_KEY and NEON_DATABASE_URL
+#   deploy/cloud-run.sh secrets        copy JWT_SECRET, GEMINI_API_KEY and the Neon DATABASE_URL_UNPOOLED
 #                                      from .env into Secret Manager (run again after changing one)
 #   deploy/cloud-run.sh migrate-data   copy the local Docker database into an empty Neon database
 #   deploy/cloud-run.sh deploy         build the image, push it and deploy a new revision
@@ -44,12 +44,12 @@ require_env_value() {
 
 # Neon hands out postgresql://... URLs; SQLAlchemy needs the psycopg driver named.
 neon_sqlalchemy_url() {
-  url=$(env_value NEON_DATABASE_URL)
+  url=$(env_value DATABASE_URL_UNPOOLED)
   case "$url" in
     postgresql+psycopg://*) printf '%s' "$url" ;;
     postgresql://*) printf 'postgresql+psycopg://%s' "${url#postgresql://}" ;;
     postgres://*) printf 'postgresql+psycopg://%s' "${url#postgres://}" ;;
-    *) echo "NEON_DATABASE_URL does not look like a Postgres URL" >&2; exit 1 ;;
+    *) echo "DATABASE_URL_UNPOOLED does not look like a Postgres URL" >&2; exit 1 ;;
   esac
 }
 
@@ -100,15 +100,15 @@ JSON
 cmd_secrets() {
   require_env_value JWT_SECRET
   require_env_value GEMINI_API_KEY
-  require_env_value NEON_DATABASE_URL
+  require_env_value DATABASE_URL_UNPOOLED
   put_secret database-url "$(neon_sqlalchemy_url)"
   put_secret jwt-secret "$(env_value JWT_SECRET)"
   put_secret gemini-api-key "$(env_value GEMINI_API_KEY)"
 }
 
 cmd_migrate_data() {
-  require_env_value NEON_DATABASE_URL
-  neon_url=$(env_value NEON_DATABASE_URL)
+  require_env_value DATABASE_URL_UNPOOLED
+  neon_url=$(env_value DATABASE_URL_UNPOOLED)
   tables=$(docker run --rm postgres:16 psql "$neon_url" -tAc \
     "select count(*) from information_schema.tables where table_schema = 'public'")
   if [ "$tables" != "0" ]; then
