@@ -35,8 +35,8 @@ class ProfileAvatarView extends StatelessWidget {
         errorBuilder: (_, _, _) => _initials(),
       );
     } else if (preset != null) {
-      background = preset.colour.withValues(alpha: 0.16);
-      child = Icon(preset.icon, color: preset.colour, size: size * 0.52);
+      background = preset.background;
+      child = preset.glyph(size);
     } else {
       background = AppColours.primary.withValues(alpha: 0.16);
       child = _initials();

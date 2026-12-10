@@ -76,34 +76,39 @@ Future<AvatarPick?> showAvatarPickerSheet(
               ],
             ),
             const SizedBox(height: 20),
-            Text(
-              'Or pick an icon',
-              style: AppTextStyles.label.copyWith(
-                color: AppColours.textSubtle,
-                fontSize: 13,
-                letterSpacing: 0,
+            for (final group in <(String, List<AvatarPreset>)>[
+              ('Or pick an icon', AvatarPresets.icons),
+              ('Or an emoji', AvatarPresets.emojis),
+            ]) ...[
+              Text(
+                group.$1,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColours.textSubtle,
+                  fontSize: 13,
+                  letterSpacing: 0,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              children: [
-                for (final preset in AvatarPresets.all)
-                  _PresetTile(
-                    preset: preset,
-                    selected: preset.id == currentPresetId,
-                    onTap: () => Navigator.of(
-                      sheetContext,
-                    ).pop(AvatarPickPreset(preset)),
-                  ),
-              ],
-            ),
-            if (hasPicture) ...[
               const SizedBox(height: 12),
+              GridView.count(
+                crossAxisCount: 5,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                children: [
+                  for (final preset in group.$2)
+                    _PresetTile(
+                      preset: preset,
+                      selected: preset.id == currentPresetId,
+                      onTap: () => Navigator.of(
+                        sheetContext,
+                      ).pop(AvatarPickPreset(preset)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (hasPicture) ...[
               Center(
                 child: TextButton(
                   key: const ValueKey('avatar-remove'),
@@ -187,10 +192,10 @@ class _PresetTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${preset.label} icon',
+      label: preset.isEmoji ? '${preset.label} emoji' : '${preset.label} icon',
       excludeSemantics: true,
       child: Material(
-        color: preset.colour.withValues(alpha: 0.16),
+        color: preset.background,
         shape: CircleBorder(
           side: selected
               ? const BorderSide(color: AppColours.primary, width: 2)
@@ -200,8 +205,9 @@ class _PresetTile extends StatelessWidget {
           key: ValueKey('avatar-preset-${preset.id}'),
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: Center(
-            child: Icon(preset.icon, color: preset.colour, size: 30),
+          child: LayoutBuilder(
+            builder: (context, constraints) =>
+                Center(child: preset.glyph(constraints.maxWidth)),
           ),
         ),
       ),

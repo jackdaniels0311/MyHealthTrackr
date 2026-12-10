@@ -127,6 +127,19 @@ void main() {
       expect(find.text('JD'), findsNothing);
       expect(find.byIcon(Icons.directions_run_rounded), findsOneWidget);
     });
+
+    testWidgets('shows an emoji preset', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const ProfileAvatarView(
+            avatar: ProfileAvatar(presetId: 'emoji-fox'),
+            initials: 'JD',
+          ),
+        ),
+      );
+      expect(find.text('🦊'), findsOneWidget);
+      expect(find.text('JD'), findsNothing);
+    });
   });
 
   testWidgets('the picker returns the tapped preset', (tester) async {
