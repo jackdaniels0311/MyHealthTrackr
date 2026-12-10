@@ -30,6 +30,9 @@ CURRENT_USER_ROUTES = {
     ("PUT", "/users/profile"),
     ("GET", "/users/me/nutrition-targets"),
     ("GET", "/users/me/foods/search"),
+    ("GET", "/users/me/avatar"),
+    ("PUT", "/users/me/avatar"),
+    ("DELETE", "/users/me/avatar"),
 }
 
 LOG_DATE = "2026-12-09T08:00:00"

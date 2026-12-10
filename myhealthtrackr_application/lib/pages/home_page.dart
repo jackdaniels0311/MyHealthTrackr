@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
+import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
+import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -21,6 +24,7 @@ import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
+import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
@@ -51,6 +55,7 @@ class _HomePageState extends State<HomePage>
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
   final WaterService _waterService = const WaterService();
+  final AvatarService _avatarService = const AvatarService();
 
   bool _hasLoadedDashboard = false;
   bool _isLoadingDashboard = true;
@@ -59,6 +64,7 @@ class _HomePageState extends State<HomePage>
   WaterDayData? _todayWater;
   NutritionTargets? _nutritionTargets;
   List<WeightEntryData> _weightEntries = const [];
+  String _initials = '';
 
   List<CalorieBreakdownSegment> get _mealBreakdownSegments {
     final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
@@ -146,7 +152,11 @@ class _HomePageState extends State<HomePage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppPageHeader(subtitle: _formattedToday(), title: 'Today'),
+                  AppPageHeader(
+                    subtitle: _formattedToday(),
+                    title: 'Today',
+                    trailing: _buildProfileButton(),
+                  ),
                   const PendingSyncIndicator(padding: EdgeInsets.only(top: 16)),
                   const SizedBox(height: 20),
                   if (_isLoadingDashboard && _todayDiary == null)
@@ -205,6 +215,33 @@ class _HomePageState extends State<HomePage>
           ),
         ),
         bottomNavigationBar: const AppBottomNav(current: AppTab.home),
+      ),
+    );
+  }
+
+  Widget _buildProfileButton() {
+    final userId = AuthScope.of(context).session?.userId;
+
+    return Semantics(
+      button: true,
+      label: 'Open profile',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('home-profile-avatar'),
+        onTap: () => Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(ProfilePage.routeName, (route) => false),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: ValueListenableBuilder<ProfileAvatar>(
+            valueListenable: AvatarStore.instance,
+            builder: (context, _, _) => ProfileAvatarView(
+              avatar: AvatarStore.instance.valueFor(userId),
+              initials: _initials,
+              size: 44,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -478,6 +515,7 @@ class _HomePageState extends State<HomePage>
     });
 
     final authController = AuthScope.of(context);
+    _loadAvatar(authController);
 
     try {
       final snapshot = await authController.withAuthenticatedSession((
@@ -511,6 +549,7 @@ class _HomePageState extends State<HomePage>
           water: water,
           nutritionTargets: nutritionTargets,
           weightEntries: weightEntries,
+          initials: profile.initials,
         );
       });
 
@@ -521,6 +560,7 @@ class _HomePageState extends State<HomePage>
         _todayWater = snapshot.water;
         _nutritionTargets = snapshot.nutritionTargets;
         _weightEntries = snapshot.weightEntries;
+        _initials = snapshot.initials;
         _isLoadingDashboard = false;
       });
     } on AuthFailure catch (error) {
@@ -539,6 +579,16 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
     }
+  }
+
+  /// Loads the profile picture on its own so a slow or failed picture never
+  /// holds up the rest of Home. The last known picture stays on failure.
+  Future<void> _loadAvatar(AuthController authController) async {
+    try {
+      await authController.withAuthenticatedSession(
+        (session) => _avatarService.fetchAvatar(session: session),
+      );
+    } catch (_) {}
   }
 
   Future<NutritionTargets?> _fetchNutritionTargetsOrNull({
@@ -707,10 +757,12 @@ class _DashboardSnapshot {
     required this.water,
     required this.nutritionTargets,
     required this.weightEntries,
+    required this.initials,
   });
 
   final DiaryDayData diary;
   final WaterDayData water;
   final NutritionTargets? nutritionTargets;
   final List<WeightEntryData> weightEntries;
+  final String initials;
 }

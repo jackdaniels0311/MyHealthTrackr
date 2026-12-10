@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     Numeric,
     String,
     UniqueConstraint,
@@ -75,6 +76,12 @@ class User(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    avatar: Mapped["UserAvatar | None"] = relationship(
+        "UserAvatar",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
     goals: Mapped[list["UserGoal"]] = relationship(
         "UserGoal",
         back_populates="user",
@@ -119,6 +126,30 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+
+
+class UserAvatar(Base):
+    """The user's profile picture: either one of the app's preset icons or a
+    small uploaded photo. Kept out of the User table so the photo bytes are
+    only loaded when the picture itself is asked for."""
+
+    __tablename__ = "user_avatars"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    preset: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    image_content_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="avatar")
 
 
 class UserProfile(Base):

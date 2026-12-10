@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
@@ -9,6 +11,7 @@ import 'package:myhealthtrackr/pages/trends_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -16,10 +19,12 @@ import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/widgets/avatar_picker_sheet.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
+import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
@@ -43,12 +48,14 @@ class _ProfilePageState extends State<ProfilePage>
       const NutritionTargetsService();
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
+  final AvatarService _avatarService = const AvatarService();
 
   UserProfile? _profile;
   UserGoal? _goal;
   NutritionTargets? _nutritionTargets;
   List<WeightEntryData> _weightEntries = const [];
   bool _isLoading = true;
+  bool _isSavingAvatar = false;
   bool _hasLoadedProfile = false;
   String? _errorMessage;
 
@@ -86,11 +93,16 @@ class _ProfilePageState extends State<ProfilePage>
         final weightEntriesFuture = _weightHistoryService.fetchWeightEntries(
           session: session,
         );
+        // The picture is a nice-to-have: if it fails, keep the last one.
+        final avatarFuture = _avatarService
+            .fetchAvatar(session: session)
+            .then<void>((_) {}, onError: (_) {});
 
         final profile = await profileFuture;
         final goal = await goalFuture;
         final nutritionTargets = await nutritionTargetsFuture;
         final weightEntries = await weightEntriesFuture;
+        await avatarFuture;
 
         return _ProfileSnapshot(
           profile: profile,
@@ -223,6 +235,84 @@ class _ProfilePageState extends State<ProfilePage>
       LogWeightResult.deleted => 'Weight entry deleted.',
       LogWeightResult.queued => offlineSavedMessage('your weight'),
     };
+  }
+
+  Future<void> _changeAvatar() async {
+    if (_isSavingAvatar) return;
+    final authController = AuthScope.of(context);
+    final current = AvatarStore.instance.valueFor(
+      authController.session?.userId,
+    );
+    final pick = await showAvatarPickerSheet(
+      context,
+      currentPresetId: current.hasImage ? null : current.presetId,
+      hasPicture: current.isSet,
+    );
+    if (!mounted || pick == null) return;
+
+    Future<void> Function(AuthSession session) save;
+    String successMessage;
+    switch (pick) {
+      case AvatarPickPhoto(:final fromCamera):
+        final bytes = await _pickPhoto(fromCamera: fromCamera);
+        if (!mounted || bytes == null) return;
+        save = (session) =>
+            _avatarService.setImage(session: session, imageBytes: bytes);
+        successMessage = 'Profile picture updated.';
+      case AvatarPickPreset(:final preset):
+        save = (session) =>
+            _avatarService.setPreset(session: session, presetId: preset.id);
+        successMessage = 'Profile picture updated.';
+      case AvatarPickRemove():
+        save = (session) => _avatarService.clear(session: session);
+        successMessage = 'Profile picture removed.';
+    }
+
+    setState(() => _isSavingAvatar = true);
+    try {
+      await authController.withAuthenticatedSession(save);
+      if (!mounted) return;
+      AppSnack.success(context, successMessage);
+    } on AuthFailure catch (error) {
+      await _handleUnauthorizedSession(message: error.message);
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      AppSnack.error(
+        context,
+        error.isNetworkError
+            ? "You're offline. Connect to change your profile picture."
+            : error.message,
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingAvatar = false);
+    }
+  }
+
+  Future<Uint8List?> _pickPhoto({required bool fromCamera}) async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        preferredCameraDevice: CameraDevice.front,
+        // Small and square-ish is plenty for a profile picture, and keeps
+        // the upload well under the API's limit.
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 82,
+        requestFullMetadata: false,
+      );
+      return await file?.readAsBytes();
+    } on PlatformException catch (error) {
+      if (!mounted) return null;
+      AppSnack.error(
+        context,
+        error.code.contains('access_denied')
+            ? 'Allow access in Settings to use a photo.'
+            : fromCamera
+            ? "Couldn't open the camera."
+            : "Couldn't open your photos.",
+      );
+      return null;
+    }
   }
 
   Future<void> _logout() async {
@@ -534,24 +624,7 @@ class _ProfilePageState extends State<ProfilePage>
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColours.primary.withValues(alpha: 0.16),
-                ),
-                child: Center(
-                  child: Text(
-                    profile.initials,
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: AppColours.primary,
-                    ),
-                  ),
-                ),
-              ),
+              _buildEditableAvatar(profile),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -654,6 +727,72 @@ class _ProfilePageState extends State<ProfilePage>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEditableAvatar(UserProfile profile) {
+    final userId = AuthScope.of(context).session?.userId;
+
+    return Semantics(
+      button: true,
+      label: 'Change profile picture',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('change-avatar'),
+        onTap: _changeAvatar,
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Stack(
+            children: [
+              ValueListenableBuilder<ProfileAvatar>(
+                valueListenable: AvatarStore.instance,
+                builder: (context, _, _) => ProfileAvatarView(
+                  avatar: AvatarStore.instance.valueFor(userId),
+                  initials: profile.initials,
+                  size: 64,
+                ),
+              ),
+              if (_isSavingAvatar)
+                Positioned.fill(
+                  child: ClipOval(
+                    child: ColoredBox(
+                      color: AppColours.overlayDark,
+                      child: const Center(
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: AppColours.onDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                right: -1,
+                bottom: -1,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: AppColours.surfaceRaised,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColours.secondary, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_rounded,
+                    size: 13,
+                    color: AppColours.onDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

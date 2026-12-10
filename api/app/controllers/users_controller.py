@@ -1,3 +1,7 @@
+import base64
+import binascii
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -6,8 +10,8 @@ from ..core.api_docs import CONFLICT_RESPONSES
 from ..core.auth import get_current_user
 from ..database.session import get_db
 from ..dependencies import enforce_user_scope, require_user
-from ..models import User
-from ..schemas import UserOut, UserUpdate
+from ..models import User, UserAvatar
+from ..schemas import AVATAR_MAX_IMAGE_BYTES, AvatarIn, AvatarOut, UserOut, UserUpdate
 
 router = APIRouter(tags=["Users"], responses=CONFLICT_RESPONSES)
 
@@ -29,6 +33,87 @@ def update_me(
         db=db,
         current_user=current_user,
     )
+
+
+def _avatar_out(avatar: UserAvatar | None) -> AvatarOut:
+    if avatar is None:
+        return AvatarOut()
+    return AvatarOut(
+        preset=avatar.preset,
+        image_base64=base64.b64encode(avatar.image).decode("ascii") if avatar.image else None,
+        updated_at=avatar.updated_at,
+    )
+
+
+def _image_content_type(data: bytes) -> str | None:
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    return None
+
+
+@router.get("/users/me/avatar", response_model=AvatarOut)
+def read_my_avatar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in user's profile picture. All fields are null when none is set."""
+    return _avatar_out(db.get(UserAvatar, current_user.id))
+
+
+@router.put("/users/me/avatar", response_model=AvatarOut)
+def update_my_avatar(
+    payload: AvatarIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Set the profile picture to a preset icon or an uploaded JPEG or PNG."""
+    image: bytes | None = None
+    content_type: str | None = None
+    if payload.image_base64 is not None:
+        try:
+            image = base64.b64decode(payload.image_base64, validate=False)
+        except (binascii.Error, ValueError):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The image is not valid base64.")
+        if len(image) > AVATAR_MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                "The image is too large. Pick a smaller photo.",
+            )
+        content_type = _image_content_type(image)
+        if content_type is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "The image must be a JPEG or PNG.",
+            )
+
+    avatar = db.get(UserAvatar, current_user.id)
+    if avatar is None:
+        avatar = UserAvatar(user_id=current_user.id)
+        db.add(avatar)
+    avatar.preset = payload.preset
+    avatar.image = image
+    avatar.image_content_type = content_type
+    # Set explicitly so the app can tell a new picture from the old one even
+    # when the database's onupdate doesn't fire (e.g. the same preset again).
+    avatar.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(avatar)
+    return _avatar_out(avatar)
+
+
+@router.delete("/users/me/avatar", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_avatar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove the profile picture; the app falls back to the user's initials."""
+    avatar = db.get(UserAvatar, current_user.id)
+    if avatar is not None:
+        db.delete(avatar)
+        db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/users/{user_id}", response_model=UserOut)

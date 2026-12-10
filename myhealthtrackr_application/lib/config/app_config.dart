@@ -28,6 +28,8 @@ class AppConfig {
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/me');
   static Uri userProfileUri() =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/profile');
+  static Uri userAvatarUri() =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/me/avatar');
   static Uri userNutritionTargetsUri(int userId) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/nutrition-targets',
   );

@@ -3,7 +3,15 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 ActivityLevel = Literal[
@@ -63,6 +71,39 @@ class UserOut(BaseModel):
 
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
+
+
+# Uploaded profile photos are resized on the phone before upload, so a few
+# hundred KB is plenty; anything bigger is rejected rather than stored.
+AVATAR_MAX_IMAGE_BYTES = 512 * 1024
+
+
+class AvatarIn(BaseModel):
+    """Set the profile picture to a preset icon or an uploaded photo.
+
+    Send exactly one of ``preset`` or ``image_base64``. The image must be a
+    base64 encoded JPEG or PNG of at most ``AVATAR_MAX_IMAGE_BYTES``.
+    """
+
+    preset: str | None = Field(default=None, pattern=r"^[a-z0-9_-]{1,32}$")
+    image_base64: str | None = Field(
+        default=None,
+        min_length=1,
+        # Base64 adds a third; leave room for padding and line breaks.
+        max_length=(AVATAR_MAX_IMAGE_BYTES * 4) // 3 + 1024,
+    )
+
+    @model_validator(mode="after")
+    def exactly_one_source(self) -> "AvatarIn":
+        if (self.preset is None) == (self.image_base64 is None):
+            raise ValueError("Send either preset or image_base64.")
+        return self
+
+
+class AvatarOut(BaseModel):
+    preset: str | None = None
+    image_base64: str | None = None
+    updated_at: datetime | None = None
 
 
 class UserProfileIn(BaseModel):
