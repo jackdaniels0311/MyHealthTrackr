@@ -13,9 +13,9 @@ enum AppTab { home, diary, plans, profile }
 
 /// The tab bar shared by the four root screens.
 ///
-/// It sits flush with the bottom of the screen. The current tab is orange,
-/// and Scan is the only filled control, because it is the main way to log
-/// food.
+/// It sits flush with the bottom of the screen. The current tab is orange.
+/// Scan looks like the other tabs but opens the scanner on top of the
+/// current screen.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.current, this.onScan});
 
@@ -141,16 +141,24 @@ class AppBottomNav extends StatelessWidget {
           onTap:
               onScan ??
               () => Navigator.pushNamed(context, BarcodeScannerPage.routeName),
-          child: Center(
-            child: Container(
-              width: 52,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColours.primary,
-                borderRadius: BorderRadius.circular(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const BarcodeScannerSymbolIcon(
+                size: 24,
+                color: AppColours.textSubtle,
               ),
-              child: const Center(child: BarcodeScannerSymbolIcon(size: 24)),
-            ),
+              const SizedBox(height: 3),
+              Text(
+                'Scan',
+                maxLines: 1,
+                style: AppTextStyles.label.copyWith(
+                  color: AppColours.textSubtle,
+                  fontSize: 11,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
           ),
         ),
       ),
