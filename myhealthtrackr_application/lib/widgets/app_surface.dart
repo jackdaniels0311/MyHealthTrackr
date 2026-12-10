@@ -176,7 +176,8 @@ class AppRoundIconButton extends StatelessWidget {
   final String tooltip;
   final double size;
 
-  /// Tints the icon and its circle, such as red for a remove button.
+  /// Colours the icon, such as red for a remove button. The circle stays
+  /// neutral, since faint tints look muddy on the dark background.
   final Color? accent;
 
   @override
@@ -184,7 +185,7 @@ class AppRoundIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: accent?.withValues(alpha: 0.16) ?? AppColours.surfaceRaised,
+        color: AppColours.surfaceRaised,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
