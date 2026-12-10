@@ -183,10 +183,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
               if (hasMeal)
                 Text(
                   mealType,
-                  style: AppTextStyles.label.copyWith(
-                    color: AppColours.primary,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
                     fontSize: 14,
-                    letterSpacing: 0,
                   ),
                 ),
               Text(
@@ -258,10 +257,6 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: _isSearching ? null : _openScanner,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColours.primary,
-              backgroundColor: AppColours.primary.withValues(alpha: 0.12),
-            ),
             icon: const BarcodeScannerSymbolIcon(
               size: 18,
               color: AppColours.primary,
@@ -508,9 +503,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColours.primary.withValues(alpha: 0.16)
-              : AppColours.transparent,
+          color: isSelected ? AppColours.surfaceRaised : AppColours.transparent,
           borderRadius: BorderRadius.circular(AppRadii.chip),
         ),
         child: Row(
@@ -527,9 +520,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.label.copyWith(
-                  color: isSelected
-                      ? AppColours.primary
-                      : AppColours.textSubtle,
+                  color: isSelected ? AppColours.onDark : AppColours.textSubtle,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
