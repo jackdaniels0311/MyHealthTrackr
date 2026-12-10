@@ -1,0 +1,8 @@
+# Keep the production image small: only what the Dockerfile copies is needed.
+tests/
+requirements-dev.txt
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.env
+.env.*
