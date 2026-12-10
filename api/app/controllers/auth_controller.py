@@ -1,46 +1,58 @@
 from jose import JWTError
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..core.api_docs import AUTH_RESPONSES, RATE_LIMITED_RESPONSES
+from ..core.api_docs import AUTH_RESPONSES, FIREBASE_SIGN_IN_RESPONSES, RATE_LIMITED_RESPONSES
 from ..core.auth import (
     REFRESH_TOKEN_TYPE,
     create_access_token,
     create_refresh_token,
     decode_token_payload,
 )
-from ..core.rate_limit import limit_login, limit_token_refresh
+from ..core.firebase import FirebaseTokenError, FirebaseVerifier, get_firebase_verifier
+from ..core.rate_limit import limit_firebase_sign_in, limit_token_refresh
 from ..database.session import get_db
 from ..models import User
-from ..schemas import AuthToken, RefreshTokenRequest
-from ..core.security import verify_password
+from ..schemas import AuthToken, FirebaseSignInRequest, RefreshTokenRequest
+from ..services.accounts import find_or_create_user
 
 router = APIRouter(tags=["Auth"], responses=AUTH_RESPONSES)
 
 
-@router.post(
-    "/auth/login",
-    response_model=AuthToken,
-    dependencies=[Depends(limit_login)],
-    responses=RATE_LIMITED_RESPONSES,
-)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    email = form_data.username.lower()
-    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
-    if not verify_password(form_data.password, user.password_hashed):
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
-    if not user.is_active:
-        raise HTTPException(status_code=403, detail="Inactive user")
-
+def _issue_tokens(user: User) -> dict[str, str]:
     return {
         "access_token": create_access_token(subject=str(user.id)),
         "refresh_token": create_refresh_token(subject=str(user.id)),
         "token_type": "bearer",
     }
+
+
+@router.post(
+    "/auth/firebase",
+    response_model=AuthToken,
+    dependencies=[Depends(limit_firebase_sign_in)],
+    responses={**RATE_LIMITED_RESPONSES, **FIREBASE_SIGN_IN_RESPONSES},
+)
+def firebase_sign_in(
+    payload: FirebaseSignInRequest,
+    db: Session = Depends(get_db),
+    verifier: FirebaseVerifier = Depends(get_firebase_verifier),
+):
+    """Exchange a Firebase ID token for MyHealthTrackr access and refresh tokens.
+
+    The first sign-in creates the user, or links an existing account with the
+    same verified email. ``name`` is only used when the user is created.
+    """
+    try:
+        identity = verifier.verify(payload.id_token)
+    except FirebaseTokenError:
+        raise HTTPException(status_code=401, detail="Invalid sign-in token")
+
+    user = find_or_create_user(db, identity, payload.name)
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Inactive user")
+    return _issue_tokens(user)
 
 
 @router.post(
@@ -71,8 +83,4 @@ def refresh_token(payload: RefreshTokenRequest, db: Session = Depends(get_db)):
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Inactive user")
 
-    return {
-        "access_token": create_access_token(subject=str(user.id)),
-        "refresh_token": create_refresh_token(subject=str(user.id)),
-        "token_type": "bearer",
-    }
+    return _issue_tokens(user)

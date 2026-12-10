@@ -16,9 +16,8 @@ from support import ApiTestCase, app
 PUBLIC_ROUTES = {
     ("GET", "/"),
     ("GET", "/health"),
-    ("POST", "/auth/login"),
+    ("POST", "/auth/firebase"),
     ("POST", "/auth/refresh"),
-    ("POST", "/users"),
     ("GET", "/foods/barcode/{barcode}"),
     ("GET", "/foods/search"),
 }

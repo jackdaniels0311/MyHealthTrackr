@@ -4,58 +4,9 @@ import unittest
 
 from sqlalchemy import select
 
-from app.core.security import verify_password
 from app.models import User, UserNutritionTarget, WeightEntry
 from support import ApiTestCase
 
-
-class SignUpTests(ApiTestCase):
-    def test_sign_up_creates_user_with_hashed_password(self):
-        self.logout()
-        response = self.client.post(
-            "/users",
-            json={"name": "  Jack  ", "email": "New@Example.com", "password": "s3cret-pass"},
-        )
-        self.assertStatus(response, 201)
-        body = response.json()
-        self.assertEqual(body["email"], "new@example.com")
-        self.assertEqual(body["name"], "Jack")
-        self.assertTrue(body["is_active"])
-        self.assertNotIn("password", body)
-        self.assertNotIn("password_hashed", body)
-
-        with self.db() as db:
-            user = db.get(User, body["id"])
-            self.assertNotEqual(user.password_hashed, "s3cret-pass")
-            self.assertTrue(verify_password("s3cret-pass", user.password_hashed))
-
-        login = self.client.post(
-            "/auth/login", data={"username": "new@example.com", "password": "s3cret-pass"}
-        )
-        self.assertStatus(login, 200)
-
-    def test_duplicate_email_is_a_conflict_whatever_the_case(self):
-        response = self.client.post(
-            "/users", json={"email": "ONE@example.com", "password": "s3cret-pass"}
-        )
-        self.assertStatus(response, 409)
-
-    def test_sign_up_validation(self):
-        for body in (
-            {"email": "not-an-email", "password": "s3cret-pass"},
-            {"email": "a@example.com", "password": "short"},
-            {"email": "a@example.com", "password": "x" * 73},
-            {"email": "a@example.com"},
-        ):
-            with self.subTest(body=body):
-                self.assertStatus(self.client.post("/users", json=body), 422)
-
-    def test_blank_name_is_stored_as_none(self):
-        response = self.client.post(
-            "/users", json={"name": "   ", "email": "blank@example.com", "password": "s3cret-pass"}
-        )
-        self.assertStatus(response, 201)
-        self.assertIsNone(response.json()["name"])
 
 
 class UserTests(ApiTestCase):

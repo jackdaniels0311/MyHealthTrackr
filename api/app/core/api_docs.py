@@ -86,6 +86,12 @@ AUTHENTICATED_RESPONSES = {
     404: {"description": "The requested resource was not found."},
 }
 
+FIREBASE_SIGN_IN_RESPONSES = {
+    400: {"description": "The sign-in account has no email address."},
+    409: {"description": "The email belongs to an account that can't be linked yet."},
+    503: {"description": "Firebase sign-in is not configured on the server."},
+}
+
 CONFLICT_RESPONSES = {
     **AUTHENTICATED_RESPONSES,
     409: {"description": "The request conflicts with existing data."},

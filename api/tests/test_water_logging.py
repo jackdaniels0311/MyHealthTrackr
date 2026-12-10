@@ -32,8 +32,8 @@ class WaterLoggingTests(unittest.TestCase):
         with self.SessionLocal() as db:
             db.add_all(
                 [
-                    User(id=1, email="one@example.com", password_hashed="x"),
-                    User(id=2, email="two@example.com", password_hashed="x"),
+                    User(id=1, email="one@example.com"),
+                    User(id=2, email="two@example.com"),
                 ]
             )
             db.commit()
