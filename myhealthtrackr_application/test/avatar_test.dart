@@ -167,4 +167,45 @@ void main() {
     expect(picked, isA<AvatarPickPreset>());
     expect((picked! as AvatarPickPreset).preset.id, 'yoga');
   });
+
+  testWidgets('the picker stays short and closes after scrolling to emojis', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var closed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              final pick = await showAvatarPickerSheet(
+                context,
+                hasPicture: false,
+              );
+              closed = pick == null;
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    expect(sheet.height, lessThanOrEqualTo(874 * 0.6 + 0.5));
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('avatar-preset-emoji-rainbow')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.byKey(const ValueKey('avatar-close')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('avatar-close')));
+    await tester.pumpAndSettle();
+    expect(closed, isTrue);
+  });
 }

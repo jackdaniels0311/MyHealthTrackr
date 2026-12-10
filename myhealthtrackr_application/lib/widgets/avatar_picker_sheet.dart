@@ -30,90 +30,119 @@ Future<AvatarPick?> showAvatarPickerSheet(
   String? currentPresetId,
   required bool hasPicture,
 }) {
+  // Keep the sheet about as tall as it was with only icons, so the screen
+  // above stays visible (tap it to close) and the presets scroll inside.
+  final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
   return showModalBottomSheet<AvatarPick>(
     context: context,
     backgroundColor: AppColours.secondary,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+    constraints: BoxConstraints(maxHeight: maxHeight),
+    builder: (sheetContext) {
+      void pop(AvatarPick pick) => Navigator.of(sheetContext).pop(pick);
+      return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Profile picture',
-              style: AppTextStyles.title.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: _SheetButton(
-                    key: const ValueKey('avatar-choose-photo'),
-                    icon: Icons.photo_library_outlined,
-                    label: 'Choose photo',
-                    onPressed: () => Navigator.of(
-                      sheetContext,
-                    ).pop(const AvatarPickPhoto(fromCamera: false)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SheetButton(
-                    key: const ValueKey('avatar-take-photo'),
-                    icon: Icons.photo_camera_outlined,
-                    label: 'Take photo',
-                    onPressed: () => Navigator.of(
-                      sheetContext,
-                    ).pop(const AvatarPickPhoto(fromCamera: true)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            for (final group in <(String, List<AvatarPreset>)>[
-              ('Or pick an icon', AvatarPresets.icons),
-              ('Or an emoji', AvatarPresets.emojis),
-            ]) ...[
-              Text(
-                group.$1,
-                style: AppTextStyles.label.copyWith(
-                  color: AppColours.textSubtle,
-                  fontSize: 13,
-                  letterSpacing: 0,
-                ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 5,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+              child: Row(
                 children: [
-                  for (final preset in group.$2)
-                    _PresetTile(
-                      preset: preset,
-                      selected: preset.id == currentPresetId,
-                      onTap: () => Navigator.of(
-                        sheetContext,
-                      ).pop(AvatarPickPreset(preset)),
+                  Expanded(
+                    child: Text(
+                      'Profile picture',
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('avatar-close'),
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColours.textSubtle,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 20),
-            ],
-            if (hasPicture) ...[
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SheetButton(
+                      key: const ValueKey('avatar-choose-photo'),
+                      icon: Icons.photo_library_outlined,
+                      label: 'Choose photo',
+                      onPressed: () =>
+                          pop(const AvatarPickPhoto(fromCamera: false)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SheetButton(
+                      key: const ValueKey('avatar-take-photo'),
+                      icon: Icons.photo_camera_outlined,
+                      label: 'Take photo',
+                      onPressed: () =>
+                          pop(const AvatarPickPhoto(fromCamera: true)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final group in <(String, List<AvatarPreset>)>[
+                      ('Or pick an icon', AvatarPresets.icons),
+                      ('Or an emoji', AvatarPresets.emojis),
+                    ]) ...[
+                      Text(
+                        group.$1,
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColours.textSubtle,
+                          fontSize: 13,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GridView.count(
+                        crossAxisCount: 5,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        children: [
+                          for (final preset in group.$2)
+                            _PresetTile(
+                              preset: preset,
+                              selected: preset.id == currentPresetId,
+                              onTap: () => pop(AvatarPickPreset(preset)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (hasPicture)
               Center(
                 child: TextButton(
                   key: const ValueKey('avatar-remove'),
-                  onPressed: () =>
-                      Navigator.of(sheetContext).pop(const AvatarPickRemove()),
+                  onPressed: () => pop(const AvatarPickRemove()),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColours.danger,
                   ),
@@ -126,11 +155,10 @@ Future<AvatarPick?> showAvatarPickerSheet(
                   ),
                 ),
               ),
-            ],
           ],
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
