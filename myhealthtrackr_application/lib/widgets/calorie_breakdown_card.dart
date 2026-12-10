@@ -27,7 +27,7 @@ class CalorieBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goal = calorieGoal;
-    final double barDenominator = goal == null
+    final double ringTotal = goal == null || goal <= 0
         ? caloriesConsumed
         : math.max(goal, caloriesConsumed).toDouble();
     final double? left = goal == null ? null : goal - caloriesConsumed;
@@ -42,6 +42,43 @@ class CalorieBreakdownCard extends StatelessWidget {
         ? 'kcal over'
         : 'kcal left';
 
+    final ring = _CalorieRing(
+      size: 132,
+      fractions: [
+        for (final segment in segments)
+          (ringTotal <= 0 ? 0.0 : segment.calories / ringTotal, segment.colour),
+      ],
+      value: heroValue,
+      unit: heroUnit,
+      isOver: isOver,
+    );
+
+    final mealList = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, segment) in segments.indexed) ...[
+          if (index > 0) const SizedBox(height: 10),
+          _MealLine(
+            label: segment.label,
+            value: formatCalories(segment.calories),
+            colour: segment.colour,
+          ),
+        ],
+        if (goal != null) ...[
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColours.panelBorder),
+          const SizedBox(height: 10),
+          _MealLine(
+            label: 'Eaten',
+            value:
+                '${formatCalories(caloriesConsumed)} / ${formatCalories(goal)}',
+            emphasise: true,
+          ),
+        ],
+      ],
+    );
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -55,81 +92,36 @@ class CalorieBreakdownCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: AppTextStyles.label.copyWith(
-              color: _mutedText,
-              fontSize: 14,
-              letterSpacing: 0,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: heroValue,
-                      style: AppTextStyles.headline.copyWith(
-                        fontSize: 40,
-                        fontWeight: FontWeight.w700,
-                        height: 1.05,
-                        letterSpacing: -0.6,
-                        color: isOver
-                            ? AppColours.accentAlert
-                            : AppColours.textPrimary,
-                      ),
-                    ),
-                    TextSpan(
-                      text: ' $heroUnit',
-                      style: AppTextStyles.body.copyWith(
-                        color: _mutedText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (goal != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    '${formatCalories(caloriesConsumed)} of ${formatCalories(goal)} eaten',
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: _mutedText,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-            ],
-          ),
           const SizedBox(height: 14),
-          _SegmentedBar(
-            segments: [
-              for (final segment in segments)
-                _CardBarSegment(
-                  value: barDenominator <= 0
-                      ? 0
-                      : segment.calories / barDenominator,
-                  colour: segment.colour,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            children: [
-              for (final segment in segments)
-                _LegendItem(
-                  label: segment.label,
-                  value: formatCalories(segment.calories),
-                  colour: segment.colour,
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Side by side on phones; stacked when the card is very
+              // narrow or the text is very large.
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final stack = constraints.maxWidth < 300 || textScale > 1.3;
+              if (stack) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: ring),
+                    const SizedBox(height: 16),
+                    mealList,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  ring,
+                  const SizedBox(width: 22),
+                  Expanded(child: mealList),
+                ],
+              );
+            },
           ),
           if (stats.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -190,58 +182,115 @@ class CalorieBreakdownStat {
   final String value;
 }
 
-class _CardBarSegment {
-  const _CardBarSegment({required this.value, required this.colour});
+/// A ring split into one coloured arc per meal, with the headline number in
+/// the middle.
+class _CalorieRing extends StatelessWidget {
+  const _CalorieRing({
+    required this.size,
+    required this.fractions,
+    required this.value,
+    required this.unit,
+    required this.isOver,
+  });
 
-  final double value;
-  final Color colour;
-}
-
-class _SegmentedBar extends StatelessWidget {
-  const _SegmentedBar({required this.segments});
-
-  final List<_CardBarSegment> segments;
+  final double size;
+  final List<(double, Color)> fractions;
+  final String value;
+  final String unit;
+  final bool isOver;
 
   @override
   Widget build(BuildContext context) {
-    final visibleSegments = segments
-        .where((segment) => segment.value > 0)
-        .toList(growable: false);
-    final used = visibleSegments.fold<double>(
-      0,
-      (sum, segment) => sum + segment.value,
-    );
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: SizedBox(
-        height: 8,
-        child: Stack(
-          children: [
-            Container(color: AppColours.surfaceTrack),
-            if (visibleSegments.isNotEmpty)
-              Row(
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _RingPainter(fractions: fractions, stroke: 11),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final segment in visibleSegments)
-                    Flexible(
-                      flex: math.max(1, (segment.value * 1000).round()),
-                      child: Container(color: segment.colour),
+                  Text(
+                    value,
+                    style: AppTextStyles.headline.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                      letterSpacing: -0.4,
+                      color: isOver
+                          ? AppColours.accentAlert
+                          : AppColours.textPrimary,
                     ),
-                  if (used < 1)
-                    Flexible(
-                      flex: math.max(
-                        1,
-                        ((1 - used).clamp(0.0, 1.0) * 1000).round(),
-                      ),
-                      child: Container(color: AppColours.transparent),
+                  ),
+                  Text(
+                    unit,
+                    style: AppTextStyles.label.copyWith(
+                      color: _mutedText,
+                      fontSize: 12,
+                      letterSpacing: 0,
                     ),
+                  ),
                 ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
+
+  static const Color _mutedText = AppColours.textSubtle;
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.fractions, required this.stroke});
+
+  final List<(double, Color)> fractions;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = AppColours.surfaceTrack;
+    canvas.drawArc(rect, 0, math.pi * 2, false, track);
+
+    final visible = fractions.where((f) => f.$1 > 0).toList();
+    if (visible.isEmpty) return;
+
+    // A small gap between meals so each arc reads on its own.
+    const gap = 0.05;
+    final useGaps = visible.length > 1;
+    var start = -math.pi / 2;
+    for (final (fraction, colour) in visible) {
+      final sweep = fraction.clamp(0.0, 1.0) * math.pi * 2;
+      final drawn = useGaps ? math.max(0.0, sweep - gap) : sweep;
+      if (drawn > 0) {
+        final paint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.butt
+          ..color = colour;
+        canvas.drawArc(rect, start, drawn, false, paint);
+      }
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.stroke != stroke || old.fractions != fractions;
 }
 
 class _SnapshotStat extends StatelessWidget {
@@ -294,40 +343,63 @@ class _SnapshotStat extends StatelessWidget {
   }
 }
 
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({
+/// One label and kcal value line next to the ring.
+class _MealLine extends StatelessWidget {
+  const _MealLine({
     required this.label,
     required this.value,
-    required this.colour,
+    this.colour,
+    this.emphasise = false,
   });
 
   final String label;
   final String value;
-  final Color colour;
+  final Color? colour;
+  final bool emphasise;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        // One flexible text so a long label wraps on narrow screens or at
-        // large text sizes instead of overflowing the card.
-        Flexible(
-          child: Text(
-            '$label $value',
-            style: AppTextStyles.bodyMuted.copyWith(
-              color: AppColours.textSubtle,
-              fontSize: 13,
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          if (colour != null) ...[
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.textSubtle,
+                fontSize: 14,
+              ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          // The value may take up to 60% of the line, then shrinks to fit.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: emphasise ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
