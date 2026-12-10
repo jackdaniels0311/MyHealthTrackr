@@ -4,6 +4,7 @@ final class AppIcons {
   AppIcons._();
 
   static const IconData alternateEmailRounded = Icons.alternate_email_rounded;
+  static const IconData addRounded = Icons.add_rounded;
   static const IconData arrowBack = Icons.arrow_back;
   static const IconData arrowBackRounded = Icons.arrow_back_rounded;
   static const IconData badgeOutlined = Icons.badge_outlined;
@@ -28,6 +29,17 @@ final class AppIcons {
   static const IconData cloudOffRounded = Icons.cloud_off_rounded;
   static const IconData cookieOutlined = Icons.cookie_outlined;
   static const IconData dinnerDiningOutlined = Icons.dinner_dining_outlined;
+  // Workout types.
+  static const IconData directionsBikeRounded = Icons.directions_bike_rounded;
+  static const IconData directionsWalkRounded = Icons.directions_walk_rounded;
+  static const IconData hikingRounded = Icons.hiking_rounded;
+  static const IconData poolRounded = Icons.pool_rounded;
+  static const IconData selfImprovementRounded = Icons.self_improvement_rounded;
+  static const IconData rowingRounded = Icons.rowing_rounded;
+  static const IconData sportsSoccerRounded = Icons.sports_soccer_rounded;
+  static const IconData sportsGymnasticsRounded =
+      Icons.sports_gymnastics_rounded;
+  static const IconData nightlifeRounded = Icons.nightlife_rounded;
   static const IconData directionsRunRounded = Icons.directions_run_rounded;
   static const IconData ecoRounded = Icons.eco_rounded;
   static const IconData editOutlined = Icons.edit_outlined;
@@ -36,6 +48,7 @@ final class AppIcons {
   static const IconData expandLessRounded = Icons.expand_less_rounded;
   static const IconData expandMoreRounded = Icons.expand_more_rounded;
   static const IconData eventRounded = Icons.event_rounded;
+  static const IconData favoriteRounded = Icons.favorite_rounded;
   static const IconData fitnessCenterRounded = Icons.fitness_center_rounded;
   static const IconData flagOutlined = Icons.flag_outlined;
   static const IconData flagRounded = Icons.flag_rounded;
@@ -75,9 +88,12 @@ final class AppIcons {
   static const IconData scaleRounded = Icons.scale_rounded;
   static const IconData scheduleRounded = Icons.schedule_rounded;
   static const IconData searchRounded = Icons.search_rounded;
+  static const IconData removeRounded = Icons.remove_rounded;
   static const IconData settingsOutlined = Icons.settings_outlined;
+  static const IconData tuneRounded = Icons.tune_rounded;
   static const IconData shieldOutlined = Icons.shield_outlined;
   static const IconData spaRounded = Icons.spa_rounded;
+  static const IconData syncRounded = Icons.sync_rounded;
   static const IconData thumbDownRounded = Icons.thumb_down_rounded;
   static const IconData thumbUpRounded = Icons.thumb_up_rounded;
   static const IconData trendingUpRounded = Icons.trending_up_rounded;

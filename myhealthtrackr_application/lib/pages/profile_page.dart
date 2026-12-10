@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/reminders_page.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
+import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
@@ -14,6 +15,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
+import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
@@ -387,6 +389,8 @@ class _ProfilePageState extends State<ProfilePage>
         const SizedBox(height: 12),
         _buildRemindersAction(),
         const SizedBox(height: 12),
+        _buildHealthSyncAction(),
+        const SizedBox(height: 12),
         WeightProgressCard(
           entries: _weightEntries,
           onLogCurrentWeight: _openLogWeightPage,
@@ -457,6 +461,25 @@ class _ProfilePageState extends State<ProfilePage>
       MaterialPageRoute(builder: (_) => const RemindersPage()),
     ),
   );
+
+  Widget _buildHealthSyncAction() {
+    final service = HealthSyncService.instance;
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) => _buildLinkAction(
+        key: const ValueKey('open-health-sync'),
+        icon: AppIcons.favoriteRounded,
+        title: service.platform.label,
+        subtitle: service.enabled
+            ? 'Syncing weight, activity and workouts'
+            : 'Sync weight, activity and workouts',
+        onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const HealthSyncPage()),
+        ),
+      ),
+    );
+  }
 
   Widget _buildLinkAction({
     required Key key,

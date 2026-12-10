@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
+import 'package:myhealthtrackr/pages/activity_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
+import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
@@ -10,6 +12,9 @@ import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
+import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
+import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -25,6 +30,7 @@ import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
+import 'package:myhealthtrackr/widgets/activity_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -182,6 +188,7 @@ class _HomePageState extends State<HomePage>
                     _buildErrorState()
                   else ...[
                     _buildHeroCard(),
+                    _buildActivity(),
                     const SizedBox(height: 12),
                     _buildMacroCard(),
                     const SizedBox(height: 12),
@@ -312,6 +319,44 @@ class _HomePageState extends State<HomePage>
           ? 'Complete your health profile to get a daily calorie target.'
           : null,
     );
+  }
+
+  /// Eaten against burned, steps and workouts from Apple Health or Health
+  /// Connect. Offers to connect when sync is off; hidden where there's no
+  /// health app.
+  Widget _buildActivity() {
+    final health = HealthSyncService.instance;
+    return ListenableBuilder(
+      listenable: health,
+      builder: (context, _) {
+        if (health.platform == HealthPlatform.none) {
+          return const SizedBox.shrink();
+        }
+        final Widget card = health.enabled
+            ? ActivityCard(
+                burnedKcal: health.activeCaloriesToday,
+                steps: health.stepsToday,
+                workouts: health.workoutsToday,
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ActivityPage()),
+                ),
+              )
+            : ActivityConnectCard(
+                platformLabel: health.platform.label,
+                onTap: _openHealthSync,
+              );
+        return Padding(padding: const EdgeInsets.only(top: 12), child: card);
+      },
+    );
+  }
+
+  Future<void> _openHealthSync() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const HealthSyncPage()),
+    );
+    if (mounted) _syncHealthIfDue(AuthScope.of(context));
   }
 
   Widget _buildMacroCard() {
@@ -617,6 +662,7 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
       _syncReminderProgress();
+      _syncHealthIfDue(authController);
     } on AuthFailure catch (error) {
       await _handleUnauthorizedSession(message: error.message);
     } on ApiFailure catch (error) {
@@ -633,6 +679,18 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
     }
+  }
+
+  /// Pulls new weigh-ins and today's active calories from Apple Health or
+  /// Health Connect when sync is on. Runs after Home has loaded so it never
+  /// holds it up, and reloads Home only if a weigh-in came in.
+  Future<void> _syncHealthIfDue(AuthController authController) async {
+    final result = await HealthSyncRunner(
+      auth: authController,
+      weights: _weightHistoryService,
+    ).syncIfDue();
+    if (!mounted || result == null || result.importedWeights == 0) return;
+    await _loadDashboard();
   }
 
   /// Loads the profile picture on its own so a slow or failed picture never
