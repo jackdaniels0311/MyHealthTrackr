@@ -92,6 +92,7 @@ USER_SCOPED_REQUESTS = {
     ("PUT", "/users/{user_id}/water-entries/{water_entry_id}"): {"amount_ml": 300},
     ("DELETE", "/users/{user_id}/water-entries/{water_entry_id}"): None,
     ("GET", "/users/{user_id}/trends"): None,
+    ("GET", "/users/{user_id}/streak"): None,
 }
 
 QUERY_PARAMS = {

@@ -133,6 +133,18 @@ class AppConfig {
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/trends',
   ).replace(queryParameters: {'start_day': startDay, 'end_day': endDay});
 
+  static Uri userStreakUri(
+    int userId, {
+    required String today,
+    required int utcOffsetMinutes,
+  }) => Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/streak')
+      .replace(
+        queryParameters: {
+          'today': today,
+          'utc_offset_minutes': '$utcOffsetMinutes',
+        },
+      );
+
   static String _normalizeBaseUrl(String value) {
     return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
   }

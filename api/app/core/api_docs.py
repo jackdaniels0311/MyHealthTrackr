@@ -73,6 +73,10 @@ OPENAPI_TAGS = [
         "name": "Trends",
         "description": "Daily nutrition and water totals over a date range, with targets and goal days.",
     },
+    {
+        "name": "Streaks",
+        "description": "How many days in a row the user has logged food, water or a weigh-in.",
+    },
 ]
 
 AUTH_RESPONSES = {

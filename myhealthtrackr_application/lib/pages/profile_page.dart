@@ -24,6 +24,7 @@ import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/streak_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -38,6 +39,7 @@ import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 import 'package:myhealthtrackr/widgets/profile_progress_card.dart';
+import 'package:myhealthtrackr/widgets/streak_badge.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -60,6 +62,7 @@ class _ProfilePageState extends State<ProfilePage>
   final WeightHistoryService _weightHistoryService =
       const WeightHistoryService();
   final AvatarService _avatarService = const AvatarService();
+  final StreakService _streakService = const StreakService();
   final TrendsService _trendsService = const TrendsService();
 
   UserProfile? _profile;
@@ -118,6 +121,10 @@ class _ProfilePageState extends State<ProfilePage>
         final avatarFuture = _avatarService
             .fetchAvatar(session: session)
             .then<void>((_) {}, onError: (_) {});
+        // The streak lives in StreakStore; on failure the last one stays.
+        final streakFuture = _streakService
+            .fetchStreak(session: session)
+            .then<void>((_) {}, onError: (_) {});
 
         final profile = await profileFuture;
         final goal = await goalFuture;
@@ -125,6 +132,7 @@ class _ProfilePageState extends State<ProfilePage>
         final weightEntries = await weightEntriesFuture;
         final weekTrends = await trendsFuture;
         await avatarFuture;
+        await streakFuture;
 
         return _ProfileSnapshot(
           profile: profile,
@@ -839,6 +847,10 @@ class _ProfilePageState extends State<ProfilePage>
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: 10),
+              ProfileStreakBadge(
+                userId: AuthScope.of(context).session?.userId,
               ),
             ],
           ),
