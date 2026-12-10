@@ -183,9 +183,10 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
               if (hasMeal)
                 Text(
                   mealType,
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: AppColours.textSubtle,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColours.primary,
                     fontSize: 14,
+                    letterSpacing: 0,
                   ),
                 ),
               Text(
@@ -229,7 +230,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
             prefixIcon: const Icon(
               AppIcons.searchRounded,
-              color: AppColours.textSubtle,
+              color: AppColours.primary,
             ),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: _searchController,
@@ -257,7 +258,14 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: _isSearching ? null : _openScanner,
-            icon: const BarcodeScannerSymbolIcon(size: 18),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColours.primary,
+              backgroundColor: AppColours.primary.withValues(alpha: 0.12),
+            ),
+            icon: const BarcodeScannerSymbolIcon(
+              size: 18,
+              color: AppColours.primary,
+            ),
             label: const Text('Scan a barcode instead'),
           ),
         ),
@@ -500,7 +508,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColours.surfaceRaised : AppColours.transparent,
+          color: isSelected
+              ? AppColours.primary.withValues(alpha: 0.16)
+              : AppColours.transparent,
           borderRadius: BorderRadius.circular(AppRadii.chip),
         ),
         child: Row(
@@ -509,7 +519,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             Icon(
               icon,
               size: 18,
-              color: isSelected ? AppColours.onDark : AppColours.textSubtle,
+              color: isSelected ? AppColours.primary : AppColours.textSubtle,
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -517,7 +527,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.label.copyWith(
-                  color: isSelected ? AppColours.onDark : AppColours.textSubtle,
+                  color: isSelected
+                      ? AppColours.primary
+                      : AppColours.textSubtle,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
