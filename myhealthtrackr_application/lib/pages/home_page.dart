@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
+import 'package:myhealthtrackr/pages/activity_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
+import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
@@ -10,6 +12,7 @@ import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
@@ -27,7 +30,7 @@ import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/widgets/app_bottom_nav.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
-import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
+import 'package:myhealthtrackr/widgets/activity_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -185,6 +188,7 @@ class _HomePageState extends State<HomePage>
                     _buildErrorState()
                   else ...[
                     _buildHeroCard(),
+                    _buildActivity(),
                     const SizedBox(height: 12),
                     _buildMacroCard(),
                     const SizedBox(height: 12),
@@ -224,7 +228,6 @@ class _HomePageState extends State<HomePage>
                       ),
                     ),
                     _buildMealList(),
-                    _buildWorkouts(),
                     const SizedBox(height: 28),
                     WeightProgressCard(
                       entries: _weightEntries,
@@ -305,59 +308,56 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildHeroCard() {
     final diary = _todayDiary ?? DiaryDayData.empty(DateTime.now());
-    final health = HealthSyncService.instance;
 
+    return CalorieBreakdownCard(
+      title: 'Calories',
+      caloriesConsumed: diary.totalCalories,
+      calorieGoal: _nutritionTargets?.recommendedCaloriesKcal,
+      segments: _mealBreakdownSegments,
+      stats: const [],
+      helperText: _nutritionTargets == null
+          ? 'Complete your health profile to get a daily calorie target.'
+          : null,
+    );
+  }
+
+  /// Eaten against burned, steps and workouts from Apple Health or Health
+  /// Connect. Offers to connect when sync is off; hidden where there's no
+  /// health app.
+  Widget _buildActivity() {
+    final health = HealthSyncService.instance;
     return ListenableBuilder(
       listenable: health,
       builder: (context, _) {
-        final active = health.activeCaloriesToday;
-        final steps = health.stepsToday;
-        return CalorieBreakdownCard(
-          title: 'Calories',
-          caloriesConsumed: diary.totalCalories,
-          calorieGoal: _nutritionTargets?.recommendedCaloriesKcal,
-          segments: _mealBreakdownSegments,
-          stats: [
-            if (active != null)
-              CalorieBreakdownStat(
-                label: 'Active calories',
-                value: '${CalorieBreakdownCard.formatCalories(active)} kcal',
-              ),
-            if (steps != null)
-              CalorieBreakdownStat(
-                label: 'Steps',
-                value: CalorieBreakdownCard.formatCalories(steps.toDouble()),
-              ),
-          ],
-          helperText: _nutritionTargets == null
-              ? 'Complete your health profile to get a daily calorie target.'
-              : null,
-        );
+        if (health.platform == HealthPlatform.none) {
+          return const SizedBox.shrink();
+        }
+        final Widget card = health.enabled
+            ? ActivityCard(
+                eatenKcal: _todayDiary?.totalCalories ?? 0,
+                burnedKcal: health.activeCaloriesToday,
+                steps: health.stepsToday,
+                workouts: health.workoutsToday,
+                onTap: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ActivityPage()),
+                ),
+              )
+            : ActivityConnectCard(
+                platformLabel: health.platform.label,
+                onTap: _openHealthSync,
+              );
+        return Padding(padding: const EdgeInsets.only(top: 12), child: card);
       },
     );
   }
 
-  /// Today's workouts from Apple Health or Health Connect. Hidden when
-  /// sync is off or there are none.
-  Widget _buildWorkouts() {
-    final health = HealthSyncService.instance;
-    return ListenableBuilder(
-      listenable: health,
-      builder: (context, _) {
-        final workouts = health.workoutsToday;
-        if (workouts.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const AppSectionHeader(title: 'Workouts'),
-              HealthWorkoutsCard(workouts: workouts),
-            ],
-          ),
-        );
-      },
+  Future<void> _openHealthSync() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const HealthSyncPage()),
     );
+    if (mounted) _syncHealthIfDue(AuthScope.of(context));
   }
 
   Widget _buildMacroCard() {

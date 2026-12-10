@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:myhealthtrackr/pages/activity_page.dart';
+import 'package:myhealthtrackr/widgets/activity_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -386,6 +388,116 @@ void main() {
       expect(find.text('412 kcal'), findsOneWidget);
       expect(find.text('Strength training'), findsOneWidget);
       expect(find.text('6:00 PM · 1 h 5 min'), findsOneWidget);
+    });
+  });
+
+  group('Activity', () {
+    test(
+      'fetchRecentActivity returns 7 days and files workouts by day',
+      () async {
+        await service.turnOn();
+        store.workoutList = [
+          HealthWorkout(
+            id: 'mon',
+            kind: WorkoutKind.cycling,
+            start: DateTime(2026, 12, 7, 18),
+            end: DateTime(2026, 12, 7, 19),
+          ),
+          HealthWorkout(
+            id: 'today',
+            kind: WorkoutKind.running,
+            start: DateTime(2026, 12, 10, 7),
+            end: DateTime(2026, 12, 10, 7, 30),
+          ),
+        ];
+
+        final days = await service.fetchRecentActivity();
+
+        expect(days, hasLength(7));
+        expect(days.first.date, DateTime(2026, 12, 4));
+        expect(days.last.date, DateTime(2026, 12, 10));
+        expect(days[3].workouts.single.id, 'mon');
+        expect(days.last.workouts.single.id, 'today');
+        expect(days.last.steps, 6480);
+        expect(service.workoutsToday.single.id, 'today');
+      },
+    );
+
+    test('fetchRecentActivity is empty while sync is off', () async {
+      expect(await service.fetchRecentActivity(), isEmpty);
+    });
+
+    testWidgets('Home card shows eaten, burned, steps and workouts', (
+      tester,
+    ) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ActivityCard(
+              eatenKcal: 1850,
+              burnedKcal: 420,
+              steps: 6480,
+              workouts: [
+                HealthWorkout(
+                  id: 'w',
+                  kind: WorkoutKind.running,
+                  start: DateTime(2026, 12, 10, 7),
+                  end: DateTime(2026, 12, 10, 7, 42),
+                ),
+              ],
+              onTap: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('1,850 kcal'), findsOneWidget);
+      expect(find.text('420 kcal'), findsOneWidget);
+      expect(find.text('6,480'), findsOneWidget);
+      expect(find.text('of 10,000'), findsOneWidget);
+      expect(find.text('42 min'), findsOneWidget);
+      expect(find.text('Run'), findsOneWidget);
+      await tester.tap(find.text('Activity'));
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('Activity page shows today, the week and workouts', (
+      tester,
+    ) async {
+      await service.turnOn();
+      store.workoutList = [
+        HealthWorkout(
+          id: 'w',
+          kind: WorkoutKind.strength,
+          start: DateTime(2026, 12, 10, 6),
+          end: DateTime(2026, 12, 10, 6, 50),
+          kcal: 280,
+        ),
+      ];
+      tester.view.physicalSize = const Size(1170, 4000);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ActivityPage(
+            service: service,
+            loadEaten: () async => [2100, null, 1800, 1950, 2200, 1700, 1500],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Today'), findsWidgets);
+      expect(find.text('1,500 kcal'), findsOneWidget);
+      expect(find.text('312 kcal'), findsOneWidget);
+      expect(
+        find.text('Eaten 1,188 kcal more than burned through activity.'),
+        findsOneWidget,
+      );
+      expect(find.text('Eaten vs burned'), findsOneWidget);
+      expect(find.text('Avg 6,480'), findsOneWidget);
+      expect(find.text('Workouts this week'), findsOneWidget);
+      expect(find.text('Strength training'), findsWidgets);
+      expect(find.text('280 kcal'), findsOneWidget);
     });
   });
 }

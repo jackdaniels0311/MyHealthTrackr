@@ -281,8 +281,8 @@ class _HealthSyncPageState extends State<HealthSyncPage>
   String _workoutsBody() {
     final count = _service.workoutsToday.length;
     const base =
-        'Read only. Today\'s workouts, with time and calories, are listed '
-        'on Home.';
+        'Read only. Listed on the Activity page with their time, length '
+        'and calories.';
     if (count == 0) return base;
     return '$count workout${count == 1 ? '' : 's'} today. $base';
   }

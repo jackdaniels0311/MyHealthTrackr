@@ -16,6 +16,26 @@ class HealthSyncResult {
   final int importedWeights;
 }
 
+/// One day of activity from the health app.
+@immutable
+class ActivityDay {
+  const ActivityDay({
+    required this.date,
+    this.activeKcal,
+    this.steps,
+    this.workouts = const [],
+  });
+
+  /// Midnight, local time.
+  final DateTime date;
+  final double? activeKcal;
+  final int? steps;
+  final List<HealthWorkout> workouts;
+
+  Duration get workoutTime =>
+      workouts.fold(Duration.zero, (total, w) => total + w.duration);
+}
+
 /// Keeps weight in step with Apple Health or Health Connect, and reads
 /// today's active calories, steps and workouts.
 ///
@@ -315,6 +335,54 @@ class HealthSyncService extends ChangeNotifier {
     _steps = steps ?? _steps;
     _workouts = workouts ?? _workouts;
     _todayDay = now;
+  }
+
+  /// The last [days] days of activity, oldest first, ending today. Today's
+  /// figures also refresh what Home shows.
+  Future<List<ActivityDay>> fetchRecentActivity({int days = 7}) async {
+    await initialize();
+    if (!_enabled) return const [];
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final first = DateTime(today.year, today.month, today.day - (days - 1));
+
+    List<HealthWorkout> workouts = const [];
+    try {
+      workouts = await _store.workouts(first, now);
+    } catch (_) {}
+
+    final result = <ActivityDay>[];
+    for (var i = 0; i < days; i++) {
+      final start = DateTime(first.year, first.month, first.day + i);
+      final next = DateTime(start.year, start.month, start.day + 1);
+      final end = next.isAfter(now) ? now : next;
+      double? kcal;
+      int? steps;
+      try {
+        kcal = await _store.activeCalories(start, end);
+      } catch (_) {}
+      try {
+        steps = await _store.steps(start, end);
+      } catch (_) {}
+      result.add(
+        ActivityDay(
+          date: start,
+          activeKcal: kcal,
+          steps: steps,
+          workouts: List.unmodifiable(
+            workouts.where((w) => _isSameDay(w.start.toLocal(), start)),
+          ),
+        ),
+      );
+    }
+
+    final todayData = result.last;
+    _activeKcal = todayData.activeKcal ?? 0;
+    _steps = todayData.steps ?? 0;
+    _workouts = todayData.workouts;
+    _todayDay = now;
+    notifyListeners();
+    return List.unmodifiable(result);
   }
 
   /// Sends a weight logged in the app to the health app. Never throws: the
