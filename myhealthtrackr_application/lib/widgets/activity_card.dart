@@ -71,6 +71,17 @@ class ActivityCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _CompactStat(
+                  icon: AppIcons.fitnessCenterRounded,
+                  colour: workoutColour,
+                  label: 'Workouts',
+                  value: workouts.isEmpty
+                      ? 'None'
+                      : formatWorkoutDuration(workoutTime),
+                  muted: workouts.isEmpty,
+                ),
+              ),
+              Expanded(
+                child: _CompactStat(
                   icon: AppIcons.localFireDepartmentRounded,
                   colour: burnedColour,
                   label: 'Burned',
@@ -87,17 +98,6 @@ class ActivityCard extends StatelessWidget {
                     stepCount.toDouble(),
                   ),
                   progress: stepCount / dailyStepGoal,
-                ),
-              ),
-              Expanded(
-                child: _CompactStat(
-                  icon: AppIcons.fitnessCenterRounded,
-                  colour: workoutColour,
-                  label: 'Workouts',
-                  value: workouts.isEmpty
-                      ? 'None'
-                      : formatWorkoutDuration(workoutTime),
-                  muted: workouts.isEmpty,
                 ),
               ),
             ],
