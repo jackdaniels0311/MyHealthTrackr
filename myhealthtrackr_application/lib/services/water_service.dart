@@ -1,6 +1,7 @@
 import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 
 /// One drink logged against a diary day.
 class WaterEntryData {
@@ -9,12 +10,30 @@ class WaterEntryData {
     required this.amountMl,
     required this.logDay,
     required this.loggedAt,
+    this.isPending = false,
   });
 
   final int id;
   final int amountMl;
   final DateTime logDay;
   final DateTime loggedAt;
+
+  /// Logged offline and not synced yet (its [id] is negative).
+  final bool isPending;
+
+  static WaterEntryData? fromPendingLog(PendingLog log) {
+    final amountMl = _readNullableInt(log.display['amount_ml']);
+    final logDay = _readNullableDateTime(log.logDay);
+    final loggedAt = _readNullableDateTime(log.display['logged_at']);
+    if (amountMl == null || logDay == null || loggedAt == null) return null;
+    return WaterEntryData(
+      id: log.localId,
+      amountMl: amountMl,
+      logDay: logDay,
+      loggedAt: loggedAt.toLocal(),
+      isPending: true,
+    );
+  }
 
   factory WaterEntryData.fromApi(Map<String, dynamic> json) {
     final id = _readNullableInt(json['water_entry_id']);
@@ -78,16 +97,52 @@ class WaterDayData {
 }
 
 class WaterService {
-  const WaterService({ApiClient? apiClient})
-    : _apiClient = apiClient ?? const ApiClient();
+  const WaterService({ApiClient? apiClient, PendingSyncQueue? queue})
+    : _apiClient = apiClient ?? const ApiClient(),
+      _queueOverride = queue;
 
   /// One-tap amounts offered wherever water can be logged.
   static const List<int> quickAddAmountsMl = <int>[250, 330, 500];
   static const int maxAmountMl = 5000;
 
   final ApiClient _apiClient;
+  final PendingSyncQueue? _queueOverride;
 
+  PendingSyncQueue? get _queue => _queueOverride ?? PendingSyncQueue.shared;
+
+  /// The day's water from the server (or its saved copy when offline), plus
+  /// any drinks logged offline that are waiting to sync.
   Future<WaterDayData> fetchDay({
+    required AuthSession session,
+    required DateTime date,
+  }) async {
+    WaterDayData day;
+    try {
+      day = await _fetchDayFromServer(session: session, date: date);
+    } on ApiFailure catch (error) {
+      // Offline on a new day before a copy was saved: start from empty.
+      if (!error.isNetworkError ||
+          _queue == null ||
+          formatLogDay(date) != formatLogDay(DateTime.now())) {
+        rethrow;
+      }
+      day = WaterDayData.empty(date);
+    }
+    final pending = _queue?.forDay(session.userId, formatLogDay(date), const {
+      PendingLogKind.water,
+    });
+    if (pending == null || pending.isEmpty) return day;
+    final pendingEntries = <WaterEntryData>[
+      for (final log in pending) ?WaterEntryData.fromPendingLog(log),
+    ];
+    return WaterDayData(
+      date: day.date,
+      entries: [...day.entries, ...pendingEntries],
+      targetMl: day.targetMl,
+    );
+  }
+
+  Future<WaterDayData> _fetchDayFromServer({
     required AuthSession session,
     required DateTime date,
   }) async {
@@ -113,21 +168,62 @@ class WaterService {
     );
   }
 
+  /// Logs a drink. Offline, it is kept on the phone and the returned entry
+  /// is marked [WaterEntryData.isPending].
   Future<WaterEntryData> addEntry({
     required AuthSession session,
     required int amountMl,
     required DateTime date,
   }) async {
     _validateAmount(amountMl);
-    final userId = await _fetchCurrentUserId(session: session);
+    final loggedAt = _loggedAtFor(date);
+    final body = <String, dynamic>{
+      'amount_ml': amountMl,
+      'log_day': formatLogDay(date),
+      'logged_at': loggedAt.toUtc().toIso8601String(),
+    };
+    try {
+      final userId = await _fetchCurrentUserId(session: session);
+      return await _postEntry(session: session, userId: userId, body: body);
+    } on ApiFailure catch (error) {
+      final queue = _queue;
+      final userId = session.userId;
+      if (!error.isNetworkError || queue == null || userId == null) rethrow;
+      final log = await queue.add(
+        userId: userId,
+        kind: PendingLogKind.water,
+        logDay: formatLogDay(date),
+        payload: {'body': body},
+        display: {
+          'amount_ml': amountMl,
+          'logged_at': loggedAt.toIso8601String(),
+        },
+      );
+      return WaterEntryData.fromPendingLog(log)!;
+    }
+  }
+
+  /// Sends a drink that was logged offline.
+  Future<void> sendPendingLog({
+    required AuthSession session,
+    required PendingLog log,
+  }) async {
+    final body = log.payload['body'];
+    if (log.kind != PendingLogKind.water || body is! Map<String, dynamic>) {
+      throw const ApiFailure('This offline log is incomplete.');
+    }
+    await _postEntry(session: session, userId: log.userId, body: body);
+  }
+
+  Future<WaterEntryData> _postEntry({
+    required AuthSession session,
+    required int userId,
+    required Map<String, dynamic> body,
+  }) async {
     final response = await _apiClient.postJson(
       AppConfig.userWaterEntriesUri(userId),
       session: session,
-      body: {
-        'amount_ml': amountMl,
-        'log_day': formatLogDay(date),
-        'logged_at': _loggedAtFor(date).toUtc().toIso8601String(),
-      },
+      body: body,
     );
     if (response == null) {
       throw const ApiFailure('The server returned an empty water entry.');

@@ -5,9 +5,12 @@ import 'dart:async';
 import 'package:myhealthtrackr/config/app_config.dart';
 
 class AuthFailure implements Exception {
-  const AuthFailure(this.message);
+  const AuthFailure(this.message, {this.isNetworkError = false});
 
   final String message;
+
+  /// The server couldn't be reached, so nothing is known about the session.
+  final bool isNetworkError;
 
   @override
   String toString() => message;
@@ -221,10 +224,17 @@ class AuthService {
     } on TimeoutException {
       throw const AuthFailure(
         'Session refresh timed out. Please check your connection and try again.',
+        isNetworkError: true,
       );
     } on SocketException {
       throw const AuthFailure(
         'Unable to reach the server to refresh your session.',
+        isNetworkError: true,
+      );
+    } on HttpException {
+      throw const AuthFailure(
+        'Unable to reach the server to refresh your session.',
+        isNetworkError: true,
       );
     } on FormatException {
       throw const AuthFailure('The server response was not valid JSON.');

@@ -20,6 +20,7 @@ import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
 import 'package:myhealthtrackr/widgets/weight_progress_card.dart';
 
@@ -35,7 +36,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with ReloadAfterOfflineSync<HomePage> {
   static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
   static const Color _trackColour = AppColours.surfaceTrack;
@@ -174,6 +176,9 @@ class _HomePageState extends State<HomePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildTopBar(),
+                        const PendingSyncIndicator(
+                          padding: EdgeInsets.only(top: 16),
+                        ),
                         const SizedBox(height: 28),
                         if (_isLoadingDashboard && _todayDiary == null)
                           _buildLoadingState()
@@ -660,6 +665,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  @override
+  void onOfflineLogsSynced() => _loadDashboard();
+
   Future<void> _loadDashboard() async {
     setState(() {
       _isLoadingDashboard = true;
@@ -779,6 +787,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openWeightEntryEditor(WeightEntryData entry) async {
+    if (entry.isPending) {
+      AppSnack.show(
+        context,
+        'This weight is waiting to sync. You can edit it once it has synced.',
+      );
+      return;
+    }
     final result = await Navigator.push<LogWeightResult>(
       context,
       MaterialPageRoute<LogWeightResult>(
@@ -807,6 +822,7 @@ class _HomePageState extends State<HomePage> {
       LogWeightResult.created => 'Weight entry logged.',
       LogWeightResult.updated => 'Weight entry updated.',
       LogWeightResult.deleted => 'Weight entry deleted.',
+      LogWeightResult.queued => offlineSavedMessage('your weight'),
     };
   }
 

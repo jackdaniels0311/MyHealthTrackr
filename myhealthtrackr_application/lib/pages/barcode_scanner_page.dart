@@ -193,7 +193,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       await _openProductDetails(product);
     } on ApiFailure catch (error) {
       if (!mounted) return;
-      await _showErrorSheet(error.message);
+      await _showErrorSheet(
+        error.isNetworkError
+            ? "You're offline. Barcode lookup needs a connection. You can still log recent foods or use Quick add in the diary."
+            : error.message,
+      );
     } catch (_) {
       if (!mounted) return;
       await _showErrorSheet(

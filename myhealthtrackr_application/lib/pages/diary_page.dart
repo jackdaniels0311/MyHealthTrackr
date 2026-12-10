@@ -16,6 +16,8 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/barcode_scanner_symbol_icon.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/water_tracker_card.dart';
@@ -29,7 +31,8 @@ class DiaryPage extends StatefulWidget {
   State<DiaryPage> createState() => _DiaryPageState();
 }
 
-class _DiaryPageState extends State<DiaryPage> {
+class _DiaryPageState extends State<DiaryPage>
+    with ReloadAfterOfflineSync<DiaryPage> {
   static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
@@ -101,6 +104,9 @@ class _DiaryPageState extends State<DiaryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildTopBar(context),
+                        const PendingSyncIndicator(
+                          padding: EdgeInsets.only(top: 16),
+                        ),
                         const SizedBox(height: 24),
                         _buildDateSelector(),
                         const SizedBox(height: 28),
@@ -158,6 +164,9 @@ class _DiaryPageState extends State<DiaryPage> {
       ),
     );
   }
+
+  @override
+  void onOfflineLogsSynced() => _loadDiary();
 
   Future<void> _loadDiary() async {
     setState(() {
@@ -881,23 +890,42 @@ class _DiaryPageState extends State<DiaryPage> {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => _openEditMealItem(item),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColours.primary,
-                  backgroundColor: AppColours.primary.withValues(alpha: 0.10),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              if (item.isPending) ...[
+                const Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 18,
+                  color: AppColours.accentHydration,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Waiting to sync',
+                    style: AppTextStyles.bodyMuted.copyWith(
+                      color: AppColours.accentHydration,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                icon: const Icon(AppIcons.editOutlined, size: 18),
-                label: const Text('Edit'),
-              ),
+              ] else
+                const Spacer(),
+              if (!item.isPending)
+                TextButton.icon(
+                  onPressed: () => _openEditMealItem(item),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColours.primary,
+                    backgroundColor: AppColours.primary.withValues(alpha: 0.10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(AppIcons.editOutlined, size: 18),
+                  label: const Text('Edit'),
+                ),
             ],
           ),
         ],
@@ -1283,7 +1311,9 @@ class _DiaryPageState extends State<DiaryPage> {
     if (result == null || !mounted) return;
 
     try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
+      final outcome = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
         return _mealLoggingService.quickAddCalories(
           session: session,
           mealType: mealType,
@@ -1296,10 +1326,18 @@ class _DiaryPageState extends State<DiaryPage> {
         );
       });
       if (!mounted) return;
-      AppSnack.success(
-        context,
-        'Added ${_formatMetric(result.calories)} kcal to $mealType.',
-      );
+      if (outcome == LogOutcome.queued) {
+        AppSnack.warning(
+          context,
+          offlineSavedMessage('${_formatMetric(result.calories)} kcal'),
+          title: 'Saved offline',
+        );
+      } else {
+        AppSnack.success(
+          context,
+          'Added ${_formatMetric(result.calories)} kcal to $mealType.',
+        );
+      }
       await _loadDiary();
     } on ApiFailure catch (error) {
       if (!mounted) return;
@@ -1358,6 +1396,13 @@ class _DiaryPageState extends State<DiaryPage> {
   }
 
   Future<void> _openEditMealItem(DiaryMealItem item) async {
+    if (item.isPending) {
+      AppSnack.show(
+        context,
+        'This item is waiting to sync. You can edit it once it has synced.',
+      );
+      return;
+    }
     final result = await Navigator.of(context).push<EditMealItemResult>(
       MaterialPageRoute<EditMealItemResult>(
         builder: (context) =>

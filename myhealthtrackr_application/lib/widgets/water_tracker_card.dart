@@ -8,6 +8,7 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 
 const _accent = AppColours.accentHydration;
 
@@ -284,10 +285,15 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                     ),
                   ),
                 ),
-                const Icon(
-                  AppIcons.editOutlined,
+                Icon(
+                  entry.isPending
+                      ? Icons.cloud_upload_outlined
+                      : AppIcons.editOutlined,
                   size: 18,
-                  color: AppColours.textSubtle,
+                  color: entry.isPending
+                      ? AppColours.accentHydration
+                      : AppColours.textSubtle,
+                  semanticLabel: entry.isPending ? 'Waiting to sync' : null,
                 ),
               ],
             ),
@@ -308,6 +314,14 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
     );
     if (created == null || !mounted) return;
     _publish([..._data.entries, created]);
+    if (created.isPending) {
+      AppSnack.warning(
+        context,
+        offlineSavedMessage(WaterService.formatAmount(amountMl)),
+        title: 'Saved offline',
+      );
+      return;
+    }
     AppSnack.success(
       context,
       'Logged ${WaterService.formatAmount(amountMl)} of water.',
@@ -321,6 +335,13 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
   }
 
   Future<void> _edit(WaterEntryData entry) async {
+    if (entry.isPending) {
+      AppSnack.show(
+        context,
+        'This drink is waiting to sync. You can edit it once it has synced.',
+      );
+      return;
+    }
     final result = await showWaterAmountDialog(
       context,
       title: 'Edit water',

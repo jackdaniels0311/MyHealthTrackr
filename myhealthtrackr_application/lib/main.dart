@@ -11,12 +11,17 @@ import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/offline/offline_cache.dart';
+import 'package:myhealthtrackr/services/offline/offline_sync.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/keyboard_dismiss_on_tap.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  OfflineCache.shared = OfflineCache();
+  PendingSyncQueue.shared = PendingSyncQueue();
   runApp(const MyApp());
 }
 
@@ -29,15 +34,25 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final AuthController _authController = AuthController();
+  OfflineSync? _offlineSync;
 
   @override
   void initState() {
     super.initState();
     _authController.restoreSession();
+    final queue = PendingSyncQueue.shared;
+    if (queue != null) {
+      final offlineSync = OfflineSync(queue: queue, auth: _authController);
+      OfflineSync.shared = offlineSync;
+      _offlineSync = offlineSync;
+      queue.load().whenComplete(offlineSync.start);
+    }
   }
 
   @override
   void dispose() {
+    _offlineSync?.dispose();
+    if (identical(OfflineSync.shared, _offlineSync)) OfflineSync.shared = null;
     _authController.dispose();
     super.dispose();
   }

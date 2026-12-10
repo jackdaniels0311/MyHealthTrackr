@@ -2,10 +2,12 @@ import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 
 class MealLoggingService {
-  const MealLoggingService({ApiClient? apiClient})
-    : _apiClient = apiClient ?? const ApiClient();
+  const MealLoggingService({ApiClient? apiClient, PendingSyncQueue? queue})
+    : _apiClient = apiClient ?? const ApiClient(),
+      _queueOverride = queue;
 
   // Water has its own entries now (see WaterService), so every diary meal
   // counts towards calories.
@@ -19,6 +21,9 @@ class MealLoggingService {
   static List<String> get calorieMealTypes => mealTypes;
 
   final ApiClient _apiClient;
+  final PendingSyncQueue? _queueOverride;
+
+  PendingSyncQueue? get _queue => _queueOverride ?? PendingSyncQueue.shared;
 
   static String normalizeMealTypeOrThrow(String mealType) {
     final normalizedMealType = mealType.trim();
@@ -30,7 +35,9 @@ class MealLoggingService {
     return normalizedMealType;
   }
 
-  Future<void> addFoodToMeal({
+  /// Logs [product] into [mealType]. Offline, the log is kept on the phone
+  /// and synced later ([LogOutcome.queued]).
+  Future<LogOutcome> addFoodToMeal({
     required AuthSession session,
     required FoodProduct product,
     required String mealType,
@@ -39,48 +46,92 @@ class MealLoggingService {
     DateTime? logDate,
   }) async {
     final normalizedMealType = normalizeMealTypeOrThrow(mealType);
-
-    final userId = await _fetchCurrentUserId(session: session);
     // The selected diary date controls which FoodLog bucket owns the meal.
     // That is what lets the app support logging against previous days.
     final targetDate = logDate ?? DateTime.now();
-    final foodLogId = await _ensureFoodLogForDate(
-      session: session,
-      userId: userId,
-      date: targetDate,
-    );
-    final mealLogId = await _ensureMealLog(
-      session: session,
-      userId: userId,
-      foodLogId: foodLogId,
-      mealType: normalizedMealType,
-      mealLoggedAt: targetDate,
-    );
 
     final nutrients = product.resolveNutrientsForServingSize(
       servingSize,
       servingQuantity,
     );
     final servingSizeValue = _parseServingSizeToInt(servingSize);
+    final itemBody = <String, dynamic>{
+      'meal_name': product.brand?.trim().isNotEmpty == true
+          ? '${product.name} (${product.brand!.trim()})'
+          : product.name,
+      'serving_size': servingSizeValue,
+      'quantity': servingQuantity,
+      'calories': nutrients.calories,
+      'protein': nutrients.protein,
+      'carbs': nutrients.carbs,
+      'fat': nutrients.fat,
+      'fibre': nutrients.fibre,
+      'sugar': nutrients.sugar,
+      'meal_logged_at': targetDate.toIso8601String(),
+    };
+
+    try {
+      final userId = await _fetchCurrentUserId(session: session);
+      await _postMealItem(
+        session: session,
+        userId: userId,
+        date: targetDate,
+        mealType: normalizedMealType,
+        itemBody: itemBody,
+      );
+      return LogOutcome.saved;
+    } on ApiFailure catch (error) {
+      return _queueOrRethrow(
+        error,
+        session: session,
+        kind: PendingLogKind.mealItem,
+        date: targetDate,
+        payload: {
+          'log_date': targetDate.toIso8601String(),
+          'meal_type': normalizedMealType,
+          'item': itemBody,
+        },
+        display: {
+          'meal_type': normalizedMealType,
+          'name': itemBody['meal_name'],
+          'serving_size': servingSizeValue,
+          'quantity': servingQuantity,
+          'calories': nutrients.calories,
+          'protein': nutrients.protein,
+          'carbs': nutrients.carbs,
+          'fat': nutrients.fat,
+          'fibre': nutrients.fibre,
+          'sugar': nutrients.sugar,
+          'logged_at': targetDate.toIso8601String(),
+        },
+      );
+    }
+  }
+
+  Future<void> _postMealItem({
+    required AuthSession session,
+    required int userId,
+    required DateTime date,
+    required String mealType,
+    required Map<String, dynamic> itemBody,
+  }) async {
+    final foodLogId = await _ensureFoodLogForDate(
+      session: session,
+      userId: userId,
+      date: date,
+    );
+    final mealLogId = await _ensureMealLog(
+      session: session,
+      userId: userId,
+      foodLogId: foodLogId,
+      mealType: mealType,
+      mealLoggedAt: date,
+    );
 
     final response = await _apiClient.postJson(
       AppConfig.userMealItemsUri(userId),
       session: session,
-      body: {
-        'meal_log_id': mealLogId,
-        'meal_name': product.brand?.trim().isNotEmpty == true
-            ? '${product.name} (${product.brand!.trim()})'
-            : product.name,
-        'serving_size': servingSizeValue,
-        'quantity': servingQuantity,
-        'calories': nutrients.calories,
-        'protein': nutrients.protein,
-        'carbs': nutrients.carbs,
-        'fat': nutrients.fat,
-        'fibre': nutrients.fibre,
-        'sugar': nutrients.sugar,
-        'meal_logged_at': targetDate.toIso8601String(),
-      },
+      body: {'meal_log_id': mealLogId, ...itemBody},
     );
 
     if (response == null) {
@@ -146,7 +197,7 @@ class MealLoggingService {
   }
 
   /// Logs a food from the recent foods list again, with its last portion.
-  Future<void> logRecentFood({
+  Future<LogOutcome> logRecentFood({
     required AuthSession session,
     required FoodProduct product,
     required String mealType,
@@ -157,16 +208,59 @@ class MealLoggingService {
       throw const ApiFailure('Only recent foods can be logged in one tap.');
     }
     final normalizedMealType = normalizeMealTypeOrThrow(mealType);
-    final userId = await _fetchCurrentUserId(session: session);
     final targetDate = logDate ?? DateTime.now();
+    final body = <String, dynamic>{
+      'log_date': targetDate.toIso8601String(),
+      'meal_type': normalizedMealType,
+    };
 
+    try {
+      final userId = await _fetchCurrentUserId(session: session);
+      await _postRecentFood(
+        session: session,
+        userId: userId,
+        historyItemId: historyItemId,
+        body: body,
+      );
+      return LogOutcome.saved;
+    } on ApiFailure catch (error) {
+      final nutrients = product.nutrients;
+      final servingSize = product.servingSize;
+      return _queueOrRethrow(
+        error,
+        session: session,
+        kind: PendingLogKind.recentFood,
+        date: targetDate,
+        payload: {'history_item_id': historyItemId, 'body': body},
+        display: {
+          'meal_type': normalizedMealType,
+          'name': product.displayName,
+          'serving_size': servingSize == null
+              ? null
+              : DiaryMealItem.parseServingSizeGrams(servingSize)?.round(),
+          'quantity': product.servingQuantity,
+          'calories': nutrients.caloriesPerServing,
+          'protein': nutrients.proteinPerServing,
+          'carbs': nutrients.carbsPerServing,
+          'fat': nutrients.fatPerServing,
+          'fibre': nutrients.fibrePerServing,
+          'sugar': nutrients.sugarPerServing,
+          'logged_at': targetDate.toIso8601String(),
+        },
+      );
+    }
+  }
+
+  Future<void> _postRecentFood({
+    required AuthSession session,
+    required int userId,
+    required int historyItemId,
+    required Map<String, dynamic> body,
+  }) async {
     final response = await _apiClient.postJson(
       AppConfig.userRecentFoodLogUri(userId, historyItemId),
       session: session,
-      body: {
-        'log_date': targetDate.toIso8601String(),
-        'meal_type': normalizedMealType,
-      },
+      body: body,
     );
     if (response == null) {
       throw const ApiFailure(
@@ -197,7 +291,7 @@ class MealLoggingService {
   }
 
   /// Logs calories (and optional macros) without choosing a food.
-  Future<void> quickAddCalories({
+  Future<LogOutcome> quickAddCalories({
     required AuthSession session,
     required String mealType,
     required double calories,
@@ -211,29 +305,129 @@ class MealLoggingService {
       throw const ApiFailure('Please enter calories greater than zero.');
     }
     final normalizedMealType = normalizeMealTypeOrThrow(mealType);
-    final userId = await _fetchCurrentUserId(session: session);
     final targetDate = logDate ?? DateTime.now();
     final trimmedLabel = label?.trim();
+    final hasLabel = trimmedLabel != null && trimmedLabel.isNotEmpty;
+    final body = <String, dynamic>{
+      'log_date': targetDate.toIso8601String(),
+      'meal_type': normalizedMealType,
+      'calories': calories,
+      'protein': ?protein,
+      'carbs': ?carbs,
+      'fat': ?fat,
+      if (hasLabel) 'name': trimmedLabel,
+    };
 
+    try {
+      final userId = await _fetchCurrentUserId(session: session);
+      await _postQuickAdd(session: session, userId: userId, body: body);
+      return LogOutcome.saved;
+    } on ApiFailure catch (error) {
+      return _queueOrRethrow(
+        error,
+        session: session,
+        kind: PendingLogKind.quickAdd,
+        date: targetDate,
+        payload: {'body': body},
+        display: {
+          'meal_type': normalizedMealType,
+          'name': hasLabel ? trimmedLabel : 'Quick add',
+          'calories': calories,
+          'protein': protein,
+          'carbs': carbs,
+          'fat': fat,
+          'logged_at': targetDate.toIso8601String(),
+        },
+      );
+    }
+  }
+
+  Future<void> _postQuickAdd({
+    required AuthSession session,
+    required int userId,
+    required Map<String, dynamic> body,
+  }) async {
     final response = await _apiClient.postJson(
       AppConfig.userQuickAddUri(userId),
       session: session,
-      body: {
-        'log_date': targetDate.toIso8601String(),
-        'meal_type': normalizedMealType,
-        'calories': calories,
-        'protein': ?protein,
-        'carbs': ?carbs,
-        'fat': ?fat,
-        if (trimmedLabel != null && trimmedLabel.isNotEmpty)
-          'name': trimmedLabel,
-      },
+      body: body,
     );
     if (response == null) {
       throw const ApiFailure(
         'The server returned an empty meal item response.',
       );
     }
+  }
+
+  /// Sends a diary log that was made offline. Throws [ApiFailure] if the
+  /// server can't be reached or rejects it.
+  Future<void> sendPendingLog({
+    required AuthSession session,
+    required PendingLog log,
+  }) async {
+    final payload = log.payload;
+    switch (log.kind) {
+      case PendingLogKind.mealItem:
+        final item = payload['item'];
+        final date = MealLoggingService._parseDateTime(payload['log_date']);
+        final mealType = _normalizeMealType(payload['meal_type']?.toString());
+        if (item is! Map<String, dynamic> || date == null || mealType == null) {
+          throw const ApiFailure('This offline log is incomplete.');
+        }
+        await _postMealItem(
+          session: session,
+          userId: log.userId,
+          date: date,
+          mealType: mealType,
+          itemBody: item,
+        );
+      case PendingLogKind.quickAdd:
+        final body = payload['body'];
+        if (body is! Map<String, dynamic>) {
+          throw const ApiFailure('This offline log is incomplete.');
+        }
+        await _postQuickAdd(session: session, userId: log.userId, body: body);
+      case PendingLogKind.recentFood:
+        final body = payload['body'];
+        final historyItemId = _readNullableInt(payload['history_item_id']);
+        if (body is! Map<String, dynamic> || historyItemId == null) {
+          throw const ApiFailure('This offline log is incomplete.');
+        }
+        await _postRecentFood(
+          session: session,
+          userId: log.userId,
+          historyItemId: historyItemId,
+          body: body,
+        );
+      case PendingLogKind.water:
+      case PendingLogKind.weight:
+        throw ArgumentError('Not a diary log: ${log.kind}');
+    }
+  }
+
+  /// Keeps the log on the phone when the failure was the phone being
+  /// offline. Any other failure is passed on as before.
+  Future<LogOutcome> _queueOrRethrow(
+    ApiFailure error, {
+    required AuthSession session,
+    required PendingLogKind kind,
+    required DateTime date,
+    required Map<String, dynamic> payload,
+    required Map<String, dynamic> display,
+  }) async {
+    final queue = _queue;
+    final userId = session.userId;
+    if (!error.isNetworkError || queue == null || userId == null) {
+      throw error;
+    }
+    await queue.add(
+      userId: userId,
+      kind: kind,
+      logDay: pendingLogDay(date),
+      payload: payload,
+      display: display,
+    );
+    return LogOutcome.queued;
   }
 
   Future<void> deleteMealItem({
@@ -247,7 +441,60 @@ class MealLoggingService {
     );
   }
 
+  /// The day's diary from the server (or its saved copy when offline),
+  /// plus any logs for that day still waiting to sync.
   Future<DiaryDayData> fetchDiaryDay({
+    required AuthSession session,
+    required DateTime date,
+  }) async {
+    DiaryDayData day;
+    try {
+      day = await _fetchDiaryDayFromServer(session: session, date: date);
+    } on ApiFailure catch (error) {
+      // Offline on a new day before the app saved a copy of it: it can only
+      // hold what was logged on this phone, so start from an empty day.
+      if (!error.isNetworkError || _queue == null || !isToday(date)) rethrow;
+      day = DiaryDayData.empty(date);
+    }
+    return withPendingLogs(day, userId: session.userId);
+  }
+
+  static bool isToday(DateTime date) =>
+      _isSameCalendarDay(date.toLocal(), DateTime.now());
+
+  /// Adds the logs for [day] that are waiting to sync, marked as pending.
+  DiaryDayData withPendingLogs(DiaryDayData day, {required int? userId}) {
+    final queue = _queue;
+    if (queue == null) return day;
+    final pending = queue.forDay(
+      userId,
+      pendingLogDay(day.date),
+      PendingLogKind.diaryKinds,
+    );
+    if (pending.isEmpty) return day;
+
+    final itemsByMeal = <String, List<DiaryMealItem>>{
+      for (final section in day.sections) section.mealType: [...section.items],
+    };
+    for (final log in pending) {
+      final item = DiaryMealItem.fromPendingLog(log);
+      if (item == null) continue;
+      itemsByMeal.putIfAbsent(item.mealType, () => []).add(item);
+    }
+    return DiaryDayData(
+      date: day.date,
+      sections: mealTypes
+          .map(
+            (mealType) => DiaryMealSection(
+              mealType: mealType,
+              items: itemsByMeal[mealType] ?? const [],
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  Future<DiaryDayData> _fetchDiaryDayFromServer({
     required AuthSession session,
     required DateTime date,
   }) async {
@@ -542,7 +789,37 @@ class DiaryMealItem {
     this.fibre,
     this.sugar,
     this.loggedAt,
+    this.isPending = false,
   }) : _servingSize = servingSize;
+
+  /// An item logged offline that has not reached the server yet. It has no
+  /// server id (its [id] is negative), so it can't be edited until it syncs.
+  final bool isPending;
+
+  static DiaryMealItem? fromPendingLog(PendingLog log) {
+    final display = log.display;
+    final mealType = MealLoggingService._normalizeMealType(
+      display['meal_type']?.toString(),
+    );
+    final name = display['name']?.toString().trim() ?? '';
+    if (mealType == null || name.isEmpty) return null;
+    return DiaryMealItem(
+      id: log.localId,
+      mealLogId: -1,
+      mealType: mealType,
+      name: name,
+      servingSize: display['serving_size'],
+      quantity: _parseNullableDouble(display['quantity']),
+      calories: _parseNullableDouble(display['calories']),
+      protein: _parseNullableDouble(display['protein']),
+      carbs: _parseNullableDouble(display['carbs']),
+      fat: _parseNullableDouble(display['fat']),
+      fibre: _parseNullableDouble(display['fibre']),
+      sugar: _parseNullableDouble(display['sugar']),
+      loggedAt: MealLoggingService._parseDateTime(display['logged_at']),
+      isPending: true,
+    );
+  }
 
   final int id;
   final int mealLogId;

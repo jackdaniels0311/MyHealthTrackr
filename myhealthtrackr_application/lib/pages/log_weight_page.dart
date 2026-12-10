@@ -8,7 +8,14 @@ import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 
-enum LogWeightResult { created, updated, deleted }
+enum LogWeightResult {
+  created,
+  updated,
+  deleted,
+
+  /// Logged while offline: saved on the phone to sync later.
+  queued,
+}
 
 class LogWeightPage extends StatefulWidget {
   const LogWeightPage({super.key, this.initialWeightKg, this.entry});
@@ -462,7 +469,9 @@ class _LogWeightPageState extends State<LogWeightPage> {
 
     setState(() => _isSaving = true);
     try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
+      final saved = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
         if (widget.entry != null) {
           final updatedRecordedAt = _buildUpdatedRecordedAt();
           return _weightHistoryService.updateWeightEntry(
@@ -481,9 +490,11 @@ class _LogWeightPageState extends State<LogWeightPage> {
 
       if (!mounted) return;
       Navigator.of(context).pop(
-        widget.entry == null
-            ? LogWeightResult.created
-            : LogWeightResult.updated,
+        widget.entry != null
+            ? LogWeightResult.updated
+            : saved.isPending
+            ? LogWeightResult.queued
+            : LogWeightResult.created,
       );
     } on ApiFailure catch (error) {
       if (!mounted) return;
