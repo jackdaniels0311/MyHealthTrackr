@@ -10,9 +10,9 @@ import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
 
 const eatenColour = AppColours.accentMeal;
-const burnedColour = AppColours.accentGreen;
-const stepsColour = AppColours.accentSleep;
-const workoutColour = AppColours.accentLime;
+const burnedColour = AppColours.activityBurned;
+const stepsColour = AppColours.activitySteps;
+const workoutColour = AppColours.activityWorkout;
 
 /// Daily step goal shown on progress bars.
 const int dailyStepGoal = 10000;

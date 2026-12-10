@@ -46,7 +46,7 @@ class _WorkoutRow extends StatelessWidget {
         children: [
           AppIconTile(
             icon: workoutIcon(workout.kind),
-            colour: AppColours.accentLime,
+            colour: AppColours.activityWorkout,
           ),
           const SizedBox(width: 14),
           Expanded(

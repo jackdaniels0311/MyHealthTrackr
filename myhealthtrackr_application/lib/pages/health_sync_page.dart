@@ -228,7 +228,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
               ),
               _buildInfoRow(
                 icon: AppIcons.localFireDepartmentRounded,
-                colour: AppColours.accentMeal,
+                colour: AppColours.activityBurned,
                 title: 'Active calories',
                 body: _activeBody(),
               ),
@@ -238,8 +238,8 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                 color: AppColours.panelBorder,
               ),
               _buildInfoRow(
-                icon: AppIcons.directionsRunRounded,
-                colour: AppColours.accentLime,
+                icon: AppIcons.directionsWalkRounded,
+                colour: AppColours.activitySteps,
                 title: 'Steps',
                 body: _stepsBody(),
               ),
@@ -250,7 +250,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
               ),
               _buildInfoRow(
                 icon: AppIcons.fitnessCenterRounded,
-                colour: AppColours.accentLime,
+                colour: AppColours.activityWorkout,
                 title: 'Workouts',
                 body: _workoutsBody(),
               ),

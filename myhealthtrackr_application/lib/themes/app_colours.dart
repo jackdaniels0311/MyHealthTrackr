@@ -38,6 +38,12 @@ class AppColours {
   static const Color accentPink = Color(0xFFE889C4);
   static const Color accentGreen = Color(0xFF76D146);
 
+  // Activity from Apple Health / Health Connect: a warm red for calories
+  // burned (like a Move ring) and teal-green for workouts.
+  static const Color activityBurned = Color(0xFFF0605D);
+  static const Color activityWorkout = accentProtein;
+  static const Color activitySteps = accentSleep;
+
   // Meal palette shared between Diary and Home
   static const Color mealBreakfast = accentMeal;
   static const Color mealLunch = accentProtein;
