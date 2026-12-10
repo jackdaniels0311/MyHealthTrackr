@@ -37,7 +37,7 @@ class ActivityCard extends StatelessWidget {
     return AppCard(
       key: const ValueKey('home-activity-card'),
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(18, 14, 14, 18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
