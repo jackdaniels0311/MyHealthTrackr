@@ -44,6 +44,7 @@ class FirebaseSignInTests(ApiTestCase):
         self.assertStatus(response, 200)
         body = response.json()
         self.assertEqual(body["token_type"], "bearer")
+        self.assertFalse(body["is_new_user"])
 
         access = auth.decode_token_payload(body["access_token"])
         refresh = auth.decode_token_payload(body["refresh_token"])
@@ -57,14 +58,18 @@ class FirebaseSignInTests(ApiTestCase):
 
     def test_first_sign_in_creates_user_with_requested_name(self):
         self.firebase.add("t", "uid-new", "new@example.com", email_verified=False, name="Google Name")
-        user = self._user_for(self._sign_in("t", name="  Jack  "))
+        response = self._sign_in("t", name="  Jack  ")
+        self.assertTrue(response.json()["is_new_user"])
+        user = self._user_for(response)
         self.assertEqual(user.email, "new@example.com")
         self.assertEqual(user.firebase_uid, "uid-new")
         self.assertEqual(user.name, "Jack")
         self.assertTrue(user.is_active)
 
         # Signing in again finds the same user.
-        self.assertEqual(self._user_for(self._sign_in("t")).id, user.id)
+        again = self._sign_in("t")
+        self.assertFalse(again.json()["is_new_user"])
+        self.assertEqual(self._user_for(again).id, user.id)
 
     def test_new_user_falls_back_to_provider_name_or_none(self):
         self.firebase.add("g", "uid-g", "g@example.com", name="Google Name", provider="google.com")
@@ -79,7 +84,9 @@ class FirebaseSignInTests(ApiTestCase):
             db.commit()
             legacy_id = legacy.id
         self.firebase.add("t", "uid-legacy", "Legacy@Example.com".lower(), name="Legacy")
-        user = self._user_for(self._sign_in("t"))
+        response = self._sign_in("t")
+        self.assertFalse(response.json()["is_new_user"])
+        user = self._user_for(response)
         self.assertEqual(user.id, legacy_id)
         self.assertEqual(user.firebase_uid, "uid-legacy")
         self.assertEqual(user.name, "Legacy")

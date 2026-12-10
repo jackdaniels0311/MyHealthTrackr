@@ -38,6 +38,8 @@ class AuthToken(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    # True only when a Firebase sign-in just created the account.
+    is_new_user: bool = False
 
 
 class RefreshTokenRequest(BaseModel):

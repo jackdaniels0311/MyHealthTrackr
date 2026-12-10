@@ -49,10 +49,10 @@ def firebase_sign_in(
     except FirebaseTokenError:
         raise HTTPException(status_code=401, detail="Invalid sign-in token")
 
-    user = find_or_create_user(db, identity, payload.name)
+    user, created = find_or_create_user(db, identity, payload.name)
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Inactive user")
-    return _issue_tokens(user)
+    return {**_issue_tokens(user), "is_new_user": created}
 
 
 @router.post(

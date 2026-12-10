@@ -24,7 +24,7 @@ def find_or_create_user(
     db: Session,
     identity: FirebaseIdentity,
     requested_name: str | None = None,
-) -> User:
+) -> tuple[User, bool]:
     """Return the user for a Firebase identity, linking or creating one if needed.
 
     1. A user already linked to this Firebase account is returned as it is.
@@ -32,10 +32,12 @@ def find_or_create_user(
        Firebase) is linked, but only once Firebase says the email is verified,
        so nobody can claim an existing account by signing up with its address.
     3. Otherwise a new user is created.
+
+    The flag is True when the user was created by this call.
     """
     user = db.execute(select(User).where(User.firebase_uid == identity.uid)).scalar_one_or_none()
     if user:
-        return user
+        return user, False
 
     if not identity.email:
         raise HTTPException(
@@ -62,6 +64,7 @@ def find_or_create_user(
         if not existing.name:
             existing.name = _clean_name(requested_name, identity.name)
         user = existing
+        created = False
     else:
         user = User(
             email=identity.email,
@@ -69,6 +72,7 @@ def find_or_create_user(
             name=_clean_name(requested_name, identity.name),
         )
         db.add(user)
+        created = True
 
     try:
         db.commit()
@@ -80,4 +84,4 @@ def find_or_create_user(
             detail="This account was just set up. Please try signing in again.",
         )
     db.refresh(user)
-    return user
+    return user, created
