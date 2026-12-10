@@ -168,6 +168,7 @@ class AppRoundIconButton extends StatelessWidget {
     required this.onPressed,
     required this.tooltip,
     this.size = 34,
+    this.accent,
   });
 
   final IconData icon;
@@ -175,12 +176,15 @@ class AppRoundIconButton extends StatelessWidget {
   final String tooltip;
   final double size;
 
+  /// Tints the icon and its circle, such as red for a remove button.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColours.surfaceRaised,
+        color: accent?.withValues(alpha: 0.16) ?? AppColours.surfaceRaised,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -193,7 +197,7 @@ class AppRoundIconButton extends StatelessWidget {
               size: size * 0.6,
               color: onPressed == null
                   ? AppColours.textSubtle
-                  : AppColours.textPrimary,
+                  : accent ?? AppColours.textPrimary,
             ),
           ),
         ),
