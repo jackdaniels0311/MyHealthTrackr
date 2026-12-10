@@ -187,73 +187,69 @@ class _RemindersPageState extends State<RemindersPage>
 
   Widget _buildRow(ReminderSetting setting) {
     final kind = setting.kind;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        key: ValueKey('reminder-row-${kind.name}'),
-        onTap: () => _editTime(setting),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-          child: Row(
-            children: [
-              AppIconTile(icon: kind.icon, colour: kind.colour),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      kind.label,
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+    // Only the pencil opens the time picker, so the row itself isn't tappable.
+    return KeyedSubtree(
+      key: ValueKey('reminder-row-${kind.name}'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Row(
+          children: [
+            AppIconTile(icon: kind.icon, colour: kind.colour),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kind.label,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    Text(
-                      _describe(setting),
-                      style: AppTextStyles.bodyMuted.copyWith(
-                        color: setting.enabled
-                            ? AppColours.textPrimary
-                            : AppColours.textSubtle,
-                        fontSize: 13,
-                      ),
+                  ),
+                  Text(
+                    _describe(setting),
+                    style: AppTextStyles.bodyMuted.copyWith(
+                      color: setting.enabled
+                          ? AppColours.textPrimary
+                          : AppColours.textSubtle,
+                      fontSize: 13,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              if (kind.isWater && kind != ReminderKind.water) ...[
-                AppRoundIconButton(
-                  key: ValueKey('reminder-remove-${kind.name}'),
-                  icon: AppIcons.closeRounded,
-                  tooltip: 'Remove ${kind.label} reminder',
-                  accent: AppColours.danger,
-                  onPressed: () => _removeWater(setting),
-                ),
-                const SizedBox(width: 6),
-              ],
+            ),
+            if (kind.isWater && kind != ReminderKind.water) ...[
               AppRoundIconButton(
-                key: ValueKey('reminder-edit-${kind.name}'),
-                icon: AppIcons.editOutlined,
-                tooltip: kind.isWeekly
-                    ? 'Edit ${kind.label} day and time'
-                    : 'Edit ${kind.label} time',
-                onPressed: () => _editTime(setting),
+                key: ValueKey('reminder-remove-${kind.name}'),
+                icon: AppIcons.closeRounded,
+                tooltip: 'Remove ${kind.label} reminder',
+                accent: AppColours.danger,
+                onPressed: () => _removeWater(setting),
               ),
               const SizedBox(width: 6),
-              Switch(
-                key: ValueKey('reminder-switch-${kind.name}'),
-                value: setting.enabled,
-                activeThumbColor: AppColours.onDark,
-                activeTrackColor: AppColours.primary,
-                inactiveThumbColor: AppColours.textSubtle,
-                inactiveTrackColor: AppColours.surfaceTrack,
-                trackOutlineColor: const WidgetStatePropertyAll(
-                  AppColours.transparent,
-                ),
-                onChanged: (value) => _toggle(setting, value),
-              ),
             ],
-          ),
+            AppRoundIconButton(
+              key: ValueKey('reminder-edit-${kind.name}'),
+              icon: AppIcons.editOutlined,
+              tooltip: kind.isWeekly
+                  ? 'Edit ${kind.label} day and time'
+                  : 'Edit ${kind.label} time',
+              onPressed: () => _editTime(setting),
+            ),
+            const SizedBox(width: 6),
+            Switch(
+              key: ValueKey('reminder-switch-${kind.name}'),
+              value: setting.enabled,
+              activeThumbColor: AppColours.onDark,
+              activeTrackColor: AppColours.primary,
+              inactiveThumbColor: AppColours.textSubtle,
+              inactiveTrackColor: AppColours.surfaceTrack,
+              trackOutlineColor: const WidgetStatePropertyAll(
+                AppColours.transparent,
+              ),
+              onChanged: (value) => _toggle(setting, value),
+            ),
+          ],
         ),
       ),
     );
