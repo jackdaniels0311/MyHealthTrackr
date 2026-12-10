@@ -40,13 +40,11 @@ class TrendRangeSelector extends StatelessWidget {
       button: true,
       selected: isSelected,
       child: Material(
-        color: isSelected ? AppColours.surfaceRaised : AppColours.transparent,
+        color: isSelected ? AppColours.primary : AppColours.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: isSelected
-                ? AppColours.surfaceRaised
-                : AppColours.panelBorder,
+            color: isSelected ? AppColours.primary : AppColours.panelBorder,
           ),
         ),
         child: InkWell(
@@ -65,6 +63,7 @@ class TrendRangeSelector extends StatelessWidget {
                     maxLines: 1,
                     style: AppTextStyles.label.copyWith(
                       fontSize: 14,
+                      fontWeight: isSelected ? FontWeight.w700 : null,
                       color: isSelected
                           ? AppColours.onDark
                           : AppColours.textMuted,
