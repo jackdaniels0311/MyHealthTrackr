@@ -207,7 +207,7 @@ class _ActivityPageState extends State<ActivityPage> {
             ),
           ],
           unit: 'kcal',
-          emptyText: 'No meals or activity logged this week yet.',
+          emptyText: 'No meals or activity this week yet.',
         ),
       ),
       if (eaten == null) ...[

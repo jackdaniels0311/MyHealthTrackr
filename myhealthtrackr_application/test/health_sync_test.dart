@@ -518,10 +518,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text('No meals or activity logged this week yet.'),
-        findsOneWidget,
-      );
+      expect(find.text('No meals or activity this week yet.'), findsOneWidget);
       expect(find.text('No steps recorded this week yet.'), findsOneWidget);
     });
   });
