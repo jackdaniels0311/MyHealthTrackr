@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:myhealthtrackr/pages/edit_meal_item_page.dart';
@@ -172,6 +173,11 @@ class _DiaryPageState extends State<DiaryPage>
         _nutritionTargets = snapshot.nutritionTargets;
         _isLoading = false;
       });
+      HomeWidgetSync.instance.updateCalories(
+        date: _selectedDate,
+        eatenKcal: snapshot.diary.totalCalories,
+        goalKcal: snapshot.nutritionTargets?.recommendedCaloriesKcal,
+      );
     } on ApiFailure catch (error) {
       if (!mounted) return;
       setState(() {
