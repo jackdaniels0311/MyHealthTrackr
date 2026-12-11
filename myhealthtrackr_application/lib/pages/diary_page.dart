@@ -482,6 +482,7 @@ class _DiaryPageState extends State<DiaryPage>
   Future<void> _showAddOptions(String mealType) async {
     var quickLogged = 0;
     var quickQueued = false;
+    final quickMeals = <String>{};
     final action = await showModalBottomSheet<_AddAction>(
       context: context,
       isScrollControlled: true,
@@ -491,12 +492,14 @@ class _DiaryPageState extends State<DiaryPage>
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
-        Widget option(_AddAction value, Widget icon, String label) {
-          return ListTile(
-            leading: icon,
-            iconColor: AppColours.textPrimary,
-            title: Text(label, style: AppTextStyles.body),
-            onTap: () => Navigator.pop(sheetContext, value),
+        final visual = MealVisuals.forType(mealType);
+        Widget action(_AddAction value, Widget icon, String label) {
+          return Expanded(
+            child: _AddActionTile(
+              icon: icon,
+              label: label,
+              onTap: () => Navigator.pop(sheetContext, value),
+            ),
           );
         }
 
@@ -511,44 +514,89 @@ class _DiaryPageState extends State<DiaryPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      'Add to $mealType',
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
+                    child: Row(
+                      children: [
+                        AppIconTile(
+                          icon: visual.icon,
+                          colour: visual.accent,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Add to $mealType',
+                                style: AppTextStyles.title.copyWith(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                _sheetDateLabel(),
+                                style: AppTextStyles.bodyMuted.copyWith(
+                                  color: AppColours.textSubtle,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppRoundIconButton(
+                          icon: Icons.close_rounded,
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(sheetContext),
+                        ),
+                      ],
                     ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        action(
+                          _AddAction.search,
+                          const Icon(AppIcons.searchRounded, size: 24),
+                          'Search',
+                        ),
+                        const SizedBox(width: 8),
+                        action(
+                          _AddAction.scan,
+                          BarcodeScannerSymbolIcon(
+                            size: 24,
+                            color: AppColours.primary,
+                          ),
+                          'Scan',
+                        ),
+                        const SizedBox(width: 8),
+                        action(
+                          _AddAction.quickAdd,
+                          const Icon(Icons.bolt_rounded, size: 24),
+                          'Quick add',
+                        ),
+                        const SizedBox(width: 8),
+                        action(
+                          _AddAction.copy,
+                          const Icon(Icons.content_copy_rounded, size: 22),
+                          'Copy ${_previousDayLabel()}',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   QuickFoodsList(
                     mealType: mealType,
                     logDate: _selectedDate,
-                    onLogged: (food, outcome) {
+                    maxItems: 5,
+                    onLogged: (food, outcome, loggedMeal) {
                       quickLogged++;
+                      quickMeals.add(loggedMeal);
                       if (outcome == LogOutcome.queued) quickQueued = true;
                     },
                   ),
-                  option(
-                    _AddAction.search,
-                    const Icon(AppIcons.searchRounded),
-                    'Search all foods',
-                  ),
-                  option(
-                    _AddAction.scan,
-                    const BarcodeScannerSymbolIcon(size: 22),
-                    'Scan a barcode',
-                  ),
-                  option(
-                    _AddAction.quickAdd,
-                    const Icon(Icons.bolt_rounded),
-                    'Quick add calories',
-                  ),
-                  option(
-                    _AddAction.copy,
-                    const Icon(Icons.content_copy_rounded),
-                    'Copy $mealType from ${_previousDayLabel()}',
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -569,9 +617,11 @@ class _DiaryPageState extends State<DiaryPage>
       } else {
         AppSnack.success(
           context,
-          quickLogged == 1
-              ? '1 item added to $mealType.'
-              : '$quickLogged items added to $mealType.',
+          quickMeals.length > 1
+              ? '$quickLogged items added.'
+              : quickLogged == 1
+              ? '1 item added to ${quickMeals.first}.'
+              : '$quickLogged items added to ${quickMeals.first}.',
         );
       }
       await _loadDiary();
@@ -782,6 +832,29 @@ class _DiaryPageState extends State<DiaryPage>
           ),
       ],
     );
+  }
+
+  String _sheetDateLabel() {
+    final today = DateTime.now();
+    if (_isSameCalendarDay(_selectedDate, today)) return 'Today';
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    if (_isSameCalendarDay(_selectedDate, yesterday)) return 'Yesterday';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${_shortWeekdayLabel(_selectedDate)} ${_selectedDate.day} '
+        '${months[_selectedDate.month - 1]}';
   }
 
   DateTime get _previousDay =>
@@ -1141,6 +1214,66 @@ class _DiaryPageState extends State<DiaryPage>
 }
 
 enum _AddAction { search, scan, quickAdd, copy }
+
+/// One of the + sheet's ways to add food, as a square tile.
+class _AddActionTile extends StatelessWidget {
+  const _AddActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: AppColours.surfaceRaised,
+        borderRadius: BorderRadius.circular(AppRadii.inner),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.inner),
+          onTap: onTap,
+          child: SizedBox(
+            height: 84,
+            child: Column(
+              // Icons line up across tiles even when a label wraps.
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                IconTheme(
+                  data: IconThemeData(color: AppColours.primary),
+                  child: icon,
+                ),
+                const SizedBox(height: 6),
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 13,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _DiarySnapshot {
   const _DiarySnapshot({

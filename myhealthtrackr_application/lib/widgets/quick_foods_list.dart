@@ -6,10 +6,12 @@ import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
-import 'package:myhealthtrackr/themes/meal_visuals.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 
 /// A short list of the user's favourite and recent foods for one meal, each
-/// with a + button that logs it straight away with its last portion.
+/// with a + button that logs it straight away with its last portion. Tapping
+/// the row opens the add-food sheet to change the amount or meal first.
 ///
 /// Shows nothing until the list has loaded, and nothing at all when the user
 /// has no food history yet, so it can sit at the top of any sheet.
@@ -26,8 +28,10 @@ class QuickFoodsList extends StatefulWidget {
   final DateTime? logDate;
   final int maxItems;
 
-  /// Called after each food is logged (or saved offline to sync later).
-  final void Function(FoodProduct product, LogOutcome outcome) onLogged;
+  /// Called after each food is logged (or saved offline to sync later),
+  /// with the meal it went into: the add-food sheet can pick another meal.
+  final void Function(FoodProduct product, LogOutcome outcome, String mealType)
+  onLogged;
 
   @override
   State<QuickFoodsList> createState() => _QuickFoodsListState();
@@ -40,6 +44,9 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
   List<FoodProduct> _foods = const <FoodProduct>[];
   final Set<String> _logging = <String>{};
   final Map<String, int> _added = <String, int>{};
+
+  /// The other meal a food was last added to from the add-food sheet.
+  final Map<String, String> _addedElsewhere = <String, String>{};
 
   @override
   void initState() {
@@ -91,7 +98,7 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
         _logging.remove(key);
         _added[key] = (_added[key] ?? 0) + 1;
       });
-      widget.onLogged(food, outcome);
+      widget.onLogged(food, outcome, widget.mealType);
     } on ApiFailure catch (error) {
       if (!mounted) return;
       setState(() => _logging.remove(key));
@@ -109,6 +116,24 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
     )?.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _openPortion(FoodProduct food) async {
+    final result = await showAddFoodSheetForResult(
+      context,
+      product: food,
+      initialMealType: widget.mealType,
+      logDate: widget.logDate,
+    );
+    if (!mounted || result == null) return;
+    final key = food.sourceId;
+    setState(() {
+      _added[key] = (_added[key] ?? 0) + 1;
+      if (result.mealType != widget.mealType) {
+        _addedElsewhere[key] = result.mealType;
+      }
+    });
+    widget.onLogged(food, result.outcome, result.mealType);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_foods.isEmpty) return const SizedBox.shrink();
@@ -119,20 +144,54 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Text(
-            hasFavourites ? 'Favourites and recent' : 'Recent',
-            style: AppTextStyles.label.copyWith(
-              color: AppColours.textSubtle,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hasFavourites ? 'Favourites and recent' : 'Recent',
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                'Tap to change amount',
+                style: AppTextStyles.bodyMuted.copyWith(
+                  color: AppColours.textFaint,
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ),
-        for (final food in _foods) _buildRow(food),
         Padding(
-          padding: EdgeInsets.fromLTRB(20, 6, 20, 2),
-          child: Divider(height: 1, color: AppColours.dividerLight),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColours.surfaceRaised,
+              borderRadius: BorderRadius.circular(AppRadii.inner),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var index = 0; index < _foods.length; index++) ...[
+                  if (index > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 48),
+                      child: Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: AppColours.dividerLightSubtle,
+                      ),
+                    ),
+                  _buildRow(_foods[index]),
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -142,86 +201,101 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
     final key = food.sourceId;
     final isLogging = _logging.contains(key);
     final timesAdded = _added[key] ?? 0;
-    // Same colour as the + in food search for this meal.
-    final accent = MealVisuals.forType(widget.mealType).accent;
+    final canEdit = canPickPortion(food);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 14, 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 24,
-            child: food.isFavourite
-                ? Icon(Icons.star_rounded, size: 20, color: AppColours.warning)
-                : Icon(
-                    Icons.history_rounded,
-                    size: 20,
-                    color: AppColours.textSubtle,
-                  ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  food.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  timesAdded == 0
-                      ? food.lastPortionLabel
-                      : timesAdded == 1
-                      ? 'Added'
-                      : 'Added ×$timesAdded',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: timesAdded == 0
-                        ? AppColours.textSubtle
-                        : AppColours.success,
-                    fontSize: 13,
-                    fontWeight: timesAdded == 0
-                        ? FontWeight.w400
-                        : FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: IconButton.filled(
-              tooltip: 'Add ${food.displayName}',
-              padding: EdgeInsets.zero,
-              onPressed: isLogging ? null : () => _log(food),
-              style: IconButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: AppColours.onPrimary,
-                disabledBackgroundColor: accent.withValues(alpha: 0.45),
-              ),
-              icon: isLogging
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppColours.onDark,
+    return Material(
+      color: AppColours.transparent,
+      child: InkWell(
+        onTap: isLogging || !canEdit ? null : () => _openPortion(food),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 24,
+                child: food.isFavourite
+                    ? Icon(
+                        Icons.star_rounded,
+                        size: 20,
+                        color: AppColours.warning,
+                      )
+                    : Icon(
+                        Icons.history_rounded,
+                        size: 20,
+                        color: AppColours.textSubtle,
                       ),
-                    )
-                  : Icon(
-                      timesAdded > 0 ? Icons.check_rounded : Icons.add_rounded,
-                      size: 24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      food.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-            ),
+                    Text(
+                      timesAdded == 0
+                          ? food.lastPortionLabel
+                          : _addedElsewhere[key] != null
+                          ? 'Added to ${_addedElsewhere[key]}'
+                          : timesAdded == 1
+                          ? 'Added'
+                          : 'Added ×$timesAdded',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyMuted.copyWith(
+                        color: timesAdded == 0
+                            ? AppColours.textSubtle
+                            : AppColours.success,
+                        fontSize: 13,
+                        fontWeight: timesAdded == 0
+                            ? FontWeight.w400
+                            : FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: IconButton.filled(
+                  tooltip: 'Add ${food.displayName}',
+                  padding: EdgeInsets.zero,
+                  onPressed: isLogging ? null : () => _log(food),
+                  style: IconButton.styleFrom(
+                    backgroundColor: timesAdded > 0
+                        ? AppColours.success
+                        : AppColours.primary,
+                    foregroundColor: AppColours.onPrimary,
+                    disabledBackgroundColor: AppColours.secondary,
+                  ),
+                  icon: isLogging
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColours.onDark,
+                          ),
+                        )
+                      : Icon(
+                          timesAdded > 0
+                              ? Icons.check_rounded
+                              : Icons.add_rounded,
+                          size: 24,
+                        ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
