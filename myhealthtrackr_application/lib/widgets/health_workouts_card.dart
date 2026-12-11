@@ -5,11 +5,16 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 
-/// Today's workouts from Apple Health or Health Connect, one row each.
+/// A day's workouts from Apple Health or Health Connect and logged by
+/// hand, one row each.
 class HealthWorkoutsCard extends StatelessWidget {
-  const HealthWorkoutsCard({super.key, required this.workouts});
+  const HealthWorkoutsCard({super.key, required this.workouts, this.onEdit});
 
   final List<HealthWorkout> workouts;
+
+  /// Called when a workout logged by hand is tapped. Health app workouts
+  /// can't be changed here.
+  final ValueChanged<HealthWorkout>? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,12 @@ class HealthWorkoutsCard extends StatelessWidget {
                 indent: 64,
                 color: AppColours.panelBorder,
               ),
-            _WorkoutRow(workout: workout),
+            _WorkoutRow(
+              workout: workout,
+              onTap: workout.manual && onEdit != null
+                  ? () => onEdit!(workout)
+                  : null,
+            ),
           ],
         ],
       ),
@@ -33,12 +43,24 @@ class HealthWorkoutsCard extends StatelessWidget {
 }
 
 class _WorkoutRow extends StatelessWidget {
-  const _WorkoutRow({required this.workout});
+  const _WorkoutRow({required this.workout, this.onTap});
 
   final HealthWorkout workout;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final row = _buildRow(context);
+    if (onTap == null) return row;
+    return InkWell(
+      key: ValueKey('workout-row-${workout.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: row,
+    );
+  }
+
+  Widget _buildRow(BuildContext context) {
     final kcal = workout.kcal;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
@@ -101,7 +123,8 @@ IconData workoutIcon(WorkoutKind kind) => switch (kind) {
   WorkoutKind.other => AppIcons.fitnessCenterRounded,
 };
 
-/// E.g. "7:05 AM · 42 min · 5.2 km".
+/// E.g. "7:05 AM · 42 min · 5.2 km", or "6:00 PM · 45 min · Logged by
+/// you" for one logged by hand.
 String describeWorkout(HealthWorkout workout, BuildContext context) {
   final parts = <String>[
     TimeOfDay.fromDateTime(workout.start.toLocal()).format(context),
@@ -110,6 +133,7 @@ String describeWorkout(HealthWorkout workout, BuildContext context) {
       metres >= 1000
           ? '${(metres / 1000).toStringAsFixed(1)} km'
           : '${metres.round()} m',
+    if (workout.manual) 'Logged by you',
   ];
   return parts.join(' · ');
 }

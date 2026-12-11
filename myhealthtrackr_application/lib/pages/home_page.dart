@@ -16,6 +16,7 @@ import 'package:myhealthtrackr/services/avatar_service.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:myhealthtrackr/services/health/manual_workouts.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -34,6 +35,7 @@ import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/activity_card.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/log_workout_sheet.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 import 'package:myhealthtrackr/widgets/profile_avatar.dart';
@@ -135,6 +137,7 @@ class _HomePageState extends State<HomePage>
     super.didChangeDependencies();
     if (_hasLoadedDashboard) return;
     _hasLoadedDashboard = true;
+    ManualWorkoutsService.instance.initialize();
     _showInitialSuccessMessage();
     _loadDashboard();
   }
@@ -333,18 +336,19 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  /// Eaten against burned, steps and workouts from Apple Health or Health
-  /// Connect. Offers to connect when sync is off; hidden where there's no
-  /// health app.
+  /// Burned, steps and workouts from Apple Health or Health Connect, plus
+  /// workouts logged by hand. Offers to connect when sync is off and
+  /// nothing has been logged today.
   Widget _buildActivity() {
     final health = HealthSyncService.instance;
     return ListenableBuilder(
-      listenable: health,
+      listenable: Listenable.merge([health, health.manual]),
       builder: (context, _) {
-        if (health.platform == HealthPlatform.none) {
-          return const SizedBox.shrink();
-        }
-        final Widget card = health.enabled
+        final showStats =
+            health.enabled ||
+            health.platform == HealthPlatform.none ||
+            health.manual.onDay(DateTime.now()).isNotEmpty;
+        final Widget card = showStats
             ? ActivityCard(
                 burnedKcal: health.activeCaloriesToday,
                 steps: health.stepsToday,
@@ -357,10 +361,15 @@ class _HomePageState extends State<HomePage>
             : ActivityConnectCard(
                 platformLabel: health.platform.label,
                 onTap: _openHealthSync,
+                onLogWorkout: _logWorkout,
               );
         return Padding(padding: const EdgeInsets.only(top: 12), child: card);
       },
     );
+  }
+
+  Future<void> _logWorkout() async {
+    await showLogWorkoutSheet(context);
   }
 
   Future<void> _openHealthSync() async {
@@ -675,6 +684,12 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
       _syncReminderProgress();
+      if (snapshot.weightEntries.isNotEmpty) {
+        // Kept for the calorie estimate when a workout is logged by hand.
+        ManualWorkoutsService.instance.setBodyWeight(
+          snapshot.weightEntries.last.weightKg,
+        );
+      }
       _syncHealthIfDue(authController);
     } on AuthFailure catch (error) {
       await _handleUnauthorizedSession(message: error.message);

@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/services/health/activity_goals.dart';
+import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -14,11 +15,13 @@ import 'package:myhealthtrackr/widgets/activity_goals_sheet.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
+import 'package:myhealthtrackr/widgets/log_workout_sheet.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 import 'package:myhealthtrackr/widgets/trend_range_selector.dart';
 
-/// Steps, workouts and calories burned from Apple Health or Health Connect:
-/// today, then a chosen period from 7 days to a year.
+/// Steps, workouts and calories burned from Apple Health or Health Connect,
+/// plus workouts logged by hand: today, then a chosen period from 7 days to
+/// a year. With sync off it shows only the logged workouts.
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key, this.service, this.goals});
 
@@ -75,6 +78,17 @@ class _ActivityPageState extends State<ActivityPage> {
     if (goals != null) await _goals.update(goals);
   }
 
+  /// Logs a new workout, or edits [existing], then reloads so Today, the
+  /// charts and the list include it.
+  Future<void> _logWorkout([HealthWorkout? existing]) async {
+    final changed = await showLogWorkoutSheet(
+      context,
+      existing: existing,
+      service: _service.manual,
+    );
+    if (changed && mounted) await _load();
+  }
+
   void _selectRange(TrendRange range) {
     if (range == _range) return;
     setState(() => _range = range);
@@ -104,16 +118,23 @@ class _ActivityPageState extends State<ActivityPage> {
               children: [
                 SubPageHeader(
                   title: 'Activity',
-                  subtitle: 'From ${_service.platform.label}',
+                  subtitle: _service.enabled
+                      ? 'From ${_service.platform.label}'
+                      : 'Workouts you log',
                   onBack: () => Navigator.of(context).pop(),
                   actions: [
-                    if (_service.enabled)
-                      SubPageIconButton(
-                        key: const ValueKey('activity-goals-button'),
-                        icon: AppIcons.tuneRounded,
-                        label: 'Daily goals',
-                        onPressed: _editGoals,
-                      ),
+                    SubPageIconButton(
+                      key: const ValueKey('activity-log-workout'),
+                      icon: AppIcons.addRounded,
+                      label: 'Log a workout',
+                      onPressed: _logWorkout,
+                    ),
+                    SubPageIconButton(
+                      key: const ValueKey('activity-goals-button'),
+                      icon: AppIcons.tuneRounded,
+                      label: 'Daily goals',
+                      onPressed: _editGoals,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -127,20 +148,6 @@ class _ActivityPageState extends State<ActivityPage> {
   }
 
   List<Widget> _buildBody() {
-    if (!_service.enabled) {
-      return [
-        ActivityConnectCard(
-          platformLabel: _service.platform.label,
-          onTap: () async {
-            await Navigator.push<void>(
-              context,
-              MaterialPageRoute(builder: (_) => const HealthSyncPage()),
-            );
-            if (mounted) _load();
-          },
-        ),
-      ];
-    }
     final activity = _activity;
     if (activity == null || activity.isEmpty) {
       return [
@@ -160,14 +167,23 @@ class _ActivityPageState extends State<ActivityPage> {
       for (final day in week.reversed)
         if (day.workouts.isNotEmpty) day,
     ];
-    final ranged = activity.length > _range.days
-        ? activity.sublist(activity.length - _range.days)
-        : activity;
-    final buckets = _bucket(ranged, _range.bucketSize);
-    final perDay = _range.bucketSize != TrendBucketSize.day;
-    final period = _range == TrendRange.week ? 'this week' : 'in this period';
+    final connect =
+        !_service.enabled && _service.platform != HealthPlatform.none;
 
     return [
+      if (connect) ...[
+        ActivityConnectCard(
+          platformLabel: _service.platform.label,
+          onTap: () async {
+            await Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => const HealthSyncPage()),
+            );
+            if (mounted) _load();
+          },
+        ),
+        const SizedBox(height: 28),
+      ],
       const AppSectionHeader(title: 'Today'),
       AppCard(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -178,6 +194,25 @@ class _ActivityPageState extends State<ActivityPage> {
           goals: _goals,
         ),
       ),
+      if (_service.enabled) ..._buildHistory(activity, goals),
+      ..._buildWorkouts(weekWorkouts),
+      const SizedBox(height: 8),
+      _footnote(
+        'Burned counts active calories only, not the energy your body uses '
+        'at rest, so it doesn\'t change your daily calorie goal. Only log '
+        'workouts your phone or watch missed, so they aren\'t counted twice.',
+      ),
+    ];
+  }
+
+  List<Widget> _buildHistory(List<ActivityDay> activity, ActivityGoals goals) {
+    final ranged = activity.length > _range.days
+        ? activity.sublist(activity.length - _range.days)
+        : activity;
+    final buckets = _bucket(ranged, _range.bucketSize);
+    final perDay = _range.bucketSize != TrendBucketSize.day;
+    final period = _range == TrendRange.week ? 'this week' : 'in this period';
+    return [
       const SizedBox(height: 28),
       const AppSectionHeader(title: 'History'),
       TrendRangeSelector(
@@ -229,13 +264,33 @@ class _ActivityPageState extends State<ActivityPage> {
           ],
         ),
       ),
+    ];
+  }
+
+  List<Widget> _buildWorkouts(List<ActivityDay> weekWorkouts) {
+    return [
       const SizedBox(height: 28),
-      const AppSectionHeader(title: 'Workouts this week'),
+      AppSectionHeader(
+        title: 'Workouts this week',
+        action: TextButton(
+          key: const ValueKey('activity-log-workout-inline'),
+          onPressed: _logWorkout,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColours.primary,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: const Text('Log a workout'),
+        ),
+      ),
       if (weekWorkouts.isEmpty)
         AppCard(
           child: Text(
-            'No workouts in the last 7 days. Workouts you record on your '
-            'phone or watch show up here.',
+            _service.enabled
+                ? 'No workouts in the last 7 days. Workouts you record on '
+                      'your phone or watch show up here, and you can log '
+                      'ones they missed.'
+                : 'No workouts in the last 7 days. Log a workout to add '
+                      'its time and calories to today.',
             style: AppTextStyles.bodyMuted.copyWith(
               color: AppColours.textSubtle,
               fontSize: 14,
@@ -254,14 +309,9 @@ class _ActivityPageState extends State<ActivityPage> {
               ),
             ),
           ),
-          HealthWorkoutsCard(workouts: day.workouts),
+          HealthWorkoutsCard(workouts: day.workouts, onEdit: _logWorkout),
           const SizedBox(height: 12),
         ],
-      const SizedBox(height: 8),
-      _footnote(
-        'Burned counts active calories only, not the energy your body uses '
-        'at rest, so it doesn\'t change your daily calorie goal.',
-      ),
     ];
   }
 

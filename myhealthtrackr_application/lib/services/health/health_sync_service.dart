@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
+import 'package:myhealthtrackr/services/health/manual_workouts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A weight already in MyHealthTrackr, for spotting duplicates.
@@ -43,9 +44,13 @@ class ActivityDay {
 /// weights logged here go out. Weights this app wrote are recognised by
 /// their source and never come back in.
 class HealthSyncService extends ChangeNotifier {
-  HealthSyncService({required HealthStore store, DateTime Function()? clock})
-    : _store = store,
-      _clock = clock ?? DateTime.now;
+  HealthSyncService({
+    required HealthStore store,
+    DateTime Function()? clock,
+    ManualWorkoutsService? manual,
+  }) : _store = store,
+       _clock = clock ?? DateTime.now,
+       _manualOverride = manual;
 
   /// The app-wide instance. Tests can replace it.
   static HealthSyncService instance = HealthSyncService(
@@ -82,6 +87,11 @@ class HealthSyncService extends ChangeNotifier {
 
   final HealthStore _store;
   final DateTime Function() _clock;
+  final ManualWorkoutsService? _manualOverride;
+
+  /// Workouts logged by hand, added to what the health app recorded.
+  ManualWorkoutsService get manual =>
+      _manualOverride ?? ManualWorkoutsService.instance;
 
   bool _loaded = false;
   Future<void>? _loading;
@@ -105,17 +115,43 @@ class HealthSyncService extends ChangeNotifier {
   HealthAvailability? get availability => _availability;
   String? get lastError => _lastError;
 
-  /// Today's active calories, or null when sync is off, nothing was
-  /// recorded, or the last reading was from an earlier day.
-  double? get activeCaloriesToday => _isToday ? _activeKcal : null;
+  /// Today's active calories from the health app plus workouts logged by
+  /// hand. Null when neither has anything for today.
+  double? get activeCaloriesToday {
+    final health = healthActiveCaloriesToday;
+    final logged = manual.caloriesOn(_clock());
+    if (health == null && logged == null) return null;
+    return (health ?? 0) + (logged ?? 0);
+  }
+
+  /// Today's active calories from the health app alone, or null when sync
+  /// is off, nothing was recorded, or the last reading was from an earlier
+  /// day.
+  double? get healthActiveCaloriesToday => _isToday ? _activeKcal : null;
 
   /// Today's steps, with the same rules as [activeCaloriesToday].
   int? get stepsToday => _isToday ? _steps : null;
 
-  /// Today's workouts, oldest first. Empty when there are none or sync is
-  /// off.
+  /// Today's workouts from the health app and logged by hand, oldest
+  /// first.
   List<HealthWorkout> get workoutsToday =>
+      _merge(healthWorkoutsToday, manual.onDay(_clock()));
+
+  /// Today's workouts from the health app alone. Empty when there are none
+  /// or sync is off.
+  List<HealthWorkout> get healthWorkoutsToday =>
       _isToday ? (_workouts ?? const []) : const [];
+
+  static List<HealthWorkout> _merge(
+    List<HealthWorkout> health,
+    List<HealthWorkout> logged,
+  ) {
+    if (logged.isEmpty) return health;
+    if (health.isEmpty) return logged;
+    return List.unmodifiable(
+      [...health, ...logged]..sort((a, b) => a.start.compareTo(b.start)),
+    );
+  }
 
   bool get _isToday {
     final day = _todayDay;
@@ -337,14 +373,30 @@ class HealthSyncService extends ChangeNotifier {
     _todayDay = now;
   }
 
-  /// The last [days] days of activity, oldest first, ending today. Today's
-  /// figures also refresh what Home shows.
+  /// The last [days] days of activity, oldest first, ending today, with
+  /// workouts logged by hand added in. With sync off only those are there.
+  /// Today's health figures also refresh what Home shows.
   Future<List<ActivityDay>> fetchRecentActivity({int days = 7}) async {
     await initialize();
-    if (!_enabled) return const [];
+    await manual.initialize();
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
     final first = DateTime(today.year, today.month, today.day - (days - 1));
+    final dates = [
+      for (var i = 0; i < days; i++)
+        DateTime(first.year, first.month, first.day + i),
+    ];
+
+    if (!_enabled) {
+      return List.unmodifiable([
+        for (final day in dates)
+          ActivityDay(
+            date: day,
+            activeKcal: manual.caloriesOn(day),
+            workouts: manual.onDay(day),
+          ),
+      ]);
+    }
 
     Future<T> orElse<T>(Future<T> Function() load, T fallback) async {
       try {
@@ -373,24 +425,30 @@ class HealthSyncService extends ChangeNotifier {
           .add(workout);
     }
 
-    final result = [
-      for (var i = 0; i < days; i++)
-        if (DateTime(first.year, first.month, first.day + i) case final day)
-          ActivityDay(
-            date: day,
-            activeKcal: kcal[day],
-            steps: steps[day]?.round(),
-            workouts: List.unmodifiable(byDay[day] ?? const []),
-          ),
-    ];
-
-    final todayData = result.last;
-    _activeKcal = todayData.activeKcal ?? 0;
-    _steps = todayData.steps ?? 0;
-    _workouts = todayData.workouts;
+    _activeKcal = kcal[today] ?? 0;
+    _steps = steps[today]?.round() ?? 0;
+    _workouts = List.unmodifiable(byDay[today] ?? const []);
     _todayDay = now;
     notifyListeners();
-    return List.unmodifiable(result);
+
+    return List.unmodifiable([
+      for (final day in dates)
+        if ((kcal[day], manual.caloriesOn(day)) case (
+          final health,
+          final logged,
+        ))
+          ActivityDay(
+            date: day,
+            activeKcal: health == null && logged == null
+                ? null
+                : (health ?? 0) + (logged ?? 0),
+            steps: steps[day]?.round(),
+            workouts: _merge(
+              List.unmodifiable(byDay[day] ?? const []),
+              manual.onDay(day),
+            ),
+          ),
+    ]);
   }
 
   /// Sends a weight logged in the app to the health app. Never throws: the

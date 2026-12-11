@@ -262,7 +262,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
   }
 
   String _activeBody() {
-    final kcal = _service.activeCaloriesToday;
+    final kcal = _service.healthActiveCaloriesToday;
     const base =
         'Read only. Shown on Home next to what you\'ve eaten. It doesn\'t '
         'change your calorie goal.';
@@ -279,7 +279,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
   }
 
   String _workoutsBody() {
-    final count = _service.workoutsToday.length;
+    final count = _service.healthWorkoutsToday.length;
     const base =
         'Read only. Listed on the Activity page with their time, length '
         'and calories.';
