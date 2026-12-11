@@ -52,7 +52,7 @@ struct CaloriesWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: CaloriesEntry
 
-  private var palette: Palette { entry.palette }
+  private var palette: Palette { entry.palette.tracking(.calories) }
 
   var body: some View {
     Group {
@@ -104,7 +104,8 @@ struct CaloriesWidgetView: View {
 
   private var streak: some View {
     HStack(spacing: 4) {
-      Image(systemName: "flame.fill").foregroundStyle(palette.primary)
+      // The app shows the streak in its accent colour.
+      Image(systemName: "flame.fill").foregroundStyle(palette.accent)
       Text(entry.streakText)
         .foregroundStyle(palette.text)
         .lineLimit(1)

@@ -81,7 +81,7 @@ struct WeightWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: WeightEntry
 
-  private var palette: Palette { entry.palette }
+  private var palette: Palette { entry.palette.tracking(.weight) }
 
   var body: some View {
     Group {

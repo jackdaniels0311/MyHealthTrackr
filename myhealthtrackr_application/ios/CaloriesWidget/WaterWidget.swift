@@ -56,7 +56,7 @@ struct WaterWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: WaterEntry
 
-  private var palette: Palette { entry.palette }
+  private var palette: Palette { entry.palette.tracking(.water) }
 
   var body: some View {
     Group {

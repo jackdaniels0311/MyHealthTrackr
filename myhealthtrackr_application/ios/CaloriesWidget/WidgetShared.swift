@@ -65,12 +65,22 @@ func dayKey(_ date: Date) -> String { dayFormatter.string(from: date) }
 /// A yyyy-MM-dd day from the app, or nil for '' or anything unreadable.
 func parseDay(_ key: String) -> Date? { key.isEmpty ? nil : dayFormatter.date(from: key) }
 
+/// What a widget tracks, each with its own colour as in the app.
+enum Tracker {
+  case calories, water, weight
+}
+
 /// The widgets' colours, matching the app's palettes in
 /// lib/themes/app_colours.dart.
 struct Palette {
+  let isDark: Bool
   let background: Color
   let track: Color
-  let primary: Color
+  /// The widget's main colour: its tracker's colour once [tracking] is
+  /// applied, else the app's accent.
+  var primary: Color
+  /// The app's accent colour, for things the app shows in it (the streak).
+  let accent: Color
   let text: Color
   let subtle: Color
 
@@ -78,14 +88,29 @@ struct Palette {
 
   static func dark(accent: Color) -> Palette {
     Palette(
-      background: colour(argb: 0xFF141619), track: Color.white.opacity(0.1), primary: accent,
-      text: colour(argb: 0xFFF3F5F7), subtle: colour(argb: 0xFF8F98A1))
+      isDark: true, background: colour(argb: 0xFF141619), track: Color.white.opacity(0.1),
+      primary: accent, accent: accent, text: colour(argb: 0xFFF3F5F7),
+      subtle: colour(argb: 0xFF8F98A1))
   }
 
   static func light(accent: Color) -> Palette {
     Palette(
-      background: colour(argb: 0xFFFFFFFF), track: colour(argb: 0xFFE3E6EA), primary: accent,
-      text: colour(argb: 0xFF15181C), subtle: colour(argb: 0xFF68717B))
+      isDark: false, background: colour(argb: 0xFFFFFFFF), track: colour(argb: 0xFFE3E6EA),
+      primary: accent, accent: accent, text: colour(argb: 0xFF15181C),
+      subtle: colour(argb: 0xFF68717B))
+  }
+
+  /// This palette with [primary] in the tracker's colour, as the app uses
+  /// it: calories in accentMeal (Trends), water in accentHydration (Water
+  /// card, Trends) and weight in accentLime (the weight chart's line).
+  func tracking(_ tracker: Tracker) -> Palette {
+    var copy = self
+    switch tracker {
+    case .calories: copy.primary = Palette.colour(argb: isDark ? 0xFFF2A65A : 0xFFE08A2E)
+    case .water: copy.primary = Palette.colour(argb: isDark ? 0xFF5DA2FF : 0xFF2F80ED)
+    case .weight: copy.primary = Palette.colour(argb: isDark ? 0xFF9CDE68 : 0xFF6DB33F)
+    }
+    return copy
   }
 
   static func colour(argb: Int) -> Color {
