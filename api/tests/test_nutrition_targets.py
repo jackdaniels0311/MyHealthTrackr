@@ -56,13 +56,15 @@ class CalculatorTests(ApiTestCase):
         self.assertEqual(result.tdee_kcal, 2759)  # 1780 * 1.55
         self.assertEqual(result.goal_type, "Maintain Weight")
         self.assertEqual(result.calorie_adjustment_kcal, 0)
-        self.assertEqual(result.recommended_calories_kcal, 2759)
-        # 25% protein, 45% carbs, 30% fat
-        self.assertEqual(result.recommended_protein_g, round(2759 * 0.25 / 4, 1))
-        self.assertEqual(result.recommended_carbs_g, round(2759 * 0.45 / 4, 1))
-        self.assertEqual(result.recommended_fat_g, round(2759 * 0.30 / 9, 1))
-        self.assertEqual(result.recommended_fibre_g, round(2759 / 1000 * 14, 1))
-        self.assertEqual(result.recommended_sugar_g_max, round(2759 * 0.10 / 4, 1))
+        self.assertEqual(result.recommended_calories_kcal, 2760)  # nearest 10
+        self.assertIsNone(result.calorie_floor_kcal)
+        self.assertEqual(result.expected_weekly_change_kg, 0)
+        # 1.2 g/kg protein, 30% fat, carbs make up the rest.
+        self.assertEqual(result.recommended_protein_g, 96)  # 80 * 1.2
+        self.assertEqual(result.recommended_fat_g, 92)  # 2760 * 0.30 / 9
+        self.assertEqual(result.recommended_carbs_g, 387)  # (2760 - 384 - 828) / 4
+        self.assertEqual(result.recommended_fibre_g, 30)
+        self.assertEqual(result.recommended_sugar_g_max, 90)
 
     def test_weekly_goal_adjusts_calories(self):
         dob = date.today().replace(year=date.today().year - 30)
@@ -71,8 +73,9 @@ class CalculatorTests(ApiTestCase):
                          json={"goal_type": "Lose Weight", "goal_start_weight": 80, "weekly_goal": -0.5})
         result = self._calculate()
         self.assertEqual(result.calorie_adjustment_kcal, -550)  # 0.5 kg * 7700 / 7
-        self.assertEqual(result.recommended_calories_kcal, 2209)
-        self.assertEqual(result.recommended_protein_g, round(2209 * 0.30 / 4, 1))
+        self.assertEqual(result.recommended_calories_kcal, 2210)  # 2209 to the nearest 10
+        self.assertEqual(result.expected_weekly_change_kg, -0.5)
+        self.assertEqual(result.recommended_protein_g, 128)  # 80 * 1.6
 
     def test_aggressive_deficit_hits_the_floor(self):
         dob = date.today().replace(year=date.today().year - 70)
@@ -80,7 +83,40 @@ class CalculatorTests(ApiTestCase):
                             weight_kg=45, activity_level="Not Active")
         self.client.post("/users/1/goals",
                          json={"goal_type": "Lose Weight", "goal_start_weight": 45, "weekly_goal": -1.0})
-        self.assertEqual(self._calculate().recommended_calories_kcal, 1200)
+        result = self._calculate()
+        self.assertEqual(result.recommended_calories_kcal, 1200)
+        self.assertEqual(result.calorie_floor_kcal, 1200)
+        # BMR 876.5 * 1.2 = 1051.8 kcal, so 1,200 is actually a small surplus.
+        self.assertEqual(result.expected_weekly_change_kg, 0.13)
+
+    def test_floor_reports_the_slower_pace(self):
+        dob = date.today().replace(year=date.today().year - 30)
+        self.create_profile(date_of_birth=dob.isoformat(), gender="female", height_cm=165,
+                            weight_kg=70, activity_level="Lightly Active")
+        self.client.post("/users/1/goals",
+                         json={"goal_type": "Lose Weight", "goal_start_weight": 70, "weekly_goal": -1.0})
+        result = self._calculate()
+        # TDEE 1420.25 * 1.375 = 1952.8; 1 kg a week would need 853 kcal.
+        self.assertEqual(result.recommended_calories_kcal, 1200)
+        self.assertEqual(result.calorie_floor_kcal, 1200)
+        self.assertEqual(result.weekly_goal_kg, -1.0)
+        self.assertEqual(result.expected_weekly_change_kg, -0.68)
+
+    def test_heavy_user_protein_uses_a_healthy_reference_weight(self):
+        dob = date.today().replace(year=date.today().year - 40)
+        self.create_profile(date_of_birth=dob.isoformat(), gender="male", height_cm=180,
+                            weight_kg=140, activity_level="Not Active")
+        self.client.post("/users/1/goals",
+                         json={"goal_type": "Lose Weight", "goal_start_weight": 140, "weekly_goal": -0.5})
+        # BMI 25 at 1.8 m is 81 kg: 81 * 1.6 = 129.6 g, not 224 g.
+        self.assertEqual(self._calculate().recommended_protein_g, 130)
+
+    def test_protein_is_capped_on_a_low_target(self):
+        protein, fat, carbs = nt._calculate_macros(
+            calories_kcal=1500, weight_kg=100, height_cm=200, goal_type="Lose Weight")
+        self.assertEqual(protein, 131)  # 35% of 1,500 kcal, not 160 g
+        self.assertEqual(fat, 42)
+        self.assertEqual(carbs, 150)
 
     def test_newest_goal_wins(self):
         self.create_profile()

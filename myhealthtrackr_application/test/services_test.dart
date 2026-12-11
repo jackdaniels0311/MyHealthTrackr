@@ -55,6 +55,44 @@ void main() {
       expect(targets.recommendedWaterMl, 3300);
     });
 
+    test('explains when the calorie minimum slows the weekly goal', () {
+      final floored = NutritionTargets.fromApi({
+        ...targetsJson(),
+        'goal_type': 'Lose Weight',
+        'weekly_goal_kg': -1.0,
+        'calorie_floor_kcal': 1200,
+        'expected_weekly_change_kg': -0.68,
+        'recommended_calories_kcal': 1200,
+      });
+      expect(floored.calorieFloorKcal, 1200);
+      expect(floored.expectedWeeklyChangeKg, -0.68);
+      expect(
+        floored.calorieFloorNote,
+        'Your goal pace would take you below the 1,200 kcal minimum, so your '
+        'target is set to 1,200 kcal. At this target, expect to lose about '
+        '0.7 kg a week.',
+      );
+
+      final barelyMoving = NutritionTargets.fromApi({
+        ...targetsJson(),
+        'weekly_goal_kg': -0.5,
+        'calorie_floor_kcal': 1200,
+        'expected_weekly_change_kg': 0.03,
+      });
+      expect(barelyMoving.calorieFloorNote, endsWith('stay about the same.'));
+
+      // No note without the minimum, or from an older API without the fields.
+      expect(NutritionTargets.fromApi(targetsJson()).calorieFloorNote, isNull);
+      expect(
+        NutritionTargets.fromApi({
+          ...targetsJson(),
+          'weekly_goal_kg': -0.5,
+          'expected_weekly_change_kg': -0.5,
+        }).calorieFloorNote,
+        isNull,
+      );
+    });
+
     test('water falls back to the same formula as the API', () {
       // weight * 35 ml + activity bonus, to the nearest 50 ml
       expect(

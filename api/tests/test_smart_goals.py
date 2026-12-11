@@ -13,6 +13,8 @@ from support import ApiTestCase
 
 # Male, 30, 180 cm, 80 kg, Active: formula TDEE 1780 * 1.55 = 2759 kcal.
 FORMULA_TDEE = 2759.0
+# The target itself is rounded to the nearest 10 kcal.
+FORMULA_TARGET = 2760.0
 
 
 class NextCorrectionTests(unittest.TestCase):
@@ -129,7 +131,7 @@ class SmartGoalsApiTests(ApiTestCase):
         self.assertEqual(smart["tracking_days_needed"], 14)
         self.assertEqual(smart["logged_days_needed"], 10)
         self.assertEqual(smart["history"], [])
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET)
 
         self._steady_weight()
         self._log_days(5, 2500)
@@ -146,7 +148,7 @@ class SmartGoalsApiTests(ApiTestCase):
 
         targets = self._targets()
         self.assertEqual(targets["tdee_correction_kcal"], -150)
-        self.assertEqual(targets["recommended_calories_kcal"], FORMULA_TDEE - 150)
+        self.assertEqual(targets["recommended_calories_kcal"], FORMULA_TARGET - 150)
         self.assertEqual(targets["tdee_kcal"], FORMULA_TDEE)
 
         smart = self._smart()
@@ -155,8 +157,8 @@ class SmartGoalsApiTests(ApiTestCase):
         self.assertEqual(len(smart["history"]), 1)
         row = smart["history"][0]
         self.assertEqual(row["outcome"], "adjusted")
-        self.assertEqual(row["previous_calories_kcal"], FORMULA_TDEE)
-        self.assertEqual(row["new_calories_kcal"], FORMULA_TDEE - 150)
+        self.assertEqual(row["previous_calories_kcal"], FORMULA_TARGET)
+        self.assertEqual(row["new_calories_kcal"], FORMULA_TARGET - 150)
         self.assertEqual(row["measured_tdee_kcal"], 2500)
         self.assertEqual(row["weekly_weight_change_kg"], 0)
         self.assertEqual(row["logged_days"], 21)
@@ -176,14 +178,14 @@ class SmartGoalsApiTests(ApiTestCase):
     def test_raises_the_target_when_losing_faster_than_planned(self):
         self.client.post("/users/1/goals",
                          json={"goal_type": "Lose Weight", "goal_start_weight": 80, "weekly_goal": -0.5})
-        planned = self._targets()["recommended_calories_kcal"]  # 2759 - 550 = 2209
-        self.assertEqual(planned, 2209)
+        planned = self._targets()["recommended_calories_kcal"]  # 2759 - 550 = 2209, rounded
+        self.assertEqual(planned, 2210)
         # Eating 2209 but losing 1 kg a week: burning ~1100 more a day than thought.
         self._steady_weight(change_per_day=-1 / 7)
         self._log_days(21, 2209)
 
         targets = self._targets()
-        self.assertEqual(targets["recommended_calories_kcal"], 2209 + 150)
+        self.assertEqual(targets["recommended_calories_kcal"], 2210 + 150)
         row = self._smart()["history"][0]
         self.assertAlmostEqual(row["weekly_weight_change_kg"], -1.0, places=2)
         self.assertEqual(row["planned_weekly_change_kg"], -0.5)
@@ -191,13 +193,13 @@ class SmartGoalsApiTests(ApiTestCase):
     def test_on_track_leaves_the_target_alone(self):
         self._steady_weight()
         self._log_days(21, FORMULA_TDEE)
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET)
         self.assertEqual(self._smart()["history"][0]["outcome"], "on_track")
 
     def test_light_days_do_not_count_as_logged(self):
         self._steady_weight()
         self._log_days(21, 600)  # under 800 kcal: probably not everything was logged
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET)
         smart = self._smart()
         self.assertEqual(smart["state"], "collecting")
         self.assertEqual(smart["logged_days"], 0)
@@ -211,12 +213,12 @@ class SmartGoalsApiTests(ApiTestCase):
         self.assertStatus(response, 200)
         self.assertFalse(response.json()["enabled"])
         self.assertEqual(response.json()["state"], "off")
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET)
         self.assertIsNone(self._check_again(days_later=30))
 
         response = self.client.put("/users/1/smart-goals", json={"enabled": True})
         self.assertStatus(response, 200)
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE - 150)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET - 150)
 
     def test_reset_goes_back_to_the_formula(self):
         self._steady_weight()
@@ -227,7 +229,7 @@ class SmartGoalsApiTests(ApiTestCase):
         self.assertStatus(response, 200)
         self.assertEqual(response.json()["correction_kcal"], 0)
         self.assertEqual(response.json()["history"][0]["outcome"], "reset")
-        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TDEE)
+        self.assertEqual(self._targets()["recommended_calories_kcal"], FORMULA_TARGET)
         # The next check is a week away, then it starts again from zero.
         self.assertIsNone(self._check_again(days_later=3))
         self.assertEqual(self._check_again(days_later=8), ("adjusted", -150))
@@ -244,7 +246,7 @@ class SmartGoalsApiTests(ApiTestCase):
         targets = self._targets()
         self.assertEqual(targets["tdee_correction_kcal"], -150)
         self.assertEqual(
-            targets["recommended_calories_kcal"], round(targets["tdee_kcal"] - 150, 1)
+            targets["recommended_calories_kcal"], round((targets["tdee_kcal"] - 150) / 10) * 10
         )
 
     def test_needs_a_profile(self):

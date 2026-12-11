@@ -29,11 +29,28 @@ _WATER_ACTIVITY_BONUSES_ML = {
     "Very Active": 750.0,
 }
 
-_MACRO_RATIOS = {
-    "Lose Weight": {"protein": 0.30, "fat": 0.25, "carbs": 0.45},
-    "Maintain Weight": {"protein": 0.25, "fat": 0.30, "carbs": 0.45},
-    "Gain Weight": {"protein": 0.25, "fat": 0.25, "carbs": 0.50},
+# Protein per kg of body weight. More when dieting, to hold on to muscle.
+_PROTEIN_G_PER_KG = {
+    "Lose Weight": 1.6,
+    "Maintain Weight": 1.2,
+    "Gain Weight": 1.4,
 }
+# Protein is worked out from the weight at a BMI of 25 at most, so a heavy
+# user isn't told to eat protein for weight that is mostly fat.
+_PROTEIN_REFERENCE_MAX_BMI = 25.0
+# Keeps protein from crowding out carbs on a very low calorie target.
+_PROTEIN_MAX_SHARE = 0.35
+_FAT_SHARES = {
+    "Lose Weight": 0.25,
+    "Maintain Weight": 0.30,
+    "Gain Weight": 0.25,
+}
+
+# UK guidelines: 30 g of fibre a day (SACN), and the 90 g reference intake for
+# total sugars that food labels use (WHO's 10% limit is for free sugars only,
+# which labels don't show).
+_FIBRE_TARGET_G = 30.0
+_SUGAR_MAX_G = 90.0
 
 _CALORIES_PER_KG_PER_WEEK = 7700 / 7
 
@@ -54,6 +71,11 @@ class NutritionTargetCalculation:
     tdee_kcal: float
     tdee_correction_kcal: float
     calorie_adjustment_kcal: float
+    # The minimum that was applied, or None when the target is above it.
+    calorie_floor_kcal: float | None
+    # The weekly weight change the target should give, which is less than
+    # ``weekly_goal_kg`` when the minimum stops the full deficit.
+    expected_weekly_change_kg: float
     recommended_calories_kcal: float
     recommended_protein_g: float
     recommended_carbs_g: float
@@ -98,7 +120,7 @@ class NutritionTargetCalculator:
             .order_by(UserGoal.goal_start_date.desc(), UserGoal.goal_id.desc())
         ).scalars().first()
 
-        age_years = _calculate_age(profile.date_of_birth)
+        age_years = calculate_age(profile.date_of_birth)
         weight_kg = float(profile.weight_kg)
         height_cm = float(profile.height_cm)
         activity_level = str(profile.activity_level)
@@ -121,17 +143,27 @@ class NutritionTargetCalculator:
             else _GOAL_WEEKLY_DEFAULTS[goal_type]
         )
         calorie_adjustment_kcal = weekly_goal_kg * _CALORIES_PER_KG_PER_WEEK
-        recommended_calories_kcal = _apply_calorie_floor(
-            tdee_kcal + tdee_correction_kcal + calorie_adjustment_kcal,
-            gender=profile.gender,
+        maintenance_kcal = tdee_kcal + tdee_correction_kcal
+        planned_calories_kcal = maintenance_kcal + calorie_adjustment_kcal
+        floor_kcal = _calorie_floor(profile.gender)
+        floor_applied = planned_calories_kcal < floor_kcal
+        recommended_calories_kcal = _round_to_nearest(
+            max(planned_calories_kcal, floor_kcal),
+            increment=10.0,
+        )
+        expected_weekly_change_kg = (
+            (max(planned_calories_kcal, floor_kcal) - maintenance_kcal)
+            / _CALORIES_PER_KG_PER_WEEK
         )
 
-        macro_ratios = _MACRO_RATIOS[goal_type]
-        recommended_protein_g = recommended_calories_kcal * macro_ratios["protein"] / 4
-        recommended_carbs_g = recommended_calories_kcal * macro_ratios["carbs"] / 4
-        recommended_fat_g = recommended_calories_kcal * macro_ratios["fat"] / 9
-        recommended_fibre_g = recommended_calories_kcal / 1000 * 14
-        recommended_sugar_g_max = recommended_calories_kcal * 0.10 / 4
+        recommended_protein_g, recommended_fat_g, recommended_carbs_g = _calculate_macros(
+            calories_kcal=recommended_calories_kcal,
+            weight_kg=weight_kg,
+            height_cm=height_cm,
+            goal_type=goal_type,
+        )
+        recommended_fibre_g = _FIBRE_TARGET_G
+        recommended_sugar_g_max = _SUGAR_MAX_G
         recommended_water_ml = _calculate_recommended_water_ml(
             weight_kg=weight_kg,
             activity_level=activity_level,
@@ -152,10 +184,12 @@ class NutritionTargetCalculator:
             tdee_kcal=round(tdee_kcal, 1),
             tdee_correction_kcal=round(tdee_correction_kcal, 1),
             calorie_adjustment_kcal=round(calorie_adjustment_kcal, 1),
-            recommended_calories_kcal=round(recommended_calories_kcal, 1),
-            recommended_protein_g=round(recommended_protein_g, 1),
-            recommended_carbs_g=round(recommended_carbs_g, 1),
-            recommended_fat_g=round(recommended_fat_g, 1),
+            calorie_floor_kcal=floor_kcal if floor_applied else None,
+            expected_weekly_change_kg=round(expected_weekly_change_kg, 2),
+            recommended_calories_kcal=recommended_calories_kcal,
+            recommended_protein_g=recommended_protein_g,
+            recommended_carbs_g=recommended_carbs_g,
+            recommended_fat_g=recommended_fat_g,
             recommended_fibre_g=round(recommended_fibre_g, 1),
             recommended_sugar_g_max=round(recommended_sugar_g_max, 1),
             recommended_water_ml=round(recommended_water_ml, 1),
@@ -189,6 +223,8 @@ class NutritionTargetCalculator:
         nutrition_target.tdee_kcal = calculation.tdee_kcal
         nutrition_target.tdee_correction_kcal = calculation.tdee_correction_kcal
         nutrition_target.calorie_adjustment_kcal = calculation.calorie_adjustment_kcal
+        nutrition_target.calorie_floor_kcal = calculation.calorie_floor_kcal
+        nutrition_target.expected_weekly_change_kg = calculation.expected_weekly_change_kg
         nutrition_target.recommended_calories_kcal = (
             calculation.recommended_calories_kcal
         )
@@ -268,7 +304,7 @@ def current_tdee_correction(db: Session, profile: UserProfile) -> float:
     return float(latest) if latest is not None else 0.0
 
 
-def _calculate_age(date_of_birth: date) -> int:
+def calculate_age(date_of_birth: date) -> int:
     today = date.today()
     return today.year - date_of_birth.year - (
         (today.month, today.day) < (date_of_birth.month, date_of_birth.day)
@@ -292,15 +328,45 @@ def _calculate_bmr(
     return (10 * weight_kg) + (6.25 * height_cm) - (5 * age_years) + gender_offset
 
 
-def _apply_calorie_floor(calories: float, *, gender: str | None) -> float:
+def _calorie_floor(gender: str | None) -> float:
     normalized_gender = (gender or "").strip().lower()
     if normalized_gender == "male":
-        floor = 1500.0
-    elif normalized_gender == "female":
-        floor = 1200.0
-    else:
-        floor = 1350.0
-    return max(calories, floor)
+        return 1500.0
+    if normalized_gender == "female":
+        return 1200.0
+    return 1350.0
+
+
+def _apply_calorie_floor(calories: float, *, gender: str | None) -> float:
+    return max(calories, _calorie_floor(gender))
+
+
+def _calculate_macros(
+    *,
+    calories_kcal: float,
+    weight_kg: float,
+    height_cm: float,
+    goal_type: str,
+) -> tuple[float, float, float]:
+    """Protein from body weight, fat as a share, and carbs make up the rest.
+
+    Returns whole grams of (protein, fat, carbs).
+    """
+    height_m = height_cm / 100
+    reference_weight_kg = weight_kg
+    if height_m > 0:
+        reference_weight_kg = min(weight_kg, _PROTEIN_REFERENCE_MAX_BMI * height_m * height_m)
+    protein_kcal = min(
+        reference_weight_kg * _PROTEIN_G_PER_KG[goal_type] * 4,
+        calories_kcal * _PROTEIN_MAX_SHARE,
+    )
+    fat_kcal = calories_kcal * _FAT_SHARES[goal_type]
+    carbs_kcal = max(0.0, calories_kcal - protein_kcal - fat_kcal)
+    return (
+        float(round(protein_kcal / 4)),
+        float(round(fat_kcal / 9)),
+        float(round(carbs_kcal / 4)),
+    )
 
 
 def _calculate_recommended_water_ml(
@@ -317,3 +383,7 @@ def _round_to_nearest(value: float, *, increment: float) -> float:
     if increment <= 0:
         return value
     return math.floor((value + (increment / 2)) / increment) * increment
+
+
+# Kept for older callers and tests.
+_calculate_age = calculate_age

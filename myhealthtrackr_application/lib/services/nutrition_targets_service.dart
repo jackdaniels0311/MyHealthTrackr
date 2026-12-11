@@ -26,6 +26,8 @@ class NutritionTargets {
     required this.tdeeKcal,
     this.tdeeCorrectionKcal = 0,
     required this.calorieAdjustmentKcal,
+    this.calorieFloorKcal,
+    this.expectedWeeklyChangeKg,
     required this.recommendedCaloriesKcal,
     required this.recommendedProteinG,
     required this.recommendedCarbsG,
@@ -54,6 +56,14 @@ class NutritionTargets {
   /// anything.
   final double tdeeCorrectionKcal;
   final double calorieAdjustmentKcal;
+
+  /// The minimum calorie target, when it stopped the full deficit for the
+  /// weekly goal. Null when the target is above the minimum.
+  final double? calorieFloorKcal;
+
+  /// The weekly weight change the target should give, in kg (negative is a
+  /// loss). Less than [weeklyGoalKg] when [calorieFloorKcal] is set.
+  final double? expectedWeeklyChangeKg;
   final double recommendedCaloriesKcal;
   final double recommendedProteinG;
   final double recommendedCarbsG;
@@ -61,6 +71,41 @@ class NutritionTargets {
   final double recommendedFibreG;
   final double recommendedSugarGMax;
   final double? _recommendedWaterMl;
+
+  /// Explains that the minimum calorie target slows the chosen pace, or null
+  /// when it doesn't.
+  String? get calorieFloorNote {
+    final floor = calorieFloorKcal;
+    final expected = expectedWeeklyChangeKg;
+    if (floor == null || expected == null || weeklyGoalKg >= 0) {
+      return null;
+    }
+
+    final minimum = _formatThousands(floor.round());
+    final rounded = (expected.abs() * 10).round() / 10;
+    final String outcome;
+    if (rounded == 0) {
+      outcome = 'expect your weight to stay about the same';
+    } else if (expected < 0) {
+      outcome = 'expect to lose about ${rounded.toStringAsFixed(1)} kg a week';
+    } else {
+      outcome = 'expect to gain about ${rounded.toStringAsFixed(1)} kg a week';
+    }
+    return 'Your goal pace would take you below the $minimum kcal minimum, '
+        'so your target is set to $minimum kcal. At this target, $outcome.';
+  }
+
+  static String _formatThousands(int value) {
+    final digits = value.abs().toString();
+    final buffer = StringBuffer(value < 0 ? '-' : '');
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
 
   double get recommendedWaterMl {
     final storedValue = _recommendedWaterMl;
@@ -109,6 +154,10 @@ class NutritionTargets {
           _readNullableDouble(json['tdee_correction_kcal']) ?? 0,
       calorieAdjustmentKcal:
           _readNullableDouble(json['calorie_adjustment_kcal']) ?? 0,
+      calorieFloorKcal: _readNullableDouble(json['calorie_floor_kcal']),
+      expectedWeeklyChangeKg: _readNullableDouble(
+        json['expected_weekly_change_kg'],
+      ),
       recommendedCaloriesKcal:
           _readNullableDouble(json['recommended_calories_kcal']) ?? 0,
       recommendedProteinG:
