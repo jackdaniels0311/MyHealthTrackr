@@ -243,8 +243,8 @@ class FoodSearchTests(ApiTestCase):
 
         self.off.search_products.side_effect = OpenFoodFactsError("rate limited")
         response = self.client.get("/foods/search", params={"q": "apple"})
-        self.assertStatus(response, 200)
-        self.assertEqual(response.json(), [])
+        self.assertStatus(response, 503)
+        self.assertIn("isn't available", response.json()["detail"])
 
     def test_my_search_puts_history_first_and_dedupes(self):
         meal = self.create_meal_log(self.create_food_log()["food_log_id"])
@@ -264,11 +264,18 @@ class FoodSearchTests(ApiTestCase):
         self.assertEqual([r["name"] for r in results], ["Toast"])
         self.off.search_products.assert_not_called()
 
-    def test_my_search_survives_upstream_failure(self):
+    def test_my_search_says_when_upstream_is_down(self):
+        self.off.search_products.side_effect = OpenFoodFactsError("down")
+        response = self.client.get("/users/me/foods/search", params={"q": "apple"})
+        self.assertStatus(response, 503)
+
+    def test_my_search_keeps_history_when_upstream_is_down(self):
+        meal = self.create_meal_log(self.create_food_log()["food_log_id"])
+        self.create_meal_item(meal["meal_log_id"], meal_name="Apple pie")
         self.off.search_products.side_effect = OpenFoodFactsError("down")
         response = self.client.get("/users/me/foods/search", params={"q": "apple"})
         self.assertStatus(response, 200)
-        self.assertEqual(response.json(), [])
+        self.assertEqual([r["name"] for r in response.json()], ["Apple pie"])
 
     def test_my_search_only_sees_my_history(self):
         self.login_as(2)

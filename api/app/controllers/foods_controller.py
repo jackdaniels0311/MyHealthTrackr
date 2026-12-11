@@ -11,6 +11,10 @@ from ..services.user_food_history import UserFoodHistoryService
 
 router = APIRouter(tags=["Foods"], responses=EXTERNAL_FOOD_RESPONSES)
 _food_history_service = UserFoodHistoryService()
+_SEARCH_UNAVAILABLE = (
+    "Food search isn't available right now. Try again in a minute, "
+    "or scan the barcode instead."
+)
 
 
 @router.get("/foods/barcode/{barcode}", response_model=FoodLookupResult)
@@ -43,10 +47,11 @@ def search_foods(
     try:
         return OpenFoodFactsService().search_products(query, page_size=page_size)
     except OpenFoodFactsError as exc:
-        # Search should degrade gracefully when the upstream provider is flaky
-        # or rate-limits broad queries. Returning an empty list keeps the UI
-        # usable and avoids treating "no current OFF results" as a fatal error.
-        return []
+        # Say so instead of returning [], which looked like "no such food".
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_SEARCH_UNAVAILABLE,
+        ) from exc
 
 
 @router.get("/users/me/foods/search", response_model=list[FoodSearchResult])
@@ -86,7 +91,13 @@ def search_my_foods(
     try:
         search_results = OpenFoodFactsService().search_products(query, page_size=page_size)
     except OpenFoodFactsError as exc:
-        return combined_results[:page_size]
+        if combined_results:
+            # The user's own foods still help while Open Food Facts is down.
+            return combined_results[:page_size]
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_SEARCH_UNAVAILABLE,
+        ) from exc
 
     for result in search_results:
         normalized_name = _food_history_service.normalize_name(result.name)

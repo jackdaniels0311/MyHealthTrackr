@@ -113,6 +113,7 @@ EXTERNAL_FOOD_RESPONSES = {
     404: {"description": "The food product was not found."},
     422: {"description": "The request parameters failed validation."},
     502: {"description": "The upstream food data provider returned an error."},
+    503: {"description": "Food search is temporarily unavailable."},
 }
 
 MEAL_PLAN_RESPONSES = {

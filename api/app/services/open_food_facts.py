@@ -1,7 +1,10 @@
 import json
 import os
+import re
 import socket
+import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 from urllib import error, parse, request
@@ -9,6 +12,11 @@ from urllib import error, parse, request
 from ..schemas import FoodLookupResult, FoodNutrients, FoodSearchResult
 
 _OPEN_FOOD_FACTS_API_BASE = "https://world.openfoodfacts.org"
+# Search-a-licious, the full-text search Open Food Facts recommends for new
+# apps. The legacy /cgi/search.pl now often answers anonymous requests with a
+# login page or a 503.
+_OPEN_FOOD_FACTS_SEARCH_BASE = "https://search.openfoodfacts.org"
+_DEFAULT_COUNTRY_TAG = "en:united-kingdom"
 _PRODUCT_FIELDS = ",".join(
     [
         "code",
@@ -32,9 +40,62 @@ class OpenFoodFactsError(Exception):
     """Raised when Open Food Facts could not be queried successfully."""
 
 
+class _TtlCache:
+    """A small thread-safe LRU cache whose entries expire after ttl seconds.
+
+    Open Food Facts allows 10 searches a minute per IP and every user shares
+    the API server's IP, so repeated searches are served from here.
+    """
+
+    def __init__(self, max_entries: int):
+        self._max_entries = max_entries
+        self._entries: OrderedDict[Any, tuple[float, Any]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: Any) -> Any | None:
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                return None
+            expires_at, value = entry
+            if expires_at < time.monotonic():
+                del self._entries[key]
+                return None
+            self._entries.move_to_end(key)
+            return value
+
+    def set(self, key: Any, value: Any, ttl_seconds: float) -> None:
+        if ttl_seconds <= 0:
+            return
+        with self._lock:
+            self._entries[key] = (time.monotonic() + ttl_seconds, value)
+            self._entries.move_to_end(key)
+            while len(self._entries) > self._max_entries:
+                self._entries.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+
+_search_cache = _TtlCache(max_entries=500)
+_product_cache = _TtlCache(max_entries=2000)
+
+
 @dataclass(frozen=True)
 class OpenFoodFactsConfig:
     api_base_url: str = os.getenv("OPEN_FOOD_FACTS_API_BASE_URL", _OPEN_FOOD_FACTS_API_BASE)
+    search_base_url: str = os.getenv(
+        "OPEN_FOOD_FACTS_SEARCH_BASE_URL", _OPEN_FOOD_FACTS_SEARCH_BASE
+    )
+    # Only products sold in this country are searched. Empty searches everywhere.
+    country_tag: str = os.getenv("OPEN_FOOD_FACTS_COUNTRY", _DEFAULT_COUNTRY_TAG)
+    search_cache_seconds: float = float(
+        os.getenv("OPEN_FOOD_FACTS_SEARCH_CACHE_SECONDS", str(6 * 60 * 60))
+    )
+    product_cache_seconds: float = float(
+        os.getenv("OPEN_FOOD_FACTS_PRODUCT_CACHE_SECONDS", str(24 * 60 * 60))
+    )
     user_agent: str = os.getenv(
         "OPEN_FOOD_FACTS_USER_AGENT",
         "MyHealthTrackr/0.1 (openfoodfacts-integration)",
@@ -49,6 +110,10 @@ class OpenFoodFactsService:
         self._config = config or OpenFoodFactsConfig()
 
     def lookup_product(self, barcode: str) -> FoodLookupResult:
+        cached = _product_cache.get(barcode)
+        if cached is not None:
+            return cached.model_copy(deep=True)
+
         payload = self._fetch_json(
             f"/api/v2/product/{barcode}.json",
             {"fields": _PRODUCT_FIELDS},
@@ -59,64 +124,120 @@ class OpenFoodFactsService:
         if status != 1 or not isinstance(product, dict):
             raise LookupError("No Open Food Facts product was found for that barcode.")
 
-        return FoodLookupResult.model_validate(self._normalize_product(product, barcode))
+        result = FoodLookupResult.model_validate(self._normalize_product(product, barcode))
+        _product_cache.set(barcode, result, self._config.product_cache_seconds)
+        return result.model_copy(deep=True)
 
     def search_products(self, query: str, page_size: int = 10) -> list[FoodSearchResult]:
-        primary_error: OpenFoodFactsError | None = None
-        fallback_error: OpenFoodFactsError | None = None
+        cache_key = (" ".join(query.lower().split()), page_size, self._config.country_tag)
+        cached = _search_cache.get(cache_key)
+        if cached is not None:
+            return [result.model_copy(deep=True) for result in cached]
 
+        # Ask for more than we show: entries without calories or with
+        # implausible values, and duplicates, are dropped below.
+        fetch_size = min(max(page_size * 3, 20), 50)
         try:
-            payload = self._fetch_json(
-                "/cgi/search.pl",
+            products = self._search_a_licious(query, fetch_size)
+        except OpenFoodFactsError as primary_error:
+            try:
+                products = self._legacy_search(query, fetch_size)
+            except OpenFoodFactsError:
+                raise primary_error
+
+        results = self._rank_results(self._normalize_products(products))[:page_size]
+        _search_cache.set(cache_key, results, self._config.search_cache_seconds)
+        return [result.model_copy(deep=True) for result in results]
+
+    def _search_a_licious(self, query: str, page_size: int) -> list[Any]:
+        terms = _search_terms(query)
+        if not terms:
+            return []
+
+        lucene_query = terms
+        if self._config.country_tag:
+            lucene_query = f'{terms} countries:"{self._config.country_tag}"'
+
+        payload = self._fetch_json(
+            "/search",
+            {
+                "q": lucene_query,
+                "langs": "en",
+                "page_size": page_size,
+                "fields": _PRODUCT_FIELDS,
+            },
+            base_url=self._config.search_base_url,
+        )
+        if payload.get("errors"):
+            raise OpenFoodFactsError("Open Food Facts search rejected the query.")
+
+        hits = payload.get("hits")
+        return hits if isinstance(hits, list) else []
+
+    def _legacy_search(self, query: str, page_size: int) -> list[Any]:
+        params: dict[str, Any] = {
+            "search_terms": query,
+            "search_simple": 1,
+            "action": "process",
+            "json": 1,
+            "page_size": page_size,
+            "fields": _PRODUCT_FIELDS,
+        }
+        if self._config.country_tag:
+            params.update(
                 {
-                    "search_terms": query,
-                    "search_simple": 1,
-                    "action": "process",
-                    "json": 1,
-                    "page_size": page_size,
-                    "fields": _PRODUCT_FIELDS,
-                },
+                    "tagtype_0": "countries",
+                    "tag_contains_0": "contains",
+                    "tag_0": self._config.country_tag,
+                }
             )
-            results = self._normalize_search_results(payload)
-        except OpenFoodFactsError as exc:
-            primary_error = exc
-            results = []
+        payload = self._fetch_json("/cgi/search.pl", params)
+        products = payload.get("products")
+        return products if isinstance(products, list) else []
 
-        if len(results) >= page_size:
-            return results[:page_size]
+    def _rank_results(self, results: list[FoodSearchResult]) -> list[FoodSearchResult]:
+        """Drops unusable entries and duplicates, then nudges complete ones up.
 
-        try:
-            fallback_payload = self._fetch_json(
-                "/api/v2/search",
-                {
-                    "categories_tags_en": query,
-                    "page_size": page_size,
-                    "fields": _PRODUCT_FIELDS,
-                },
+        The upstream relevance order is kept as the main signal: each missing
+        macro or serving size costs a result about two places.
+        """
+        seen: set[tuple[str, str, int]] = set()
+        scored: list[tuple[float, FoodSearchResult]] = []
+        for position, result in enumerate(results):
+            nutrients = result.nutrients
+            if not _has_plausible_calories(nutrients):
+                continue
+
+            key = (
+                _normalize_text(result.name),
+                _normalize_text(result.brand or ""),
+                round(nutrients.calories_per_100g or 0),
             )
+            if key in seen:
+                continue
+            seen.add(key)
 
-            fallback_results = self._normalize_search_results(fallback_payload)
-            seen_source_ids = {result.source_id for result in results}
-            for result in fallback_results:
-                if result.source_id in seen_source_ids:
-                    continue
-                results.append(result)
-                seen_source_ids.add(result.source_id)
-                if len(results) >= page_size:
-                    break
-        except OpenFoodFactsError as exc:
-            fallback_error = exc
+            completeness = sum(
+                value is not None
+                for value in (
+                    nutrients.protein_per_100g,
+                    nutrients.carbs_per_100g,
+                    nutrients.fat_per_100g,
+                    result.serving_quantity,
+                )
+            )
+            scored.append((position - 2 * completeness, result))
 
-        if results:
-            return results
+        scored.sort(key=lambda item: item[0])
+        return [result for _, result in scored]
 
-        if primary_error and fallback_error:
-            raise primary_error
-
-        return results
-
-    def _fetch_json(self, path: str, query: dict[str, Any] | None = None) -> dict[str, Any]:
-        url = self._build_url(path, query)
+    def _fetch_json(
+        self,
+        path: str,
+        query: dict[str, Any] | None = None,
+        base_url: str | None = None,
+    ) -> dict[str, Any]:
+        url = self._build_url(path, query, base_url)
         attempts = self._config.max_retries + 1
         body: str | None = None
 
@@ -135,6 +256,10 @@ class OpenFoodFactsService:
                     body = response.read().decode("utf-8")
                 break
             except error.HTTPError as exc:
+                if exc.code == 400 and base_url is not None:
+                    raise OpenFoodFactsError(
+                        "Open Food Facts search rejected the query."
+                    ) from exc
                 if exc.code == 404:
                     raise LookupError("No Open Food Facts product was found.") from exc
                 if self._should_retry_http_error(exc.code, attempt, attempts):
@@ -155,6 +280,7 @@ class OpenFoodFactsService:
         try:
             payload = json.loads(body)
         except json.JSONDecodeError as exc:
+            # e.g. the "please sign in" page the legacy search now serves.
             raise OpenFoodFactsError("Open Food Facts returned invalid JSON.") from exc
 
         if not isinstance(payload, dict):
@@ -169,8 +295,13 @@ class OpenFoodFactsService:
         delay = self._config.retry_delay_seconds * (attempt + 1)
         time.sleep(delay)
 
-    def _build_url(self, path: str, query: dict[str, Any] | None = None) -> str:
-        normalized_base = self._config.api_base_url.rstrip("/")
+    def _build_url(
+        self,
+        path: str,
+        query: dict[str, Any] | None = None,
+        base_url: str | None = None,
+    ) -> str:
+        normalized_base = (base_url or self._config.api_base_url).rstrip("/")
         normalized_path = path if path.startswith("/") else f"/{path}"
         if not query:
             return f"{normalized_base}{normalized_path}"
@@ -193,7 +324,7 @@ class OpenFoodFactsService:
             "source_id": barcode,
             "barcode": barcode,
             "name": self._read_product_name(product) or "Unknown product",
-            "brand": self._read_str(product.get("brands")),
+            "brand": self._read_brands(product.get("brands")),
             "quantity": self._read_str(product.get("quantity")),
             "serving_size": self._read_str(product.get("serving_size")),
             "serving_quantity": self._read_float(product.get("serving_quantity")),
@@ -226,11 +357,7 @@ class OpenFoodFactsService:
             ),
         }
 
-    def _normalize_search_results(self, payload: dict[str, Any]) -> list[FoodSearchResult]:
-        products = payload.get("products")
-        if not isinstance(products, list):
-            return []
-
+    def _normalize_products(self, products: list[Any]) -> list[FoodSearchResult]:
         results: list[FoodSearchResult] = []
         for product in products:
             if not isinstance(product, dict):
@@ -241,21 +368,42 @@ class OpenFoodFactsService:
             if not barcode or not name:
                 continue
 
-            results.append(
-                FoodSearchResult.model_validate(
-                    self._normalize_product(product, barcode)
+            try:
+                results.append(
+                    FoodSearchResult.model_validate(
+                        self._normalize_product(product, barcode)
+                    )
                 )
-            )
+            except ValueError:
+                # One malformed entry shouldn't sink the whole search.
+                continue
 
         return results
 
+    def _read_brands(self, value: Any) -> str | None:
+        if isinstance(value, list):
+            # Search-a-licious returns tags such as "xx:heinz".
+            names = []
+            for item in value:
+                text = self._read_str(item)
+                if not text:
+                    continue
+                if len(text) > 3 and text[2] == ":":
+                    text = text[3:]
+                if text not in names:
+                    names.append(text)
+            return ", ".join(names)[:255] or None
+        text = self._read_str(value)
+        return text[:255] if text else None
+
     def _read_product_name(self, product: dict[str, Any]) -> str | None:
-        return (
-            self._read_str(product.get("product_name"))
-            or self._read_str(product.get("product_name_en"))
-            or self._read_str(product.get("generic_name"))
+        name = (
+            self._read_str(product.get("product_name_en"))
+            or self._read_str(product.get("product_name"))
             or self._read_str(product.get("generic_name_en"))
+            or self._read_str(product.get("generic_name"))
         )
+        return name[:255] if name else None
 
     def _read_str(self, value: Any) -> str | None:
         if value is None:
@@ -276,3 +424,50 @@ class OpenFoodFactsService:
             return float(text)
         except ValueError:
             return None
+
+
+_SEARCH_TERM_PATTERN = re.compile(r"[^\w\s'.]+", re.UNICODE)
+_LUCENE_OPERATORS = {"and", "or", "not", "to"}
+
+
+def _search_terms(query: str) -> str:
+    """Turns what the user typed into plain words Search-a-licious accepts.
+
+    Quotes, brackets, colons and the like are query syntax there and make it
+    answer 400, so they become spaces.
+    """
+    cleaned = _SEARCH_TERM_PATTERN.sub(" ", query)
+    words = []
+    for word in cleaned.split():
+        word = word.strip(".")
+        if not word:
+            continue
+        # Upper-case AND/OR/NOT are operators; lower case keeps them as words.
+        if word.lower() in _LUCENE_OPERATORS:
+            word = word.lower()
+        words.append(word)
+    return " ".join(words)
+
+
+def _normalize_text(value: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", "", value.lower()).split())
+
+
+def _has_plausible_calories(nutrients: FoodNutrients) -> bool:
+    calories = nutrients.calories_per_100g
+    if calories is None or calories < 0 or calories > 900:
+        return False
+
+    macros = (nutrients.protein_per_100g, nutrients.carbs_per_100g, nutrients.fat_per_100g)
+    if any(value is None for value in macros):
+        return True
+
+    protein, carbs, fat = macros
+    estimate = 4 * protein + 4 * carbs + 9 * fat
+    if estimate < 25:
+        # Drinks (alcohol has no macro), vegetables and the like: too little
+        # to judge by.
+        return True
+    # Fibre, alcohol and polyols explain modest gaps. kJ typed as kcal (about
+    # 4.2 times too high) or calories with half the label missing don't.
+    return 0.6 * estimate - 10 <= calories <= 2.5 * estimate + 25
