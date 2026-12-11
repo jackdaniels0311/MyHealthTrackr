@@ -5,12 +5,22 @@ import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
+import 'package:myhealthtrackr/services/smart_goals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/smart_goals_card.dart';
 
 class NutritionGoalsPage extends StatefulWidget {
-  const NutritionGoalsPage({super.key});
+  const NutritionGoalsPage({
+    super.key,
+    this.nutritionTargetsService = const NutritionTargetsService(),
+    this.smartGoalsService = const SmartGoalsService(),
+  });
+
+  final NutritionTargetsService nutritionTargetsService;
+  final SmartGoalsService smartGoalsService;
 
   @override
   State<NutritionGoalsPage> createState() => _NutritionGoalsPageState();
@@ -20,10 +30,13 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
   static const Color _panelBorder = AppColours.panelBorder;
   static const Color _mutedText = AppColours.textSubtle;
 
-  final NutritionTargetsService _nutritionTargetsService =
-      const NutritionTargetsService();
+  NutritionTargetsService get _nutritionTargetsService =>
+      widget.nutritionTargetsService;
+  SmartGoalsService get _smartGoalsService => widget.smartGoalsService;
 
   NutritionTargets? _nutritionTargets;
+  SmartGoals? _smartGoals;
+  bool _savingSmartGoals = false;
   bool _isLoading = true;
   bool _hasLoadedTargets = false;
   String? _errorMessage;
@@ -47,6 +60,10 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
     final authController = AuthScope.of(context);
 
     try {
+      // Smart goals load first: their weekly check can change the targets.
+      final smartGoals = await authController.withAuthenticatedSession(
+        (session) => _fetchSmartGoalsOrNull(session: session),
+      );
       final nutritionTargets = await authController.withAuthenticatedSession(
         (session) => _fetchNutritionTargetsOrNull(session: session),
       );
@@ -54,6 +71,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       if (!mounted) return;
 
       setState(() {
+        _smartGoals = smartGoals;
         _nutritionTargets = nutritionTargets;
         _isLoading = false;
         _errorMessage = null;
@@ -89,6 +107,57 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       rethrow;
     }
   }
+
+  /// Smart goals are extra: if they fail to load the rest of the page still
+  /// shows, just without their card.
+  Future<SmartGoals?> _fetchSmartGoalsOrNull({
+    required AuthSession session,
+  }) async {
+    try {
+      return await _smartGoalsService.fetch(session: session);
+    } on ApiFailure {
+      return null;
+    }
+  }
+
+  Future<void> _changeSmartGoals(
+    Future<SmartGoals> Function(AuthSession session) change, {
+    required String failureMessage,
+  }) async {
+    setState(() => _savingSmartGoals = true);
+    final authController = AuthScope.of(context);
+    try {
+      final smartGoals = await authController.withAuthenticatedSession(change);
+      final nutritionTargets = await authController.withAuthenticatedSession(
+        (session) => _fetchNutritionTargetsOrNull(session: session),
+      );
+      if (!mounted) return;
+      setState(() {
+        _smartGoals = smartGoals;
+        _nutritionTargets = nutritionTargets ?? _nutritionTargets;
+      });
+    } on AuthFailure catch (error) {
+      await _handleUnauthorizedSession(message: error.message);
+    } on ApiFailure {
+      if (!mounted) return;
+      AppSnack.show(context, failureMessage, type: AppSnackType.error);
+    } finally {
+      if (mounted) setState(() => _savingSmartGoals = false);
+    }
+  }
+
+  Future<void> _toggleSmartGoals(bool enabled) => _changeSmartGoals(
+    (session) =>
+        _smartGoalsService.setEnabled(session: session, enabled: enabled),
+    failureMessage: enabled
+        ? 'Couldn\'t turn smart adjustments on. Try again.'
+        : 'Couldn\'t turn smart adjustments off. Try again.',
+  );
+
+  Future<void> _resetSmartGoals() => _changeSmartGoals(
+    (session) => _smartGoalsService.reset(session: session),
+    failureMessage: 'Couldn\'t reset your target. Try again.',
+  );
 
   Future<void> _handleUnauthorizedSession({required String message}) async {
     await AuthScope.of(context).logout();
@@ -152,6 +221,20 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildNutritionHero(nutritionTargets),
+        if (_smartGoals != null) ...[
+          const SizedBox(height: 22),
+          _buildSection(
+            title: 'Smart adjustments',
+            subtitle:
+                'Fine-tunes your calorie target each week from your real weight trend and what you log.',
+            child: SmartGoalsCard(
+              smartGoals: _smartGoals!,
+              busy: _savingSmartGoals,
+              onToggle: _toggleSmartGoals,
+              onReset: _resetSmartGoals,
+            ),
+          ),
+        ],
         const SizedBox(height: 22),
         _buildSection(
           title: 'Daily targets',
@@ -480,6 +563,17 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
               fontSize: 15,
             ),
           ),
+          if (nutritionTargets.tdeeCorrectionKcal.round() != 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              _correctionLine(nutritionTargets.tdeeCorrectionKcal),
+              key: const ValueKey('smart-goals-hero-line'),
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.primary,
+                fontSize: 15,
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             'Hydration target ${_formatNumber(nutritionTargets.recommendedWaterMl)} ml per day.',
@@ -499,6 +593,12 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
     required Widget child,
   }) {
     return AppDetailSection(title: title, subtitle: subtitle, child: child);
+  }
+
+  static String _correctionLine(double correctionKcal) {
+    final change = correctionKcal.round();
+    return 'Includes a smart adjustment of '
+        '${change > 0 ? '+' : '-'}${change.abs()} kcal from your weight trend.';
   }
 
   static String _formatNumber(double value) {

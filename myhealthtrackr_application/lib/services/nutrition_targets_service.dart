@@ -24,6 +24,7 @@ class NutritionTargets {
     required this.weeklyGoalKg,
     required this.bmrKcal,
     required this.tdeeKcal,
+    this.tdeeCorrectionKcal = 0,
     required this.calorieAdjustmentKcal,
     required this.recommendedCaloriesKcal,
     required this.recommendedProteinG,
@@ -47,6 +48,11 @@ class NutritionTargets {
   final double weeklyGoalKg;
   final double bmrKcal;
   final double tdeeKcal;
+
+  /// Smart goals' adjustment from the weight trend, already included in
+  /// [recommendedCaloriesKcal]. 0 when smart goals are off or haven't changed
+  /// anything.
+  final double tdeeCorrectionKcal;
   final double calorieAdjustmentKcal;
   final double recommendedCaloriesKcal;
   final double recommendedProteinG;
@@ -99,6 +105,8 @@ class NutritionTargets {
       weeklyGoalKg: _readNullableDouble(json['weekly_goal_kg']) ?? 0,
       bmrKcal: _readNullableDouble(json['bmr_kcal']) ?? 0,
       tdeeKcal: _readNullableDouble(json['tdee_kcal']) ?? 0,
+      tdeeCorrectionKcal:
+          _readNullableDouble(json['tdee_correction_kcal']) ?? 0,
       calorieAdjustmentKcal:
           _readNullableDouble(json['calorie_adjustment_kcal']) ?? 0,
       recommendedCaloriesKcal:

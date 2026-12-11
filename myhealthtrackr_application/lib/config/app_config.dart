@@ -154,6 +154,12 @@ class AppConfig {
         },
       );
 
+  static Uri userSmartGoalsUri(int userId) =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/smart-goals');
+  static Uri userSmartGoalsResetUri(int userId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/smart-goals/reset',
+  );
+
   static String _normalizeBaseUrl(String value) {
     return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
   }
