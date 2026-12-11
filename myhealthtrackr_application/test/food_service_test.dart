@@ -214,7 +214,11 @@ void main() {
 
     test('generic UK foods are labelled as such', () {
       final product = FoodProduct.fromApi(
-        productJson(source: 'uk_generic', name: 'Bananas, flesh only', brand: null),
+        productJson(
+          source: 'uk_generic',
+          name: 'Bananas, flesh only',
+          brand: null,
+        ),
       );
       expect(product.isGenericFood, isTrue);
       expect(product.subtitle, 'Generic food (UK)');

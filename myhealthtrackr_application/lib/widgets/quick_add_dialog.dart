@@ -34,7 +34,7 @@ class QuickAddDialog extends StatefulWidget {
 
   final String mealType;
 
-  /// Defaults to "Quick add to <meal>".
+  /// Defaults to "Quick add to `meal`".
   final String? title;
   final String labelText;
   final String labelHint;
@@ -190,10 +190,7 @@ class _QuickAddDialogState extends State<QuickAddDialog> {
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
               ),
-              decoration: _decoration(
-                widget.labelText,
-                hint: widget.labelHint,
-              ),
+              decoration: _decoration(widget.labelText, hint: widget.labelHint),
             ),
             const SizedBox(height: 8),
             Text(

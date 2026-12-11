@@ -1310,4 +1310,3 @@ class _DiaryMealGroup {
   double get totalCalories =>
       items.fold<double>(0, (sum, item) => sum + (item.calories ?? 0));
 }
-
