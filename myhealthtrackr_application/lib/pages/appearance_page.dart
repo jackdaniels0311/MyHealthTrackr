@@ -58,18 +58,26 @@ class AppearancePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
-                      children: [
-                        for (final accent in AccentColour.all)
-                          _AccentSwatch(
-                            accent: accent,
-                            selected: theme.accent.id == accent.id,
-                            onTap: () => theme.setAccent(accent),
-                          ),
-                      ],
-                    ),
+                    // Two even rows of five.
+                    for (
+                      var row = 0;
+                      row < AccentColour.all.length;
+                      row += 5
+                    ) ...[
+                      if (row > 0) const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (final accent
+                              in AccentColour.all.skip(row).take(5))
+                            _AccentSwatch(
+                              accent: accent,
+                              selected: theme.accent.id == accent.id,
+                              onTap: () => theme.setAccent(accent),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     Text(
                       '${theme.accent.label}${theme.accent.id == AccentColour.orange.id ? ' (default)' : ''}',
