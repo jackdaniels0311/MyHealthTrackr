@@ -157,6 +157,9 @@ class FoodProduct {
 
   bool get isQuickAdd => source == 'user_history';
 
+  /// A plain food from the UK's CoFID list, such as "Bananas, flesh only".
+  bool get isGenericFood => source == 'uk_generic';
+
   /// Splits a logged name such as "Yoghurt (Brand)" into the food's name
   /// and its brand, if it has one.
   static ({String name, String? brand}) splitLoggedName(String value) =>
@@ -206,6 +209,7 @@ class FoodProduct {
       final splitName = _splitNameAndBrandFromLoggedName(name);
       return splitName.brand ?? '';
     }
+    if (isGenericFood) return 'Generic food (UK)';
     if (brand != null && quantity != null) {
       return '$brand • $quantity';
     }

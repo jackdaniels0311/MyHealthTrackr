@@ -212,6 +212,10 @@ class FoodSearchTests(ApiTestCase):
         patcher = mock.patch.object(foods_controller, "OpenFoodFactsService")
         self.off = patcher.start().return_value
         self.addCleanup(patcher.stop)
+        generic_patcher = mock.patch.object(foods_controller, "GenericFoodService")
+        self.generic = generic_patcher.start().return_value
+        self.generic.search.return_value = []
+        self.addCleanup(generic_patcher.stop)
 
     def test_barcode_lookup(self):
         self.off.lookup_product.return_value = _result("Beans")
@@ -276,6 +280,40 @@ class FoodSearchTests(ApiTestCase):
         response = self.client.get("/users/me/foods/search", params={"q": "apple"})
         self.assertStatus(response, 200)
         self.assertEqual([r["name"] for r in response.json()], ["Apple pie"])
+
+    def test_search_puts_generic_foods_before_products(self):
+        self.generic.search.return_value = [_result("Bananas, flesh only", source="uk_generic")]
+        self.off.search_products.return_value = [_result("Banana chips"), _result("bananas, flesh only")]
+
+        response = self.client.get("/foods/search", params={"q": "banana"})
+
+        self.assertStatus(response, 200)
+        self.assertEqual(
+            [(r["name"], r["source"]) for r in response.json()],
+            [("Bananas, flesh only", "uk_generic"), ("Banana chips", "open_food_facts")],
+        )
+        self.generic.search.assert_called_once_with("banana", limit=3)
+
+    def test_my_search_order_is_history_generic_then_products(self):
+        meal = self.create_meal_log(self.create_food_log()["food_log_id"])
+        self.create_meal_item(meal["meal_log_id"], meal_name="Banana bread")
+        self.generic.search.return_value = [_result("Bananas, flesh only", source="uk_generic")]
+        self.off.search_products.return_value = [_result("Banana chips")]
+
+        results = self.client.get("/users/me/foods/search", params={"q": "banana"}).json()
+
+        self.assertEqual(
+            [r["source"] for r in results], ["user_history", "uk_generic", "open_food_facts"]
+        )
+
+    def test_generic_foods_still_show_when_upstream_is_down(self):
+        self.generic.search.return_value = [_result("Bananas, flesh only", source="uk_generic")]
+        self.off.search_products.side_effect = OpenFoodFactsError("down")
+
+        response = self.client.get("/foods/search", params={"q": "banana"})
+
+        self.assertStatus(response, 200)
+        self.assertEqual([r["name"] for r in response.json()], ["Bananas, flesh only"])
 
     def test_my_search_only_sees_my_history(self):
         self.login_as(2)

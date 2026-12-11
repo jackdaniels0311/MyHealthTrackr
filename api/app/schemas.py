@@ -39,7 +39,7 @@ WeeklyGoal = Literal[
     1.0,
 ]
 
-FoodSource = Literal["open_food_facts", "user_history"]
+FoodSource = Literal["open_food_facts", "user_history", "uk_generic"]
 
 
 class AuthToken(BaseModel):
