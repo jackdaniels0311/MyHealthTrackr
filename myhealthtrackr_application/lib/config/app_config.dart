@@ -8,6 +8,16 @@ class AppConfig {
   static const String _productionApiBaseUrl =
       'https://myhealthtrackr-api-266810427216.europe-west2.run.app';
   static const String _localDevelopmentApiBaseUrl = 'http://127.0.0.1:8000';
+  static const String _websiteBaseUrl =
+      'https://jackdaniels0311.github.io/MyHealthTrackr';
+
+  /// The public privacy policy, also given to App Store Connect.
+  static final Uri privacyPolicyUri = Uri.parse(
+    '$_websiteBaseUrl/privacy.html',
+  );
+
+  /// The public support page, also given to App Store Connect.
+  static final Uri supportUri = Uri.parse('$_websiteBaseUrl/support.html');
 
   static String get apiBaseUrl {
     const override = String.fromEnvironment('API_BASE_URL');
