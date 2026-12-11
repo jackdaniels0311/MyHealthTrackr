@@ -6,6 +6,8 @@ import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
+import 'package:myhealthtrackr/services/external_links.dart';
+import 'package:myhealthtrackr/widgets/quick_add_dialog.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
@@ -81,6 +83,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   bool _isSearching = false;
   String? _errorMessage;
   String? _savedMealsErrorMessage;
+
+  /// The restaurant chain the last search named, such as KFC.
+  RestaurantChain? _chain;
   final Set<String> _relogInProgress = <String>{};
   final Map<String, int> _relogCounts = <String, int>{};
   final Set<String> _favouriteInProgress = <String>{};
@@ -275,8 +280,17 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       ];
     }
 
+    final chain = _hasSearched ? _chain : null;
+    final chainCard = <Widget>[
+      if (chain != null) ...[
+        _buildRestaurantChainCard(chain),
+        const SizedBox(height: 12),
+      ],
+    ];
+
     if (_errorMessage != null) {
       return <Widget>[
+        ...chainCard,
         _buildInfoCard(
           title: 'Unable to search right now',
           message: _errorMessage!,
@@ -299,6 +313,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
     if (_results.isEmpty) {
       return <Widget>[
+        ...chainCard,
         _buildInfoCard(
           title: 'No results found...',
           message:
@@ -307,7 +322,138 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       ];
     }
 
-    return _buildResultCards();
+    return <Widget>[...chainCard, ..._buildResultCards()];
+  }
+
+  /// Chains' menus aren't in the food database (their terms don't allow
+  /// copying them), so point to the chain's own figures and make it quick to
+  /// save an item once. Saved items show in recent foods after that.
+  Widget _buildRestaurantChainCard(RestaurantChain chain) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      decoration: AppCard.decoration,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Eating at ${chain.name}?',
+            style: AppTextStyles.title.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "${chain.name}'s menu isn't in the food database. Check the item on their nutrition page, then add it once. It'll be in your recent foods next time.",
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _openChainNutrition(chain),
+                icon: const Icon(AppIcons.openInNewRounded, size: 18),
+                label: Text('${chain.name} nutrition'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _addRestaurantItem(chain),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColours.primary,
+                  foregroundColor: AppColours.onPrimary,
+                ),
+                icon: const Icon(AppIcons.addRounded, size: 18),
+                label: Text('Add a ${chain.name} item'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openChainNutrition(RestaurantChain chain) async {
+    final opened = await ExternalLinks.open(chain.nutritionUrl);
+    if (!opened && mounted) {
+      AppSnack.error(context, "Couldn't open ${chain.name}'s website.");
+    }
+  }
+
+  String get _mealTypeForNewItem {
+    final mealType = widget.initialMealType?.trim();
+    if (mealType != null &&
+        MealLoggingService.calorieMealTypes.contains(mealType)) {
+      return mealType;
+    }
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'Breakfast';
+    if (hour < 15) return 'Lunch';
+    if (hour < 22) return 'Dinner';
+    return 'Snacks';
+  }
+
+  Future<void> _addRestaurantItem(RestaurantChain chain) async {
+    final mealType = _mealTypeForNewItem;
+    final values = await showDialog<QuickAddValues>(
+      context: context,
+      builder: (dialogContext) => QuickAddDialog(
+        mealType: mealType,
+        title: 'Add a ${chain.name} item to $mealType',
+        labelText: 'Item',
+        labelHint: 'e.g. Zinger Burger',
+        labelRequired: true,
+        footnote:
+            "Copy the figures from ${chain.name}'s nutrition page. Macros are optional.",
+      ),
+    );
+    if (values == null || !mounted) return;
+
+    // Saved as "Zinger Burger (KFC)", which the history shows as the item
+    // with the chain underneath.
+    final item = values.label?.trim() ?? '';
+    final label = item.toLowerCase().contains(chain.name.toLowerCase())
+        ? item
+        : '$item (${chain.name})';
+
+    try {
+      final outcome = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
+        return _mealLoggingService.quickAddCalories(
+          session: session,
+          mealType: mealType,
+          calories: values.calories,
+          protein: values.protein,
+          carbs: values.carbs,
+          fat: values.fat,
+          label: label,
+          logDate: widget.logDate,
+        );
+      });
+      if (!mounted) return;
+      if (outcome == LogOutcome.queued) {
+        AppSnack.warning(
+          context,
+          offlineSavedMessage(label),
+          title: 'Saved offline',
+        );
+      } else {
+        AppSnack.success(context, '$label added to $mealType.');
+      }
+      Navigator.of(context).pop(FoodSearchSelection.loggedMealType(mealType));
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      AppSnack.error(context, error.message);
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.error(context, 'Unable to add that item right now.');
+    }
   }
 
   /// Favourites first, then recent foods, each with a one-tap log button.
@@ -906,7 +1052,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       _isSearching = true;
       _hasSearched = true;
       _errorMessage = null;
+      _chain = null;
     });
+    final chainFuture = _foodService.restaurantChainFor(query);
 
     try {
       final results = await AuthScope.of(context).withAuthenticatedSession((
@@ -918,15 +1066,19 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           mealType: widget.initialMealType,
         );
       });
+      final chain = await chainFuture;
       if (!mounted) return;
       setState(() {
         _results = results;
+        _chain = chain;
         _isSearching = false;
       });
     } on ApiFailure catch (error) {
+      final chain = await chainFuture;
       if (!mounted) return;
       setState(() {
         _results = const <FoodProduct>[];
+        _chain = chain;
         _errorMessage = error.isNetworkError
             ? "You're offline. Food search needs a connection. Clear the search to log one of your recent foods instead."
             : error.message;

@@ -293,6 +293,25 @@ class FoodProduct {
   }
 }
 
+/// A UK restaurant chain named in a search, such as KFC for "kfc zinger".
+/// Chains' menus aren't in the food database, so the app links to the
+/// chain's own nutrition information instead.
+class RestaurantChain {
+  const RestaurantChain({required this.name, required this.nutritionUrl});
+
+  final String name;
+  final Uri nutritionUrl;
+
+  static RestaurantChain? fromApi(Map<String, dynamic>? json) {
+    final chain = json?['chain'];
+    if (chain is! Map<String, dynamic>) return null;
+    final name = chain['name']?.toString().trim() ?? '';
+    final url = Uri.tryParse(chain['nutrition_url']?.toString() ?? '');
+    if (name.isEmpty || url == null || url.scheme != 'https') return null;
+    return RestaurantChain(name: name, nutritionUrl: url);
+  }
+}
+
 class FoodService {
   const FoodService({ApiClient? apiClient})
     : _apiClient = apiClient ?? const ApiClient();
@@ -329,6 +348,21 @@ class FoodService {
     );
 
     return responseJson.map(FoodProduct.fromApi).toList(growable: false);
+  }
+
+  /// The restaurant chain [query] names, or null. Never throws: the search
+  /// works the same without it.
+  Future<RestaurantChain?> restaurantChainFor(String query) async {
+    final normalizedQuery = query.trim();
+    if (normalizedQuery.length < 2) return null;
+    try {
+      final json = await _apiClient.getJson(
+        AppConfig.restaurantChainUri(normalizedQuery),
+      );
+      return RestaurantChain.fromApi(json);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Stars or unstars [product]. A food from the user's history is starred

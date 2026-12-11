@@ -334,6 +334,23 @@ class FoodSearchTests(ApiTestCase):
         self.assertStatus(response, 200)
         self.assertEqual([r["name"] for r in response.json()], ["Bananas, flesh only"])
 
+    def test_chain_searches_drop_spin_off_products(self):
+        self.off.search_products.return_value = [
+            _result("walkers kfc crisps"),
+            FoodSearchResult(source_id="2", barcode="2", name="KFC Gravy", brand="KFC"),
+        ]
+        names = [r["name"] for r in self.client.get("/foods/search", params={"q": "kfc"}).json()]
+        self.assertEqual(names, ["KFC Gravy"])
+
+    def test_restaurant_chain_lookup(self):
+        response = self.client.get("/foods/restaurant-chain", params={"q": "maccies big mac"})
+        self.assertStatus(response, 200)
+        chain = response.json()["chain"]
+        self.assertEqual(chain["name"], "McDonald's")
+        self.assertTrue(chain["nutrition_url"].startswith("https://"))
+        response = self.client.get("/foods/restaurant-chain", params={"q": "banana"})
+        self.assertEqual(response.json(), {"chain": None})
+
     def test_my_search_only_sees_my_history(self):
         self.login_as(2)
         meal = self.create_meal_log(self.create_food_log(user_id=2)["food_log_id"], user_id=2)

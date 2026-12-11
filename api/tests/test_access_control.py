@@ -20,6 +20,7 @@ PUBLIC_ROUTES = {
     ("POST", "/auth/refresh"),
     ("GET", "/foods/barcode/{barcode}"),
     ("GET", "/foods/search"),
+    ("GET", "/foods/restaurant-chain"),
 }
 
 # Endpoints that act on the current user without a user id in the path.

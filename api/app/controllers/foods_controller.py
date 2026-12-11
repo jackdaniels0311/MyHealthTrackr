@@ -5,9 +5,15 @@ from ..core.api_docs import EXTERNAL_FOOD_RESPONSES
 from ..core.auth import get_current_user
 from ..database.session import get_db
 from ..models import User
-from ..schemas import FoodLookupResult, FoodSearchResult
+from ..schemas import (
+    FoodLookupResult,
+    FoodSearchResult,
+    RestaurantChainInfo,
+    RestaurantChainMatch,
+)
 from ..services.generic_foods import GenericFoodService
 from ..services.open_food_facts import OpenFoodFactsError, OpenFoodFactsService
+from ..services.restaurant_chains import chain_in_query, filter_chain_products
 from ..services.user_food_history import UserFoodHistoryService
 
 router = APIRouter(tags=["Foods"], responses=EXTERNAL_FOOD_RESPONSES)
@@ -49,6 +55,18 @@ def search_foods(
         )
 
     return _search_all_sources(query, page_size, [])
+
+
+@router.get("/foods/restaurant-chain", response_model=RestaurantChainMatch)
+def find_restaurant_chain(q: str = Query(default="", max_length=120)):
+    """The UK chain a search names ("kfc zinger" -> KFC), with a link to its
+    nutrition information, so the app can offer it next to the results."""
+    chain = chain_in_query(q)
+    if chain is None:
+        return RestaurantChainMatch()
+    return RestaurantChainMatch(
+        chain=RestaurantChainInfo(name=chain.name, nutrition_url=chain.nutrition_url)
+    )
 
 
 @router.get("/users/me/foods/search", response_model=list[FoodSearchResult])
@@ -112,7 +130,7 @@ def _search_all_sources(
         return combined_results
 
     try:
-        add(OpenFoodFactsService().search_products(query, page_size=page_size))
+        products = OpenFoodFactsService().search_products(query, page_size=page_size)
     except OpenFoodFactsError as exc:
         add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
         if combined_results:
@@ -124,6 +142,12 @@ def _search_all_sources(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=_SEARCH_UNAVAILABLE,
         ) from exc
+
+    chain = chain_in_query(query)
+    if chain is not None:
+        # "kfc zinger": KFC's own products, not Walkers KFC crisps.
+        products = filter_chain_products(products, chain)
+    add(products)
 
     # "Banana split" for "banana": useful, but after the bananas.
     add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
