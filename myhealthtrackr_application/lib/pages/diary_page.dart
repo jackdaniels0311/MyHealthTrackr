@@ -178,6 +178,7 @@ class _DiaryPageState extends State<DiaryPage>
         eatenKcal: snapshot.diary.totalCalories,
         goalKcal: snapshot.nutritionTargets?.recommendedCaloriesKcal,
       );
+      HomeWidgetSync.instance.updateWaterDay(snapshot.water);
     } on ApiFailure catch (error) {
       if (!mounted) return;
       setState(() {
@@ -409,7 +410,10 @@ class _DiaryPageState extends State<DiaryPage>
       const SizedBox(height: 12),
       WaterTrackerCard(
         data: _waterData ?? WaterDayData.empty(_selectedDate),
-        onChanged: (water) => setState(() => _waterData = water),
+        onChanged: (water) {
+          setState(() => _waterData = water);
+          HomeWidgetSync.instance.updateWaterDay(water);
+        },
       ),
     ];
   }

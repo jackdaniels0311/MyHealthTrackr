@@ -217,6 +217,7 @@ class _HomePageState extends State<HomePage>
                       compact: true,
                       onChanged: (water) {
                         setState(() => _todayWater = water);
+                        HomeWidgetSync.instance.updateWaterDay(water);
                         _syncReminderProgress();
                         _loadStreak(AuthScope.of(context));
                       },
@@ -686,6 +687,8 @@ class _HomePageState extends State<HomePage>
         eatenKcal: snapshot.diary.totalCalories,
         goalKcal: snapshot.nutritionTargets?.recommendedCaloriesKcal,
       );
+      HomeWidgetSync.instance.updateWaterDay(snapshot.water);
+      HomeWidgetSync.instance.updateWeight(snapshot.weightEntries);
       if (snapshot.weightEntries.isNotEmpty) {
         // Kept for the calorie estimate when a workout is logged by hand.
         ManualWorkoutsService.instance.setBodyWeight(
