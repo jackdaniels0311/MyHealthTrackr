@@ -156,6 +156,36 @@ class AppConfig {
         },
       );
 
+  static Uri userAchievementsUri(
+    int userId, {
+    required String today,
+    required int utcOffsetMinutes,
+  }) => Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements')
+      .replace(
+        queryParameters: {
+          'today': today,
+          'utc_offset_minutes': '$utcOffsetMinutes',
+        },
+      );
+
+  static Uri userAchievementsSeenUri(int userId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements/seen',
+  );
+
+  static Uri userFeaturedAchievementsUri(
+    int userId, {
+    required String today,
+    required int utcOffsetMinutes,
+  }) =>
+      Uri.parse(
+        '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements/featured',
+      ).replace(
+        queryParameters: {
+          'today': today,
+          'utc_offset_minutes': '$utcOffsetMinutes',
+        },
+      );
+
   static Uri userSmartGoalsUri(int userId) =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/smart-goals');
   static Uri userSmartGoalsResetUri(int userId) => Uri.parse(
