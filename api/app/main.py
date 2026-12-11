@@ -8,6 +8,7 @@ from .core.api_docs import (
     generate_operation_id,
 )
 from .controllers import (
+    achievements_controller,
     auth_controller,
     food_logs_controller,
     foods_controller,
@@ -54,6 +55,7 @@ CONTROLLERS = [
     water_entries_controller.router,
     trends_controller.router,
     streaks_controller.router,
+    achievements_controller.router,
     smart_goals_controller.router,
 ]
 

@@ -128,6 +128,11 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    achievements: Mapped[list["UserAchievement"]] = relationship(
+        "UserAchievement",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
     goal_adjustments: Mapped[list["GoalAdjustment"]] = relationship(
         "GoalAdjustment",
         cascade="all, delete-orphan",
@@ -719,3 +724,38 @@ class SavedMealItem(Base):
     )
 
     saved_meal: Mapped[SavedMeal] = relationship("SavedMeal", back_populates="items")
+
+
+class UserAchievement(Base):
+    """A badge the user has earned. Kept once earned, so a badge never
+    disappears when a target changes later."""
+
+    __tablename__ = "user_achievements"
+    __table_args__ = (
+        UniqueConstraint("user_id", "achievement_key", name="uq_user_achievements_user_key"),
+    )
+
+    user_achievement_id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    achievement_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    # The day the badge was earned, in the user's own time zone.
+    earned_on: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    # Set once the app has shown the "new badge" celebration.
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 1 to 3 when the user picked this badge to show on their profile.
+    featured_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    user: Mapped[User] = relationship("User", back_populates="achievements")

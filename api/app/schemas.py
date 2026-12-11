@@ -623,6 +623,41 @@ class StreakOut(BaseModel):
     last_logged_day: date | None
 
 
+class AchievementOut(BaseModel):
+    key: str
+    # streaks, logging, goals or weight
+    category: str
+    title: str
+    description: str
+    # Progress towards ``target`` in ``unit``, capped at the target.
+    progress: float
+    target: float
+    unit: str
+    earned: bool
+    earned_on: date | None
+    # Earned but not yet celebrated in the app.
+    is_new: bool
+    # False when the badge can't be worked towards yet, such as a weight
+    # badge without a weight goal.
+    available: bool
+
+
+class AchievementsOut(BaseModel):
+    earned_count: int
+    total_count: int
+    # Up to three earned badges for the profile: the ones the user picked,
+    # in their order, or the most recently earned while none are picked.
+    featured_keys: list[str]
+    # True when featured_keys is the user's own pick.
+    featured_chosen: bool
+    achievements: list[AchievementOut]
+
+
+class FeaturedAchievementsIn(BaseModel):
+    # Earned badge keys, in display order. Empty goes back to the most recent.
+    keys: list[str] = Field(default_factory=list, max_length=3)
+
+
 class GoalAdjustmentOut(BaseModel):
     """One weekly smart-goals check."""
 

@@ -12,8 +12,10 @@ import 'package:myhealthtrackr/pages/nutrition_goals_page.dart';
 import 'package:myhealthtrackr/pages/profile_details_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/trends_page.dart';
+import 'package:myhealthtrackr/pages/achievements_page.dart';
 import 'package:myhealthtrackr/pages/weight_history_page.dart';
 import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
+import 'package:myhealthtrackr/services/achievement_celebration.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
@@ -41,6 +43,7 @@ import 'package:myhealthtrackr/widgets/profile_avatar.dart';
 import 'package:myhealthtrackr/widgets/confirmation_dialog.dart';
 import 'package:myhealthtrackr/widgets/profile_progress_card.dart';
 import 'package:myhealthtrackr/widgets/streak_badge.dart';
+import 'package:myhealthtrackr/widgets/achievement_badge.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -86,7 +89,12 @@ class _ProfilePageState extends State<ProfilePage>
     ActivityGoalsService.instance.initialize();
     _loadProfile();
     _loadWeekActivity();
+    _loadAchievements();
   }
+
+  /// Badges load on their own so they never hold up the profile.
+  Future<void> _loadAchievements() =>
+      AchievementCelebration.refresh(context, AuthScope.of(context));
 
   @override
   void onOfflineLogsSynced() => _loadProfile(showLoader: false);
@@ -396,6 +404,21 @@ class _ProfilePageState extends State<ProfilePage>
       content = [
         _buildProfileHero(profile),
         const SizedBox(height: 24),
+        AppSectionHeader(
+          title: 'Achievements',
+          action: TextButton(
+            key: const ValueKey('open-achievements'),
+            onPressed: () => _push(const AchievementsPage()),
+            style: TextButton.styleFrom(foregroundColor: AppColours.primary),
+            child: const Text('See all'),
+          ),
+        ),
+        ProfileAchievementsCard(
+          userId: AuthScope.of(context).session?.userId,
+          onOpen: () => _push(const AchievementsPage()),
+          onChoose: () => _push(const AchievementsPage(startChoosing: true)),
+        ),
+        const SizedBox(height: 24),
         const AppSectionHeader(title: 'Goals'),
         _buildGoalsGroup(),
         const SizedBox(height: 24),
@@ -441,6 +464,7 @@ class _ProfilePageState extends State<ProfilePage>
             onRefresh: () => Future.wait([
               _loadProfile(showLoader: false),
               _loadWeekActivity(),
+              _loadAchievements(),
             ]),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(
