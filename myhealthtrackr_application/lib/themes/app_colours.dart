@@ -30,13 +30,16 @@ class AccentColour {
   /// Every choice is dark enough for white text on a button, and bright
   /// enough to stand out on the dark page.
   static const List<AccentColour> all = <AccentColour>[
-    orange,
     AccentColour('red', 'Red', Color(0xFFE0393E)),
-    AccentColour('pink', 'Pink', Color(0xFFD9417F)),
-    AccentColour('purple', 'Purple', Color(0xFF8257E6)),
-    AccentColour('blue', 'Blue', Color(0xFF2F74E8)),
-    AccentColour('teal', 'Teal', Color(0xFF13968F)),
+    orange,
+    AccentColour('amber', 'Amber', Color(0xFFC9870A)),
     AccentColour('green', 'Green', Color(0xFF2E9E4F)),
+    AccentColour('teal', 'Teal', Color(0xFF13968F)),
+    AccentColour('sky', 'Sky', Color(0xFF1A8FC4)),
+    AccentColour('blue', 'Blue', Color(0xFF2F74E8)),
+    AccentColour('indigo', 'Indigo', Color(0xFF5458D6)),
+    AccentColour('purple', 'Purple', Color(0xFF8257E6)),
+    AccentColour('pink', 'Pink', Color(0xFFD9417F)),
   ];
 
   static AccentColour fromId(String? id) =>
