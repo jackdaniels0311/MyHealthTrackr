@@ -13,6 +13,7 @@ import 'package:myhealthtrackr/pages/setup_gate.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
+import 'package:myhealthtrackr/services/appearance_service.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/crash_reporting.dart';
@@ -55,7 +56,9 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    ThemeController.instance.addListener(_onThemeChanged);
+    ThemeController.instance
+      ..remote = AccountAppearanceRemote(_authController)
+      ..addListener(_onThemeChanged);
     _authController.restoreSession();
     HomeWidgetSync.instance.start();
     _setUpReminders();
@@ -80,7 +83,10 @@ class _MyAppState extends State<MyApp> {
     _authController.addListener(_syncRemindersWithAuth);
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        if (_authController.isAuthenticated) reminders.refresh();
+        if (!_authController.isAuthenticated) return;
+        reminders.refresh();
+        // Pick up a look changed on another device.
+        ThemeController.instance.syncWithAccount();
       },
     );
   }

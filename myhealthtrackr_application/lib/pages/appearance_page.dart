@@ -31,7 +31,7 @@ class AppearancePage extends StatelessWidget {
             children: [
               SubPageHeader(
                 title: 'Appearance',
-                subtitle: 'Saved for this account on this phone',
+                subtitle: 'Saved to your account, on all your devices',
                 onBack: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 22),

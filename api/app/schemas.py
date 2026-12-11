@@ -106,6 +106,23 @@ class AvatarOut(BaseModel):
     updated_at: datetime | None = None
 
 
+class AppearanceIn(BaseModel):
+    """The app's look: ``dark`` or ``light``, and an accent colour id such as
+    ``orange``. Accent ids are short lowercase words; the app falls back to
+    orange for one it doesn't know."""
+
+    theme_mode: Literal["dark", "light"]
+    accent: str = Field(pattern=r"^[a-z0-9_-]{1,32}$")
+
+
+class AppearanceOut(BaseModel):
+    """Both fields are null until the user has saved a look."""
+
+    theme_mode: str | None = None
+    accent: str | None = None
+    updated_at: datetime | None = None
+
+
 class UserProfileIn(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
