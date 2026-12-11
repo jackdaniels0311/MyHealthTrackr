@@ -6,11 +6,15 @@ from ..core.auth import get_current_user
 from ..database.session import get_db
 from ..models import User
 from ..schemas import FoodLookupResult, FoodSearchResult
+from ..services.generic_foods import GenericFoodService
 from ..services.open_food_facts import OpenFoodFactsError, OpenFoodFactsService
 from ..services.user_food_history import UserFoodHistoryService
 
 router = APIRouter(tags=["Foods"], responses=EXTERNAL_FOOD_RESPONSES)
 _food_history_service = UserFoodHistoryService()
+# Generic UK foods shown above branded products; a few is enough, since
+# "banana" doesn't need ten kinds of banana.
+_GENERIC_RESULTS_LIMIT = 3
 _SEARCH_UNAVAILABLE = (
     "Food search isn't available right now. Try again in a minute, "
     "or scan the barcode instead."
@@ -44,14 +48,7 @@ def search_foods(
             detail="Search terms must be at least 2 characters long.",
         )
 
-    try:
-        return OpenFoodFactsService().search_products(query, page_size=page_size)
-    except OpenFoodFactsError as exc:
-        # Say so instead of returning [], which looked like "no such food".
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=_SEARCH_UNAVAILABLE,
-        ) from exc
+    return _search_all_sources(query, page_size, [])
 
 
 @router.get("/users/me/foods/search", response_model=list[FoodSearchResult])
@@ -83,31 +80,53 @@ def search_my_foods(
     if len(history_results) >= page_size or len(query) < 2:
         return history_results[:page_size]
 
-    combined_results = list(history_results)
+    return _search_all_sources(query, page_size, history_results)
+
+
+def _search_all_sources(
+    query: str,
+    page_size: int,
+    first_results: list[FoodSearchResult],
+) -> list[FoodSearchResult]:
+    """first_results (the user's own foods), then UK generic foods that match
+    closely, then Open Food Facts products, then looser generic matches,
+    without repeating a name."""
+    combined_results = list(first_results)
     seen_names = {
         _food_history_service.normalize_name(result.name) for result in combined_results
     }
 
+    def add(results: list[FoodSearchResult]) -> None:
+        for result in results:
+            if len(combined_results) >= page_size:
+                return
+            normalized_name = _food_history_service.normalize_name(result.name)
+            if normalized_name in seen_names:
+                continue
+            combined_results.append(result)
+            seen_names.add(normalized_name)
+
+    generic_foods = GenericFoodService()
+    add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT, close_matches_only=True))
+    if len(combined_results) >= page_size:
+        return combined_results
+
     try:
-        search_results = OpenFoodFactsService().search_products(query, page_size=page_size)
+        add(OpenFoodFactsService().search_products(query, page_size=page_size))
     except OpenFoodFactsError as exc:
+        add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
         if combined_results:
-            # The user's own foods still help while Open Food Facts is down.
-            return combined_results[:page_size]
+            # The user's own foods and generic foods still help while Open
+            # Food Facts is down.
+            return combined_results
+        # Say so instead of returning [], which looked like "no such food".
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=_SEARCH_UNAVAILABLE,
         ) from exc
 
-    for result in search_results:
-        normalized_name = _food_history_service.normalize_name(result.name)
-        if normalized_name in seen_names:
-            continue
-        combined_results.append(result)
-        seen_names.add(normalized_name)
-        if len(combined_results) >= page_size:
-            break
-
+    # "Banana split" for "banana": useful, but after the bananas.
+    add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
     return combined_results
 
 
