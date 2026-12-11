@@ -9,6 +9,7 @@ from . import (
     nutrition_targets_controller,
     quick_logging_controller,
     saved_meals_controller,
+    smart_goals_controller,
     system_controller,
     user_goals_controller,
     users_controller,

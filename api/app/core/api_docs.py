@@ -81,6 +81,10 @@ OPENAPI_TAGS = [
         "name": "Achievements",
         "description": "Badges for logging streaks, logging habits, daily targets and weight goals.",
     },
+    {
+        "name": "Smart Goals",
+        "description": "Weekly calorie target adjustments from the user's real weight trend and logged intake.",
+    },
 ]
 
 AUTH_RESPONSES = {

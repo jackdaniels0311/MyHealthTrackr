@@ -19,6 +19,7 @@ from .controllers import (
     nutrition_targets_controller,
     quick_logging_controller,
     saved_meals_controller,
+    smart_goals_controller,
     streaks_controller,
     system_controller,
     trends_controller,
@@ -55,6 +56,7 @@ CONTROLLERS = [
     trends_controller.router,
     streaks_controller.router,
     achievements_controller.router,
+    smart_goals_controller.router,
 ]
 
 for controller in CONTROLLERS:

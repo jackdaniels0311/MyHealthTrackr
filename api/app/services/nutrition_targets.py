@@ -7,7 +7,7 @@ import math
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import UserGoal, UserNutritionTarget, UserProfile
+from ..models import GoalAdjustment, UserGoal, UserNutritionTarget, UserProfile
 
 _ACTIVITY_MULTIPLIERS = {
     "Not Active": 1.2,
@@ -52,6 +52,7 @@ class NutritionTargetCalculation:
     weekly_goal_kg: float
     bmr_kcal: float
     tdee_kcal: float
+    tdee_correction_kcal: float
     calorie_adjustment_kcal: float
     recommended_calories_kcal: float
     recommended_protein_g: float
@@ -70,7 +71,19 @@ class NutritionTargetBackfillSummary:
 
 
 class NutritionTargetCalculator:
-    def calculate_for_user(self, db: Session, user_id: int) -> NutritionTargetCalculation:
+    def calculate_for_user(
+        self,
+        db: Session,
+        user_id: int,
+        *,
+        tdee_correction_kcal: float | None = None,
+    ) -> NutritionTargetCalculation:
+        """Works out the user's targets.
+
+        Smart goals' latest TDEE correction is applied when the user has them
+        on; pass ``tdee_correction_kcal`` to use a different one (0 for the
+        plain formula).
+        """
         profile = db.execute(
             select(UserProfile).where(UserProfile.user_id == user_id)
         ).scalar_one_or_none()
@@ -98,6 +111,8 @@ class NutritionTargetCalculator:
             gender=profile.gender,
         )
         tdee_kcal = bmr_kcal * activity_multiplier
+        if tdee_correction_kcal is None:
+            tdee_correction_kcal = current_tdee_correction(db, profile)
 
         goal_type = goal.goal_type if goal is not None else "Maintain Weight"
         weekly_goal_kg = (
@@ -107,7 +122,7 @@ class NutritionTargetCalculator:
         )
         calorie_adjustment_kcal = weekly_goal_kg * _CALORIES_PER_KG_PER_WEEK
         recommended_calories_kcal = _apply_calorie_floor(
-            tdee_kcal + calorie_adjustment_kcal,
+            tdee_kcal + tdee_correction_kcal + calorie_adjustment_kcal,
             gender=profile.gender,
         )
 
@@ -135,6 +150,7 @@ class NutritionTargetCalculator:
             weekly_goal_kg=round(weekly_goal_kg, 2),
             bmr_kcal=round(bmr_kcal, 1),
             tdee_kcal=round(tdee_kcal, 1),
+            tdee_correction_kcal=round(tdee_correction_kcal, 1),
             calorie_adjustment_kcal=round(calorie_adjustment_kcal, 1),
             recommended_calories_kcal=round(recommended_calories_kcal, 1),
             recommended_protein_g=round(recommended_protein_g, 1),
@@ -171,6 +187,7 @@ class NutritionTargetCalculator:
         nutrition_target.weekly_goal_kg = calculation.weekly_goal_kg
         nutrition_target.bmr_kcal = calculation.bmr_kcal
         nutrition_target.tdee_kcal = calculation.tdee_kcal
+        nutrition_target.tdee_correction_kcal = calculation.tdee_correction_kcal
         nutrition_target.calorie_adjustment_kcal = calculation.calorie_adjustment_kcal
         nutrition_target.recommended_calories_kcal = (
             calculation.recommended_calories_kcal
@@ -236,6 +253,19 @@ class NutritionTargetCalculator:
                 "Nutrition targets require a complete health profile. Missing: "
                 f"{fields}."
             )
+
+
+def current_tdee_correction(db: Session, profile: UserProfile) -> float:
+    """Smart goals' latest correction, or 0 when they're off or haven't run."""
+    if profile.adaptive_goals_enabled is False:
+        return 0.0
+    latest = db.execute(
+        select(GoalAdjustment.correction_kcal)
+        .where(GoalAdjustment.user_id == profile.user_id)
+        .order_by(GoalAdjustment.created_at.desc(), GoalAdjustment.goal_adjustment_id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    return float(latest) if latest is not None else 0.0
 
 
 def _calculate_age(date_of_birth: date) -> int:

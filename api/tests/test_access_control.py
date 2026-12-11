@@ -99,6 +99,9 @@ USER_SCOPED_REQUESTS = {
     ("GET", "/users/{user_id}/achievements"): None,
     ("POST", "/users/{user_id}/achievements/seen"): None,
     ("PUT", "/users/{user_id}/achievements/featured"): {"keys": []},
+    ("GET", "/users/{user_id}/smart-goals"): None,
+    ("PUT", "/users/{user_id}/smart-goals"): {"enabled": False},
+    ("POST", "/users/{user_id}/smart-goals/reset"): None,
 }
 
 QUERY_PARAMS = {
