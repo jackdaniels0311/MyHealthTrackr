@@ -5,6 +5,7 @@ import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
@@ -25,6 +26,8 @@ class AccountCreatedPage extends StatefulWidget {
     this.successMessage,
     this.isEditingProfile = false,
     this.profileService,
+    this.resume,
+    this.progressStore,
   });
 
   static const routeName = '/account-created';
@@ -36,6 +39,13 @@ class AccountCreatedPage extends StatefulWidget {
   final String name;
   final String? successMessage;
   final bool isEditingProfile;
+
+  /// Answers and step saved when the app was closed part way through
+  /// setup. They win over the saved profile.
+  final OnboardingProgress? resume;
+
+  /// Defaults to [OnboardingProgressStore.instance].
+  final OnboardingProgressStore? progressStore;
 
   @override
   State<AccountCreatedPage> createState() => _AccountCreatedPageState();
@@ -121,10 +131,96 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
   _Step get _step => _Step.values[_stepIndex];
   bool get _isLastStep => _stepIndex == _Step.values.length - 1;
 
+  /// First-run setup, rather than changing a saved profile.
+  bool get _isOnboarding => !widget.isEditingProfile;
+
+  /// Keeps the answers so far, so closing the app doesn't lose them.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rememberProgress();
+  }
+
+  void _rememberProgress() {
+    if (!_isOnboarding || _isLoadingProfile || _loadError != null) return;
+    // Gone on to the goal, which keeps its own progress.
+    if (_isSubmitting || ModalRoute.of(context)?.isCurrent == false) return;
+    (widget.progressStore ?? OnboardingProgressStore.instance).save(
+      AuthScope.of(context).session?.userId,
+      OnboardingProgress(
+        stage: OnboardingStage.profile,
+        step: _step.name,
+        answers: {
+          'name': _nameController.text,
+          'dateOfBirth': _dateOfBirth?.toIso8601String(),
+          'gender': _gender,
+          'height': _heightController.text,
+          'weight': _weightController.text,
+          'activity': _activityLevel,
+          'allergies': _allergies.toList(),
+          'diets': _diets.toList(),
+          'noAllergies': _noAllergies,
+          'noDiet': _noDiet,
+          'otherAllergies': _otherAllergiesController.text,
+          'otherDiet': _otherDietController.text,
+        },
+      ),
+    );
+  }
+
+  /// Puts back what was answered before the app was closed.
+  void _applyResume() {
+    final resume = widget.resume;
+    if (resume == null || resume.stage != OnboardingStage.profile) return;
+    final a = resume.answers;
+    String? text(String key) => a[key] is String ? a[key] as String : null;
+    List<String> list(String key) =>
+        a[key] is List ? [for (final v in a[key] as List) '$v'] : const [];
+
+    final name = text('name');
+    if (name != null) _nameController.text = name;
+    final dob = DateTime.tryParse(text('dateOfBirth') ?? '');
+    if (dob != null) _dateOfBirth = dob;
+    if (_genderOptions.contains(text('gender'))) _gender = text('gender');
+    final height = text('height');
+    if (height != null) _heightController.text = height;
+    final weight = text('weight');
+    if (weight != null) _weightController.text = weight;
+    if (UserProfile.activityLevels.contains(text('activity'))) {
+      _activityLevel = text('activity');
+    }
+    if (a.containsKey('allergies')) {
+      _allergies
+        ..clear()
+        ..addAll(list('allergies').where(_allergyOptions.contains));
+      _diets
+        ..clear()
+        ..addAll(list('diets').where(_dietOptions.contains));
+      _noAllergies = a['noAllergies'] == true;
+      _noDiet = a['noDiet'] == true;
+      _otherAllergiesController.text = text('otherAllergies') ?? '';
+      _otherDietController.text = text('otherDiet') ?? '';
+    }
+    final step = _Step.values.where((s) => s.name == resume.step).firstOrNull;
+    if (step != null) {
+      // Never past a step whose answer is missing.
+      _stepIndex = 0;
+      while (_stepIndex < step.index && _canContinue) {
+        _stepIndex += 1;
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _nameController.text = widget.name;
+    _otherAllergiesController.addListener(_rememberTyping);
+    _otherDietController.addListener(_rememberTyping);
+  }
+
+  void _rememberTyping() {
+    if (mounted) _rememberProgress();
   }
 
   @override
@@ -192,6 +288,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           into: _diets,
           others: _otherDietController,
         );
+        _applyResume();
         _isLoadingProfile = false;
       });
     } on AuthFailure catch (error) {

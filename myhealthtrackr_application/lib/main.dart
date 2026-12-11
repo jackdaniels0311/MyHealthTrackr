@@ -9,6 +9,7 @@ import 'package:myhealthtrackr/pages/meal_recommendation_setup_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/plans_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
+import 'package:myhealthtrackr/pages/setup_gate.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
@@ -348,7 +349,7 @@ class _AuthGate extends StatelessWidget {
       case AuthStatus.loading:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AuthStatus.authenticated:
-        return const HomePage();
+        return const SetupGate();
       case AuthStatus.unauthenticated:
         return const StartPage();
     }
