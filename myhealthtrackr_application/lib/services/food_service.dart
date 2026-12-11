@@ -370,7 +370,10 @@ class FoodService {
     return responseJson.map(FoodProduct.fromApi).toList(growable: false);
   }
 
-  Map<String, dynamic> _favouriteBodyFor(FoodProduct product, String? mealType) {
+  Map<String, dynamic> _favouriteBodyFor(
+    FoodProduct product,
+    String? mealType,
+  ) {
     final servingGrams = product.servingSize == null
         ? null
         : product.parseServingSizeGrams(product.servingSize!);
@@ -404,7 +407,10 @@ class FoodService {
   Future<int> _currentUserId(AuthSession session) async {
     final known = session.userId;
     if (known != null) return known;
-    final me = await _apiClient.getJson(AppConfig.userMeUri(), session: session);
+    final me = await _apiClient.getJson(
+      AppConfig.userMeUri(),
+      session: session,
+    );
     final userId = _readNullableInt(me?['id']);
     if (userId == null || userId <= 0) {
       throw const ApiFailure('The server returned an invalid user id.');

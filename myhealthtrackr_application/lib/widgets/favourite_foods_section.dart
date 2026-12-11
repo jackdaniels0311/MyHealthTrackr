@@ -134,7 +134,10 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
       decoration: AppCard.decoration,
       child: Row(
         children: [
-          const AppIconTile(icon: Icons.star_rounded, colour: AppColours.warning),
+          const AppIconTile(
+            icon: Icons.star_rounded,
+            colour: AppColours.warning,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -315,10 +318,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
       });
       if (!mounted) return;
       setState(() => _busy.remove(key));
-      AppSnack.success(
-        context,
-        '${food.displayName} removed from favourites.',
-      );
+      AppSnack.success(context, '${food.displayName} removed from favourites.');
     } catch (error) {
       if (!mounted) return;
       setState(() {
