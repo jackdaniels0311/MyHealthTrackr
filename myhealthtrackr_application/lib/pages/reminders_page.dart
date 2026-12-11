@@ -173,11 +173,7 @@ class _RemindersPageState extends State<RemindersPage>
             children: [
               for (final (index, kind) in kinds.indexed) ...[
                 if (index > 0)
-                  const Divider(
-                    height: 1,
-                    indent: 64,
-                    color: AppColours.panelBorder,
-                  ),
+                  Divider(height: 1, indent: 64, color: AppColours.panelBorder),
                 _buildRow(_service.settingFor(kind)),
               ],
             ],
@@ -269,7 +265,7 @@ class _RemindersPageState extends State<RemindersPage>
         children: [
           Row(
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.notificationsOffRounded,
                 colour: AppColours.warning,
               ),
@@ -401,7 +397,7 @@ class _WeeklyReminderSheetState extends State<_WeeklyReminderSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     AppIcons.scheduleRounded,
                     color: AppColours.textSubtle,
                     size: 20,
@@ -459,7 +455,7 @@ class _WeeklyReminderSheetState extends State<_WeeklyReminderSheet> {
             _weekdayNames[day - 1].substring(0, 1),
             style: AppTextStyles.body.copyWith(
               fontWeight: FontWeight.w700,
-              color: selected ? AppColours.onDark : AppColours.textSubtle,
+              color: selected ? AppColours.onPrimary : AppColours.textSubtle,
             ),
           ),
         ),

@@ -66,15 +66,18 @@ class AchievementMedal extends StatelessWidget {
       disc = Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFF07A45), AppColours.primary],
+            colors: [
+              Color.lerp(AppColours.primary, const Color(0xFFFFFFFF), 0.18)!,
+              AppColours.primary,
+            ],
           ),
         ),
-        child: Icon(icon, color: AppColours.onDark, size: size * 0.5),
+        child: Icon(icon, color: AppColours.onPrimary, size: size * 0.5),
       );
     } else {
       disc = SizedBox(
@@ -86,7 +89,7 @@ class AchievementMedal extends StatelessWidget {
             Container(
               width: size,
               height: size,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColours.surfaceTrack,
               ),
@@ -258,7 +261,7 @@ class _PositionDot extends StatelessWidget {
       width: 20,
       height: 20,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColours.textPrimary,
         shape: BoxShape.circle,
       ),
@@ -305,7 +308,7 @@ class ProfileAchievementsCard extends StatelessWidget {
     );
   }
 
-  Widget _loading() => const SizedBox(
+  Widget _loading() => SizedBox(
     height: 132,
     child: Center(
       child: SizedBox(
@@ -338,12 +341,12 @@ class ProfileAchievementsCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        const Divider(height: 1, color: AppColours.panelBorder),
+        Divider(height: 1, color: AppColours.panelBorder),
         const SizedBox(height: 8),
         Row(
           children: [
             const SizedBox(width: 6),
-            const Icon(
+            Icon(
               AppIcons.emojiEventsRounded,
               color: AppColours.primary,
               size: 18,
@@ -408,10 +411,7 @@ class _EmptySlot extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColours.borderLight, width: 1.5),
               ),
-              child: const Icon(
-                AppIcons.addRounded,
-                color: AppColours.textSubtle,
-              ),
+              child: Icon(AppIcons.addRounded, color: AppColours.textSubtle),
             ),
             const SizedBox(height: 8),
             Text(

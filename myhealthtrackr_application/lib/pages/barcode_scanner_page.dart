@@ -109,7 +109,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(color: AppColours.primary),
+                  CircularProgressIndicator(color: AppColours.primary),
                   const SizedBox(height: 18),
                   Text(
                     'Looking up food details...',
@@ -355,7 +355,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                 onPressed: isRequesting ? null : _requestCameraAccess,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
+                  foregroundColor: AppColours.onPrimary,
                   disabledBackgroundColor: AppColours.primary.withValues(
                     alpha: 0.45,
                   ),
@@ -525,7 +525,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                         onPressed: () => Navigator.of(context).pop(false),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColours.primary,
-                          foregroundColor: AppColours.onDark,
+                          foregroundColor: AppColours.onPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
                         child: const Text('Close'),

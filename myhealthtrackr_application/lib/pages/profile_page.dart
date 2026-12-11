@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/account_data_page.dart';
 import 'package:myhealthtrackr/pages/activity_page.dart';
+import 'package:myhealthtrackr/pages/appearance_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/reminders_page.dart';
 import 'package:myhealthtrackr/pages/goal_details_page.dart';
@@ -29,6 +30,7 @@ import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
 import 'package:myhealthtrackr/services/streak_service.dart';
+import 'package:myhealthtrackr/services/theme_controller.dart';
 import 'package:myhealthtrackr/services/trends_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -57,8 +59,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage>
     with ReloadAfterOfflineSync<ProfilePage> {
-  static const Color _panelBorder = AppColours.panelBorder;
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _panelBorder => AppColours.panelBorder;
+  static Color get _mutedText => AppColours.textSubtle;
 
   final ProfileService _profileService = const ProfileService();
   final GoalService _goalService = const GoalService();
@@ -450,6 +452,9 @@ class _ProfilePageState extends State<ProfilePage>
         const AppSectionHeader(title: 'Connected apps'),
         _buildConnectedAppsGroup(),
         const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Appearance'),
+        _buildAppearanceGroup(),
+        const SizedBox(height: 24),
         const AppSectionHeader(title: 'Account'),
         _buildAccountGroup(),
         const SizedBox(height: 28),
@@ -496,7 +501,7 @@ class _ProfilePageState extends State<ProfilePage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 48),
       alignment: Alignment.center,
-      child: const CircularProgressIndicator(color: AppColours.primary),
+      child: CircularProgressIndicator(color: AppColours.primary),
     );
   }
 
@@ -676,6 +681,31 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
+  Widget _buildAppearanceGroup() {
+    final theme = ThemeController.instance;
+    return _SettingsGroup(
+      children: [
+        _SettingsRow(
+          key: const ValueKey('open-appearance'),
+          icon: AppIcons.paletteOutlined,
+          colour: AppColours.primary,
+          title: 'Theme and accent colour',
+          subtitle:
+              '${theme.mode.label} mode, ${theme.accent.label.toLowerCase()} accent',
+          trailing: Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
+              color: AppColours.primary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          onTap: () => _push(const AppearancePage()),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAccountGroup() {
     return _SettingsGroup(
       children: [
@@ -769,7 +799,7 @@ class _ProfilePageState extends State<ProfilePage>
                   color: AppColours.danger.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   AppIcons.logoutRounded,
                   size: 21,
                   color: AppColours.danger,
@@ -804,11 +834,7 @@ class _ProfilePageState extends State<ProfilePage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              AppIcons.cloudOffRounded,
-              size: 42,
-              color: AppColours.primary,
-            ),
+            Icon(AppIcons.cloudOffRounded, size: 42, color: AppColours.primary),
             const SizedBox(height: 16),
             Text(
               'Unable to load profile',
@@ -834,7 +860,7 @@ class _ProfilePageState extends State<ProfilePage>
                 onPressed: () => _loadProfile(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
+                  foregroundColor: AppColours.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
@@ -941,7 +967,7 @@ class _ProfilePageState extends State<ProfilePage>
                       value: profile.completionRatio.clamp(0.0, 1.0),
                       minHeight: 6,
                       backgroundColor: AppColours.surfaceTrack,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
+                      valueColor: AlwaysStoppedAnimation<Color>(
                         AppColours.primary,
                       ),
                     ),
@@ -1009,7 +1035,7 @@ class _ProfilePageState extends State<ProfilePage>
                   child: ClipOval(
                     child: ColoredBox(
                       color: AppColours.overlayDark,
-                      child: const Center(
+                      child: Center(
                         child: SizedBox(
                           width: 22,
                           height: 22,
@@ -1033,7 +1059,7 @@ class _ProfilePageState extends State<ProfilePage>
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColours.secondary, width: 2),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.photo_camera_rounded,
                     size: 13,
                     color: AppColours.onDark,
@@ -1072,7 +1098,7 @@ class _ProfilePageState extends State<ProfilePage>
                     : '${_formatNumber(currentWeight)} kg',
               ),
             ),
-            const VerticalDivider(width: 1, color: AppColours.dividerLight),
+            VerticalDivider(width: 1, color: AppColours.dividerLight),
             Expanded(
               child: _HeroStat(
                 label: 'Target',
@@ -1081,7 +1107,7 @@ class _ProfilePageState extends State<ProfilePage>
                     : '${_formatNumber(targetWeight)} kg',
               ),
             ),
-            const VerticalDivider(width: 1, color: AppColours.dividerLight),
+            VerticalDivider(width: 1, color: AppColours.dividerLight),
             Expanded(
               child: _HeroStat(
                 label: 'Height',
@@ -1154,7 +1180,7 @@ class _SettingsGroup extends StatelessWidget {
           children: [
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0)
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
                   indent: 66,
@@ -1225,10 +1251,7 @@ class _SettingsRow extends StatelessWidget {
             ),
             if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             const SizedBox(width: 4),
-            const Icon(
-              AppIcons.chevronRightRounded,
-              color: AppColours.textSubtle,
-            ),
+            Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
           ],
         ),
       ),
@@ -1284,7 +1307,7 @@ class _CountBadge extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0,
-          color: AppColours.onDark,
+          color: AppColours.onPrimary,
         ),
       ),
     );

@@ -73,7 +73,7 @@ class _StartPageState extends State<StartPage> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: RichText(
-                      text: const TextSpan(
+                      text: TextSpan(
                         children: [
                           TextSpan(
                             text: 'MyHealthTrackr',
@@ -111,11 +111,11 @@ class _StartPageState extends State<StartPage> {
                           borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Sign In',
                         style: TextStyle(
                           fontFamily: AppTextStyles.fontFamily,
-                          color: AppColours.onDark,
+                          color: AppColours.onPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -139,7 +139,7 @@ class _StartPageState extends State<StartPage> {
                           borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Create Account',
                         style: TextStyle(
                           fontFamily: AppTextStyles.fontFamily,

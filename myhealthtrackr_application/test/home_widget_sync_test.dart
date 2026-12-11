@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/services/streak_service.dart';
+import 'package:myhealthtrackr/services/theme_controller.dart';
+import 'package:myhealthtrackr/themes/app_colours.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final now = DateTime(2026, 12, 11, 8, 15);
@@ -27,6 +30,8 @@ void main() {
       'eaten_kcal': 1240,
       'goal_kcal': 2100,
       'streak_days': 0,
+      'dark_mode': true,
+      'accent_argb': 0xFFDB5A2C,
     });
     expect(sync.snapshot.leftKcal, 860);
   });
@@ -67,6 +72,28 @@ void main() {
     expect(writes.last['signed_in'], false);
     expect(writes.last['goal_kcal'], 0);
     expect(writes.last['day'], '');
+  });
+
+  test('follows the app\'s mode and accent, also after sign-out', () async {
+    SharedPreferences.setMockInitialValues({});
+    final theme = ThemeController();
+    ThemeController.instance = theme;
+    addTearDown(() {
+      ThemeController.instance = ThemeController();
+      AppColours.palette = AppPalette.of(
+        AppThemeMode.dark,
+        AccentColour.orange,
+      );
+    });
+    sync.start();
+    await theme.setMode(AppThemeMode.light);
+    await theme.setAccent(AccentColour.fromId('blue'));
+    expect(writes.last['dark_mode'], false);
+    expect(writes.last['accent_argb'], 0xFF2F74E8);
+
+    await sync.signedOut();
+    expect(writes.last['signed_in'], false);
+    expect(writes.last['dark_mode'], false);
   });
 
   test('never writes a null, which crashes the app on iOS', () async {

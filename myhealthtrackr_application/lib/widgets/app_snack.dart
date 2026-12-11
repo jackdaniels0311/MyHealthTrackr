@@ -71,7 +71,7 @@ final class AppSnack {
       position: SnackPosition.bottom,
       actionWidget: IconButton(
         onPressed: _dismissActiveSnack,
-        icon: const Icon(Icons.close_rounded, color: AppColours.textMuted),
+        icon: Icon(Icons.close_rounded, color: AppColours.textMuted),
       ),
       onClose: _dismissActiveSnack,
       onDismissed: (_) => _disposeActiveSnack(),
@@ -101,7 +101,7 @@ final class AppSnack {
     show(context, message, type: AppSnackType.warning, title: title);
   }
 
-  static const _titleStyle = TextStyle(
+  static TextStyle get _titleStyle => TextStyle(
     fontFamily: AppTextStyles.fontFamily,
     color: AppColours.onDark,
     fontSize: 15,
@@ -109,7 +109,7 @@ final class AppSnack {
     height: 1.15,
   );
 
-  static const _messageStyle = TextStyle(
+  static TextStyle get _messageStyle => TextStyle(
     fontFamily: AppTextStyles.fontFamily,
     color: AppColours.textMuted,
     fontSize: 14,

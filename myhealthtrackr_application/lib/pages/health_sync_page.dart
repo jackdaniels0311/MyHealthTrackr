@@ -101,7 +101,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             child: Row(
               children: [
-                const AppIconTile(
+                AppIconTile(
                   icon: AppIcons.favoriteRounded,
                   colour: AppColours.accentAlert,
                 ),
@@ -131,7 +131,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                   ),
                 ),
                 if (_turningOn)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: SizedBox(
                       width: 20,
@@ -146,7 +146,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                   Switch(
                     key: const ValueKey('health-sync-switch'),
                     value: enabled,
-                    activeThumbColor: AppColours.onDark,
+                    activeThumbColor: AppColours.onPrimary,
                     activeTrackColor: AppColours.primary,
                     inactiveThumbColor: AppColours.textSubtle,
                     inactiveTrackColor: AppColours.surfaceTrack,
@@ -159,7 +159,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
             ),
           ),
           if (enabled) ...[
-            const Divider(height: 1, indent: 64, color: AppColours.panelBorder),
+            Divider(height: 1, indent: 64, color: AppColours.panelBorder),
             Material(
               type: MaterialType.transparency,
               child: InkWell(
@@ -172,7 +172,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                   padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
                   child: Row(
                     children: [
-                      const AppIconTile(
+                      AppIconTile(
                         icon: AppIcons.syncRounded,
                         colour: AppColours.primary,
                       ),
@@ -188,7 +188,7 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                           ),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         AppIcons.chevronRightRounded,
                         color: AppColours.textSubtle,
                       ),
@@ -221,33 +221,21 @@ class _HealthSyncPageState extends State<HealthSyncPage>
                     'scales are added here, and weights you log here are '
                     'saved there.',
               ),
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
               _buildInfoRow(
                 icon: AppIcons.localFireDepartmentRounded,
                 colour: AppColours.activityBurned,
                 title: 'Active calories',
                 body: _activeBody(),
               ),
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
               _buildInfoRow(
                 icon: AppIcons.directionsWalkRounded,
                 colour: AppColours.activitySteps,
                 title: 'Steps',
                 body: _stepsBody(),
               ),
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
               _buildInfoRow(
                 icon: AppIcons.fitnessCenterRounded,
                 colour: AppColours.activityWorkout,

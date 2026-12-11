@@ -5,23 +5,23 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 class MealVisuals {
   static MealVisual forType(String mealType) {
     return switch (mealType) {
-      'Breakfast' => const MealVisual(
+      'Breakfast' => MealVisual(
         icon: AppIcons.wbSunnyOutlined,
         accent: AppColours.mealBreakfast,
       ),
-      'Lunch' => const MealVisual(
+      'Lunch' => MealVisual(
         icon: AppIcons.lunchDiningOutlined,
         accent: AppColours.mealLunch,
       ),
-      'Dinner' => const MealVisual(
+      'Dinner' => MealVisual(
         icon: AppIcons.dinnerDiningOutlined,
         accent: AppColours.mealDinner,
       ),
-      'Water' => const MealVisual(
+      'Water' => MealVisual(
         icon: AppIcons.waterDropRounded,
         accent: AppColours.mealWater,
       ),
-      _ => const MealVisual(
+      _ => MealVisual(
         icon: AppIcons.cookieOutlined,
         accent: AppColours.mealSnacks,
       ),

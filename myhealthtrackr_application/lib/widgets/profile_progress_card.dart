@@ -57,7 +57,7 @@ class ProfileProgressCard extends StatelessWidget {
         child: Column(
           children: [
             _buildWeight(context),
-            const Divider(
+            Divider(
               height: 1,
               thickness: 1,
               indent: 16,
@@ -113,7 +113,7 @@ class ProfileProgressCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const AppIconTile(
+                AppIconTile(
                   icon: AppIcons.monitorWeightOutlined,
                   colour: AppColours.accentHydration,
                   size: 30,
@@ -146,7 +146,7 @@ class ProfileProgressCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(
+                Icon(
                   AppIcons.chevronRightRounded,
                   color: AppColours.textSubtle,
                 ),
@@ -215,9 +215,7 @@ class ProfileProgressCard extends StatelessWidget {
                   value: goalFraction,
                   minHeight: 6,
                   backgroundColor: AppColours.surfaceTrack,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColours.primary,
-                  ),
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColours.primary),
                 ),
               ),
               const SizedBox(height: 6),

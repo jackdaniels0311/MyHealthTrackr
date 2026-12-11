@@ -276,7 +276,7 @@ class _LogWorkoutSheetState extends State<LogWorkoutSheet> {
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       child: Row(
         children: [
-          const AppIconTile(
+          AppIconTile(
             icon: AppIcons.scheduleRounded,
             colour: workoutColour,
             size: 32,
@@ -337,7 +337,7 @@ class _LogWorkoutSheetState extends State<LogWorkoutSheet> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
-          const AppIconTile(
+          AppIconTile(
             icon: AppIcons.calendarMonthRounded,
             colour: workoutColour,
             size: 32,
@@ -354,10 +354,7 @@ class _LogWorkoutSheetState extends State<LogWorkoutSheet> {
             style: AppTextStyles.body.copyWith(color: AppColours.textSubtle),
           ),
           const SizedBox(width: 4),
-          const Icon(
-            AppIcons.chevronRightRounded,
-            color: AppColours.textSubtle,
-          ),
+          Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
         ],
       ),
     );
@@ -371,7 +368,7 @@ class _LogWorkoutSheetState extends State<LogWorkoutSheet> {
         children: [
           Row(
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.localFireDepartmentRounded,
                 colour: burnedColour,
                 size: 32,

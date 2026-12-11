@@ -70,7 +70,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
                     color: AppColours.primary.withValues(alpha: 0.26),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   AppIcons.checkRounded,
                   color: AppColours.primary,
                   size: 40,
@@ -100,7 +100,7 @@ class _ProfileCreatedPageState extends State<ProfileCreatedPage> {
                   onPressed: _goToGoalsSetup,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColours.primary,
-                    foregroundColor: AppColours.onDark,
+                    foregroundColor: AppColours.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),

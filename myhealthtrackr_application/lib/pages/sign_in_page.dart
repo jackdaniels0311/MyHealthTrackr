@@ -189,12 +189,12 @@ class _SignInPageState extends State<SignInPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColours.surfaceRaised,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             AppIcons.arrowBack,
                             color: AppColours.onDark,
                           ),
@@ -209,7 +209,7 @@ class _SignInPageState extends State<SignInPage> {
                   const SizedBox(height: 20),
 
                   /// Logo
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -253,7 +253,7 @@ class _SignInPageState extends State<SignInPage> {
               ),
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColours.secondary,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(45)),
                 ),
@@ -284,7 +284,7 @@ class _SignInPageState extends State<SignInPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(
+          Center(
             child: Text(
               "Welcome back!",
               style: TextStyle(
@@ -298,7 +298,7 @@ class _SignInPageState extends State<SignInPage> {
 
           const SizedBox(height: 20),
 
-          const Text(
+          Text(
             "Email",
             style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
@@ -312,7 +312,7 @@ class _SignInPageState extends State<SignInPage> {
             focusNode: _emailFocusNode,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
             ),
@@ -328,12 +328,9 @@ class _SignInPageState extends State<SignInPage> {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColours.inputFill,
-              prefixIcon: const Icon(
-                AppIcons.email,
-                color: AppColours.textMuted,
-              ),
+              prefixIcon: Icon(AppIcons.email, color: AppColours.textMuted),
               hintText: 'Enter email',
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 color: AppColours.textFaint,
               ),
@@ -343,17 +340,14 @@ class _SignInPageState extends State<SignInPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(
-                  color: AppColours.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColours.primary, width: 2),
               ),
             ),
           ),
 
           const SizedBox(height: 20),
 
-          const Text(
+          Text(
             "Password",
             style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
@@ -367,7 +361,7 @@ class _SignInPageState extends State<SignInPage> {
             focusNode: _passwordFocusNode,
             obscureText: _obscurePassword,
             textInputAction: TextInputAction.done,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
             ),
@@ -385,10 +379,7 @@ class _SignInPageState extends State<SignInPage> {
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColours.inputFill,
-              prefixIcon: const Icon(
-                AppIcons.lock,
-                color: AppColours.textMuted,
-              ),
+              prefixIcon: Icon(AppIcons.lock, color: AppColours.textMuted),
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscurePassword
@@ -403,7 +394,7 @@ class _SignInPageState extends State<SignInPage> {
                 },
               ),
               hintText: 'Enter password',
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 color: AppColours.textFaint,
               ),
@@ -413,10 +404,7 @@ class _SignInPageState extends State<SignInPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(
-                  color: AppColours.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColours.primary, width: 2),
               ),
             ),
           ),
@@ -426,7 +414,7 @@ class _SignInPageState extends State<SignInPage> {
           Center(
             child: TextButton(
               onPressed: _isSigningIn ? null : _handleForgotPassword,
-              child: const Text(
+              child: Text(
                 "Forgot Password?",
                 style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
@@ -456,7 +444,7 @@ class _SignInPageState extends State<SignInPage> {
               //  Use the new handler. Disable while signing in.
               onPressed: _isSigningIn ? null : _handleLogin,
               child: _isSigningIn
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
@@ -464,7 +452,7 @@ class _SignInPageState extends State<SignInPage> {
                         color: AppColours.onDark,
                       ),
                     )
-                  : const Text(
+                  : Text(
                       "Log In",
                       style: TextStyle(
                         fontFamily: AppTextStyles.fontFamily,
@@ -481,7 +469,7 @@ class _SignInPageState extends State<SignInPage> {
 
           const SizedBox(height: 16),
 
-          const Center(
+          Center(
             child: Text.rich(
               TextSpan(
                 style: TextStyle(
@@ -496,7 +484,7 @@ class _SignInPageState extends State<SignInPage> {
             onTap: () {
               Navigator.pushNamed(context, CreateAccountPage.routeName);
             },
-            child: const Center(
+            child: Center(
               child: Text(
                 'Create Account',
                 style: TextStyle(
@@ -540,7 +528,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColours.secondary,
-      title: const Text(
+      title: Text(
         'Reset password',
         style: TextStyle(
           fontFamily: AppTextStyles.fontFamily,
@@ -553,7 +541,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               "Enter your email and we'll send you a link to set a new password.",
               style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
@@ -567,7 +555,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
               textInputAction: TextInputAction.send,
               autofocus: true,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 color: AppColours.onDark,
               ),
@@ -575,7 +563,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
                 filled: true,
                 fillColor: AppColours.inputFill,
                 hintText: 'Email',
-                hintStyle: const TextStyle(color: AppColours.textFaint),
+                hintStyle: TextStyle(color: AppColours.textFaint),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
                   borderSide: BorderSide.none,
@@ -588,14 +576,11 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Cancel',
-            style: TextStyle(color: AppColours.textMuted),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColours.textMuted)),
         ),
         TextButton(
           onPressed: _submit,
-          child: const Text(
+          child: Text(
             'Send link',
             style: TextStyle(
               color: AppColours.primary,

@@ -283,11 +283,7 @@ class _NotificationList extends StatelessWidget {
           children: [
             for (final (index, item) in items.indexed) ...[
               if (index > 0)
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: AppColours.panelBorder,
-                ),
+                Divider(height: 1, indent: 64, color: AppColours.panelBorder),
               Dismissible(
                 key: ValueKey('notification-${item.id}'),
                 direction: DismissDirection.endToStart,
@@ -296,10 +292,7 @@ class _NotificationList extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 20),
                   color: AppColours.danger.withValues(alpha: 0.18),
-                  child: const Icon(
-                    AppIcons.closeRounded,
-                    color: AppColours.danger,
-                  ),
+                  child: Icon(AppIcons.closeRounded, color: AppColours.danger),
                 ),
                 child: _NotificationRow(item: item, onTap: () => onTap(item)),
               ),
@@ -378,7 +371,7 @@ class _NotificationRow extends StatelessWidget {
                     key: ValueKey('unread-dot-${item.id}'),
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColours.primary,
                       shape: BoxShape.circle,
                     ),
@@ -407,11 +400,7 @@ class _UpcomingList extends StatelessWidget {
         children: [
           for (final (index, item) in items.indexed) ...[
             if (index > 0)
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
               child: Row(
@@ -461,7 +450,7 @@ class _EmptyState extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
         child: Column(
           children: [
-            const AppIconTile(
+            AppIconTile(
               icon: AppIcons.notificationsNoneRounded,
               colour: AppColours.textSubtle,
               size: 52,
@@ -515,7 +504,7 @@ class _PermissionBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
       child: Row(
         children: [
-          const AppIconTile(
+          AppIconTile(
             icon: AppIcons.notificationsOffRounded,
             colour: AppColours.warning,
           ),

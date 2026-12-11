@@ -4,7 +4,7 @@ import 'app_colours.dart';
 class AppTextStyles {
   static const String fontFamily = 'SourceSansPro';
 
-  static const TextStyle headline = TextStyle(
+  static TextStyle get headline => TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
     fontWeight: FontWeight.w700,
@@ -12,14 +12,14 @@ class AppTextStyles {
     height: 1.15,
   );
 
-  static const TextStyle brand = TextStyle(
+  static TextStyle get brand => TextStyle(
     fontFamily: fontFamily,
     fontSize: 45,
     fontWeight: FontWeight.bold,
     color: AppColours.onDark,
   );
 
-  static const TextStyle title = TextStyle(
+  static TextStyle get title => TextStyle(
     fontFamily: fontFamily,
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -27,7 +27,7 @@ class AppTextStyles {
     height: 1.2,
   );
 
-  static const TextStyle body = TextStyle(
+  static TextStyle get body => TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -35,7 +35,7 @@ class AppTextStyles {
     height: 1.35,
   );
 
-  static const TextStyle bodyMuted = TextStyle(
+  static TextStyle get bodyMuted => TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
     fontWeight: FontWeight.w400,
@@ -43,7 +43,7 @@ class AppTextStyles {
     height: 1.35,
   );
 
-  static const TextStyle label = TextStyle(
+  static TextStyle get label => TextStyle(
     fontFamily: fontFamily,
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -51,7 +51,7 @@ class AppTextStyles {
     letterSpacing: 0.2,
   );
 
-  static const TextStyle button = TextStyle(
+  static TextStyle get button => TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
     fontWeight: FontWeight.w700,

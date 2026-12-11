@@ -112,12 +112,12 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColours.surfaceRaised,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             AppIcons.arrowBack,
                             color: AppColours.onDark,
                           ),
@@ -127,7 +127,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -168,7 +168,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.8,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColours.secondary,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(45)),
               ),
@@ -192,7 +192,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(
+          Center(
             child: Text(
               'Create Account',
               style: TextStyle(
@@ -248,7 +248,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 ),
                 elevation: _canSubmit ? 2 : 0,
               ),
-              child: const Text(
+              child: Text(
                 'Continue with email',
                 style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,
@@ -271,7 +271,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
             onTap: () {
               Navigator.pushReplacementNamed(context, SignInPage.routeName);
             },
-            child: const Center(
+            child: Center(
               child: Text(
                 'Sign In',
                 style: TextStyle(
@@ -290,7 +290,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   Widget _buildFieldLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.onDark,
       ),
@@ -316,7 +316,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.onDark,
       ),
@@ -330,7 +330,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
         prefixIcon: Icon(prefixIcon, color: AppColours.textMuted),
         suffixIcon: suffix,
         hintText: hintText,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: AppTextStyles.fontFamily,
           color: AppColours.textFaint,
         ),
@@ -340,7 +340,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColours.primary, width: 2),
+          borderSide: BorderSide(color: AppColours.primary, width: 2),
         ),
       ),
     );

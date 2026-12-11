@@ -38,7 +38,7 @@ class SmartGoalsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.insightsRounded,
                 colour: AppColours.primary,
               ),
@@ -52,7 +52,7 @@ class SmartGoalsCard extends StatelessWidget {
                 ),
               ),
               if (busy)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: SizedBox(
                     width: 20,
@@ -67,7 +67,7 @@ class SmartGoalsCard extends StatelessWidget {
                 Switch(
                   key: const ValueKey('smart-goals-switch'),
                   value: smartGoals.enabled,
-                  activeThumbColor: AppColours.onDark,
+                  activeThumbColor: AppColours.onPrimary,
                   activeTrackColor: AppColours.primary,
                   inactiveThumbColor: AppColours.textSubtle,
                   inactiveTrackColor: AppColours.surfaceTrack,
@@ -112,7 +112,7 @@ class SmartGoalsCard extends StatelessWidget {
           ],
           if (history.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Divider(height: 1, indent: 50, color: AppColours.panelBorder),
+            Divider(height: 1, indent: 50, color: AppColours.panelBorder),
             const SizedBox(height: 10),
             for (final record in history)
               _HistoryRow(

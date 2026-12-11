@@ -179,13 +179,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: AppColours.primary,
               surface: AppColours.secondary,
             ),
-            dialogTheme: const DialogThemeData(
-              backgroundColor: AppColours.secondary,
-            ),
+            dialogTheme: DialogThemeData(backgroundColor: AppColours.secondary),
           ),
           child: child!,
         );
@@ -394,16 +392,17 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                         onPressed: _canAdvance ? _goNext : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColours.primary,
-                          foregroundColor: AppColours.onDark,
+                          foregroundColor: AppColours.onPrimary,
                           disabledBackgroundColor: AppColours.primary
                               .withValues(alpha: 0.5),
-                          disabledForegroundColor: AppColours.textHigh,
+                          disabledForegroundColor: AppColours.onPrimary
+                              .withValues(alpha: 0.85),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadii.inner),
                           ),
                         ),
                         child: _isSubmitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
@@ -495,7 +494,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
           initialValue: _selectedGoalType,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -514,7 +513,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: 'Select your goal type',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
@@ -524,10 +523,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),
@@ -559,7 +555,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           onEditingComplete: () => FocusScope.of(context).unfocus(),
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 20,
@@ -569,12 +565,12 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: hintText,
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
             suffixText: 'kg',
-            suffixStyle: const TextStyle(
+            suffixStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textMuted,
               fontWeight: FontWeight.w700,
@@ -585,10 +581,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),
@@ -628,10 +621,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
                 shape: BoxShape.circle,
                 color: AppColours.primary.withValues(alpha: 0.14),
               ),
-              child: const Icon(
-                AppIcons.eventRounded,
-                color: AppColours.primary,
-              ),
+              child: Icon(AppIcons.eventRounded, color: AppColours.primary),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -680,7 +670,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
           initialValue: _selectedWeeklyGoal,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -699,7 +689,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: 'Select weekly goal',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
@@ -709,10 +699,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),

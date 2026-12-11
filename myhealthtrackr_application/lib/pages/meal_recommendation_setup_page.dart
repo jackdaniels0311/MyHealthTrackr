@@ -545,7 +545,7 @@ class _MealRecommendationSetupPageState
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColours.primary),
       );
     }
@@ -611,11 +611,7 @@ class _MealRecommendationSetupPageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              AppIcons.cloudOffRounded,
-              color: AppColours.primary,
-              size: 44,
-            ),
+            Icon(AppIcons.cloudOffRounded, color: AppColours.primary, size: 44),
             const SizedBox(height: 18),
             Text(
               'Unable to load setup',
@@ -641,7 +637,7 @@ class _MealRecommendationSetupPageState
                 onPressed: _loadDefaults,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
+                  foregroundColor: AppColours.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
@@ -671,7 +667,7 @@ class _MealRecommendationSetupPageState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 54,
               height: 54,
               child: CircularProgressIndicator(
@@ -858,7 +854,7 @@ class _MealRecommendationSetupPageState
                       width: 104,
                       height: 104,
                       color: AppColours.primary.withValues(alpha: 0.16),
-                      child: const Icon(
+                      child: Icon(
                         AppIcons.restaurantMenuRounded,
                         color: AppColours.primary,
                         size: 32,
@@ -885,7 +881,7 @@ class _MealRecommendationSetupPageState
                               ),
                             ),
                             if (selected)
-                              const Icon(
+                              Icon(
                                 AppIcons.checkRounded,
                                 color: AppColours.primary,
                                 size: 22,
@@ -960,7 +956,7 @@ class _MealRecommendationSetupPageState
           initialValue: value,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -1004,7 +1000,7 @@ class _MealRecommendationSetupPageState
           minLines: 1,
           maxLines: 3,
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -1241,7 +1237,7 @@ class _MealRecommendationSetupPageState
       filled: true,
       fillColor: AppColours.inputFill,
       hintText: hintText,
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textFaint,
       ),
@@ -1251,7 +1247,7 @@ class _MealRecommendationSetupPageState
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );
   }
@@ -1305,17 +1301,19 @@ class _MealRecommendationSetupPageState
               onPressed: canAdvance ? _goNext : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 disabledBackgroundColor: AppColours.primary.withValues(
                   alpha: 0.5,
                 ),
-                disabledForegroundColor: AppColours.textHigh,
+                disabledForegroundColor: AppColours.onPrimary.withValues(
+                  alpha: 0.85,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
               ),
               child: _isGenerating
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
@@ -1387,7 +1385,7 @@ class _MealRecommendationSetupPageState
             onPressed: _returnToMealPlans,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadii.inner),
               ),
@@ -1652,7 +1650,7 @@ class _MealRecommendationSetupPageState
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     AppIcons.checkRounded,
                     color: AppColours.primary,
                     size: 18,
@@ -1693,7 +1691,7 @@ class _MealRecommendationSetupPageState
                       mealType: groupMealType,
                     ),
               icon: isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
@@ -1718,7 +1716,9 @@ class _MealRecommendationSetupPageState
                 backgroundColor: isSaved
                     ? AppColours.secondary
                     : AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: isSaved
+                    ? AppColours.onDark
+                    : AppColours.onPrimary,
                 disabledBackgroundColor: isSaved
                     ? AppColours.secondary
                     : AppColours.primary.withValues(alpha: 0.55),

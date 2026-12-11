@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:myhealthtrackr/services/streak_service.dart';
+import 'package:myhealthtrackr/services/theme_controller.dart';
 
 /// What the home screen widget shows.
 @immutable
@@ -13,7 +14,11 @@ class HomeWidgetSnapshot {
     required this.goalKcal,
     required this.streakDays,
     required this.signedIn,
+    this.darkMode = true,
+    this.accentArgb = _defaultAccent,
   });
+
+  static const _defaultAccent = 0xFFDB5A2C;
 
   static const signedOut = HomeWidgetSnapshot(
     day: null,
@@ -32,6 +37,10 @@ class HomeWidgetSnapshot {
   final int streakDays;
   final bool signedIn;
 
+  /// The app's appearance, so the widget matches it.
+  final bool darkMode;
+  final int accentArgb;
+
   int? get leftKcal => goalKcal == null ? null : goalKcal! - eatenKcal;
 
   HomeWidgetSnapshot copyWith({
@@ -41,12 +50,16 @@ class HomeWidgetSnapshot {
     bool clearGoal = false,
     int? streakDays,
     bool? signedIn,
+    bool? darkMode,
+    int? accentArgb,
   }) => HomeWidgetSnapshot(
     day: day ?? this.day,
     eatenKcal: eatenKcal ?? this.eatenKcal,
     goalKcal: clearGoal ? null : (goalKcal ?? this.goalKcal),
     streakDays: streakDays ?? this.streakDays,
     signedIn: signedIn ?? this.signedIn,
+    darkMode: darkMode ?? this.darkMode,
+    accentArgb: accentArgb ?? this.accentArgb,
   );
 
   /// Keys and values as the Swift widget reads them from the shared
@@ -59,6 +72,8 @@ class HomeWidgetSnapshot {
     'eaten_kcal': eatenKcal,
     'goal_kcal': goalKcal ?? 0,
     'streak_days': streakDays,
+    'dark_mode': darkMode,
+    'accent_argb': accentArgb,
   };
 
   @override
@@ -68,11 +83,20 @@ class HomeWidgetSnapshot {
       other.eatenKcal == eatenKcal &&
       other.goalKcal == goalKcal &&
       other.streakDays == streakDays &&
-      other.signedIn == signedIn;
+      other.signedIn == signedIn &&
+      other.darkMode == darkMode &&
+      other.accentArgb == accentArgb;
 
   @override
-  int get hashCode =>
-      Object.hash(day, eatenKcal, goalKcal, streakDays, signedIn);
+  int get hashCode => Object.hash(
+    day,
+    eatenKcal,
+    goalKcal,
+    streakDays,
+    signedIn,
+    darkMode,
+    accentArgb,
+  );
 }
 
 /// Writes the numbers behind the iPhone home screen widget: calories left
@@ -107,7 +131,19 @@ class HomeWidgetSync {
     if (_listening) return;
     _listening = true;
     StreakStore.instance.addListener(_onStreak);
+    ThemeController.instance.addListener(_onTheme);
     _onStreak();
+    _onTheme();
+  }
+
+  void _onTheme() {
+    final theme = ThemeController.instance;
+    _update(
+      _snapshot.copyWith(
+        darkMode: theme.isDark,
+        accentArgb: theme.accent.colour.toARGB32(),
+      ),
+    );
   }
 
   void _onStreak() {
@@ -141,7 +177,12 @@ class HomeWidgetSync {
   }
 
   /// Blanks the widget so it doesn't show the last account's numbers.
-  Future<void> signedOut() => _update(HomeWidgetSnapshot.signedOut);
+  Future<void> signedOut() => _update(
+    HomeWidgetSnapshot.signedOut.copyWith(
+      darkMode: _snapshot.darkMode,
+      accentArgb: _snapshot.accentArgb,
+    ),
+  );
 
   Future<void> _update(HomeWidgetSnapshot next) async {
     _snapshot = next;

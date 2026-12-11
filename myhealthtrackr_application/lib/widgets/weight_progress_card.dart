@@ -8,8 +8,8 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 
-const _currentWeightAccent = AppColours.accentFat;
-const _progressAccent = AppColours.accentLime;
+Color get _currentWeightAccent => AppColours.accentFat;
+Color get _progressAccent => AppColours.accentLime;
 
 class WeightProgressCard extends StatelessWidget {
   const WeightProgressCard({
@@ -46,7 +46,7 @@ class WeightProgressCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.monitorWeightOutlined,
                 colour: AppColours.accentHydration,
               ),
@@ -226,7 +226,7 @@ class _WeightTrendChartState extends State<_WeightTrendChart> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             AppIcons.monitorWeightOutlined,
                             size: 16,
                             color: AppColours.primary,
@@ -246,7 +246,7 @@ class _WeightTrendChartState extends State<_WeightTrendChart> {
                           ),
                           if (widget.onSelectEntry != null) ...[
                             const SizedBox(width: 10),
-                            const Icon(
+                            Icon(
                               AppIcons.editOutlined,
                               size: 16,
                               color: AppColours.primary,
@@ -425,7 +425,8 @@ class _WeightTrendChartState extends State<_WeightTrendChart> {
                                                 color: isLatest
                                                     ? _currentWeightAccent
                                                     : AppColours.primary,
-                                                strokeColor: AppColours.onDark,
+                                                strokeColor:
+                                                    AppColours.onPrimary,
                                                 strokeWidth: 2.5,
                                               );
                                             },
@@ -451,7 +452,7 @@ class _WeightTrendChartState extends State<_WeightTrendChart> {
                                     color: isLatest
                                         ? _currentWeightAccent
                                         : AppColours.primary,
-                                    strokeColor: AppColours.onDark,
+                                    strokeColor: AppColours.onPrimary,
                                     strokeWidth: isSelected ? 2.5 : 2,
                                   );
                                 },

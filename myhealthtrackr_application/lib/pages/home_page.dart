@@ -58,11 +58,11 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage>
     with ReloadAfterOfflineSync<HomePage> {
-  static const Color _mutedText = AppColours.textSubtle;
-  static const Color _trackColour = AppColours.surfaceTrack;
-  static const Color _proteinColour = AppColours.accentProtein;
-  static const Color _fatColour = AppColours.accentFat;
-  static const Color _carbColour = AppColours.accentCarbs;
+  static Color get _mutedText => AppColours.textSubtle;
+  static Color get _trackColour => AppColours.surfaceTrack;
+  static Color get _proteinColour => AppColours.accentProtein;
+  static Color get _fatColour => AppColours.accentFat;
+  static Color get _carbColour => AppColours.accentCarbs;
 
   final MealLoggingService _mealLoggingService = const MealLoggingService();
   final NutritionTargetsService _nutritionTargetsService =
@@ -475,11 +475,7 @@ class _HomePageState extends State<HomePage>
         children: [
           for (final (index, mealType) in mealTypes.indexed) ...[
             if (index > 0)
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
             _buildMealRow(
               mealType,
               sectionsByMeal[mealType] ??
@@ -583,7 +579,7 @@ class _HomePageState extends State<HomePage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 48),
       alignment: Alignment.center,
-      child: const CircularProgressIndicator(color: AppColours.primary),
+      child: CircularProgressIndicator(color: AppColours.primary),
     );
   }
 
@@ -616,7 +612,7 @@ class _HomePageState extends State<HomePage>
             onPressed: _loadDashboard,
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
             ),
             child: const Text('Try again'),
           ),

@@ -12,11 +12,11 @@ import 'package:myhealthtrackr/widgets/trend_range_selector.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 
-const _caloriesColour = AppColours.accentMeal;
-const _proteinColour = AppColours.accentProtein;
-const _carbsColour = AppColours.accentSleep;
-const _fatColour = AppColours.accentFat;
-const _waterColour = AppColours.accentHydration;
+Color get _caloriesColour => AppColours.accentMeal;
+Color get _proteinColour => AppColours.accentProtein;
+Color get _carbsColour => AppColours.accentSleep;
+Color get _fatColour => AppColours.accentFat;
+Color get _waterColour => AppColours.accentHydration;
 
 /// Calories, macros and water over a chosen period, against the user's
 /// targets.
@@ -232,7 +232,7 @@ class TrendsView extends StatelessWidget {
         subtitle: '$per, dashed lines are targets',
         icon: AppIcons.restaurantMenuRounded,
         colour: _proteinColour,
-        legend: const [
+        legend: [
           _LegendItem(colour: _proteinColour, label: 'Protein'),
           _LegendItem(colour: _carbsColour, label: 'Carbs'),
           _LegendItem(colour: _fatColour, label: 'Fat'),
@@ -293,11 +293,11 @@ class _Header extends StatelessWidget {
               child: Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColours.surfaceRaised,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   AppIcons.arrowBackRounded,
                   color: AppColours.onDark,
                   size: 22,
@@ -581,7 +581,7 @@ class _AveragesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _PanelTitle(
+          _PanelTitle(
             title: 'Daily averages',
             subtitle: 'Per logged day',
             icon: AppIcons.queryStatsRounded,
@@ -1026,7 +1026,7 @@ class _WeeklyAveragesCardState extends State<_WeeklyAveragesCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _PanelTitle(
+          _PanelTitle(
             title: 'Weekly averages',
             subtitle: 'Per logged day, newest first',
             icon: AppIcons.calendarMonthRounded,
@@ -1071,7 +1071,7 @@ class _WeekRow extends StatelessWidget {
     final calories = week.averageCaloriesKcal;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: AppColours.dividerLight)),
       ),
       child: Row(

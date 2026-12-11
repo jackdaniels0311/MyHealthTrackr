@@ -11,11 +11,11 @@ import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/notification_bell.dart';
 
-const _caloriesColour = AppColours.accentMeal;
-const _proteinColour = AppColours.accentProtein;
-const _carbsColour = AppColours.accentSleep;
-const _fatColour = AppColours.accentFat;
-const _waterColour = AppColours.accentHydration;
+Color get _caloriesColour => AppColours.accentMeal;
+Color get _proteinColour => AppColours.accentProtein;
+Color get _carbsColour => AppColours.accentSleep;
+Color get _fatColour => AppColours.accentFat;
+Color get _waterColour => AppColours.accentHydration;
 
 /// A look back over one Monday-to-Sunday week: days logged, streak, weight
 /// change and daily averages. Opened from the Sunday notification, the
@@ -470,9 +470,9 @@ class _DayDot extends StatelessWidget {
                   : null,
             ),
             child: logged
-                ? const Icon(
+                ? Icon(
                     AppIcons.checkRounded,
-                    color: AppColours.onDark,
+                    color: AppColours.onPrimary,
                     size: 18,
                   )
                 : null,
@@ -584,7 +584,7 @@ class _WeightCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          const AppIconTile(
+          AppIconTile(
             icon: AppIcons.monitorWeightOutlined,
             colour: AppColours.accentPink,
           ),
@@ -690,7 +690,7 @@ class _AveragesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(
+          _CardTitle(
             title: 'Daily averages',
             subtitle: 'Per logged day, compared with the week before',
             icon: AppIcons.queryStatsRounded,
@@ -809,7 +809,7 @@ class _OnTargetCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle(
+          _CardTitle(
             title: 'Days on target',
             icon: AppIcons.flagRounded,
             colour: AppColours.accentLime,

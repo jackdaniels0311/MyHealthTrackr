@@ -97,7 +97,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                         onPressed: _isSaving ? null : _saveMeal,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColours.primary,
-                          foregroundColor: AppColours.onDark,
+                          foregroundColor: AppColours.onPrimary,
                           disabledBackgroundColor: AppColours.primary
                               .withValues(alpha: 0.45),
                           padding: const EdgeInsets.symmetric(vertical: 13),
@@ -143,7 +143,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           child: Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
@@ -192,7 +192,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           TextField(
             controller: _nameController,
             focusNode: _nameFocusNode,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -214,7 +214,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                 : null,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 16,
@@ -371,7 +371,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
                 onPressed: _isSaving ? null : () => _editItem(index),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
+                  foregroundColor: AppColours.onPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
@@ -480,12 +480,12 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       filled: true,
       fillColor: AppColours.inputFill,
       hintText: hintText,
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textFaint,
       ),
       suffixText: suffixText,
-      suffixStyle: const TextStyle(
+      suffixStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textMuted,
         fontWeight: FontWeight.w700,
@@ -496,7 +496,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );
   }

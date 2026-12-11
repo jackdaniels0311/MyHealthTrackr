@@ -129,7 +129,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
           child: Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
@@ -198,7 +198,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                   borderRadius: BorderRadius.circular(18),
                   color: AppColours.primary.withValues(alpha: 0.16),
                 ),
-                child: const Icon(
+                child: Icon(
                   AppIcons.monitorWeightOutlined,
                   color: AppColours.primary,
                   size: 28,
@@ -268,7 +268,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => FocusScope.of(context).unfocus(),
             onEditingComplete: () => FocusScope.of(context).unfocus(),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -279,7 +279,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
               fillColor: AppColours.inputFill,
               hintText: 'Enter your weight',
               suffixText: 'kg',
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 color: AppColours.textFaint,
               ),
@@ -293,10 +293,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(
-                  color: AppColours.primary,
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: AppColours.primary, width: 1.5),
               ),
             ),
           ),
@@ -349,7 +346,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     AppIcons.calendarMonthOutlined,
                     color: AppColours.primary,
                     size: 22,
@@ -364,7 +361,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     AppIcons.chevronRightRounded,
                     color: AppColours.textSubtle,
                     size: 20,
@@ -397,7 +394,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
               onPressed: (_isSaving || _isDeleting) ? null : _saveWeight,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 disabledBackgroundColor: AppColours.primary.withValues(
                   alpha: 0.45,
                 ),
@@ -509,13 +506,11 @@ class _LogWeightPageState extends State<LogWeightPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: AppColours.primary,
               surface: AppColours.secondary,
             ),
-            dialogTheme: const DialogThemeData(
-              backgroundColor: AppColours.secondary,
-            ),
+            dialogTheme: DialogThemeData(backgroundColor: AppColours.secondary),
           ),
           child: child!,
         );

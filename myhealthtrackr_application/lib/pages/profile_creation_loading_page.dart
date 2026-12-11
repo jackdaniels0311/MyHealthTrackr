@@ -115,7 +115,7 @@ class _ProfileCreationLoadingPageState
                         color: AppColours.primary.withValues(alpha: 0.24),
                       ),
                     ),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(24),
                       child: CircularProgressIndicator(
                         strokeWidth: 3,

@@ -161,7 +161,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                   children: [
                     Row(
                       children: [
-                        const AppIconTile(
+                        AppIconTile(
                           icon: AppIcons.warningAmberRounded,
                           colour: AppColours.danger,
                           size: 38,
@@ -189,7 +189,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(top: 1),
                               child: Icon(
                                 AppIcons.closeRounded,
@@ -295,18 +295,20 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                   onPressed: _canDelete ? _delete : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColours.danger,
-                    foregroundColor: AppColours.onDark,
+                    foregroundColor: AppColours.onPrimary,
                     disabledBackgroundColor: AppColours.danger.withValues(
                       alpha: 0.28,
                     ),
-                    disabledForegroundColor: AppColours.textMuted,
+                    disabledForegroundColor: AppColours.onPrimary.withValues(
+                      alpha: 0.85,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: _isDeleting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
@@ -329,21 +331,19 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
-  static final TextStyle _bodyStyle = AppTextStyles.label.copyWith(
+  static TextStyle get _bodyStyle => AppTextStyles.label.copyWith(
     color: AppColours.textSubtle,
     fontWeight: FontWeight.w500,
     height: 1.35,
   );
 
-  static final TextStyle _labelStyle = AppTextStyles.label.copyWith(
+  static TextStyle get _labelStyle => AppTextStyles.label.copyWith(
     color: AppColours.textMuted,
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle _fieldTextStyle = TextStyle(
-    fontFamily: AppTextStyles.fontFamily,
-    color: AppColours.onDark,
-  );
+  static TextStyle get _fieldTextStyle =>
+      TextStyle(fontFamily: AppTextStyles.fontFamily, color: AppColours.onDark);
 
   static InputDecoration _fieldDecoration({
     required String hint,
@@ -353,7 +353,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       filled: true,
       fillColor: AppColours.inputFill,
       hintText: hint,
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textFaint,
       ),
@@ -364,7 +364,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: AppColours.danger, width: 2),
+        borderSide: BorderSide(color: AppColours.danger, width: 2),
       ),
     );
   }

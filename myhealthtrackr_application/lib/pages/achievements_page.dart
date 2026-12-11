@@ -156,7 +156,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   const SizedBox(height: 18),
                   if (data == null)
                     _errorMessage == null
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.only(top: 80),
                             child: Center(
                               child: CircularProgressIndicator(
@@ -346,7 +346,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColours.secondary,
           border: Border(top: BorderSide(color: AppColours.panelBorder)),
         ),
@@ -381,7 +381,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   ? null
                   : () => _saveFeatured([..._picked]),
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
@@ -453,7 +453,7 @@ class _ErrorCard extends StatelessWidget {
     return AppCard(
       child: Column(
         children: [
-          const Icon(
+          Icon(
             AppIcons.cloudOffRounded,
             color: AppColours.textSubtle,
             size: 32,

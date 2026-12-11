@@ -18,8 +18,8 @@ class GoalDetailsPage extends StatefulWidget {
 }
 
 class _GoalDetailsPageState extends State<GoalDetailsPage> {
-  static const Color _panelBorder = AppColours.panelBorder;
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _panelBorder => AppColours.panelBorder;
+  static Color get _mutedText => AppColours.textSubtle;
 
   final GoalService _goalService = const GoalService();
 
@@ -130,7 +130,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.only(top: 80),
           child: CircularProgressIndicator(color: AppColours.primary),
@@ -212,7 +212,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
             onPressed: () => _openGoalWizard(isEditingGoal: true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadii.inner),
@@ -256,16 +256,13 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
             child: IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(
-                AppIcons.arrowBackRounded,
-                color: AppColours.onDark,
-              ),
+              icon: Icon(AppIcons.arrowBackRounded, color: AppColours.onDark),
             ),
           ),
           const SizedBox(width: 16),
@@ -310,11 +307,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            AppIcons.cloudOffRounded,
-            size: 42,
-            color: AppColours.primary,
-          ),
+          Icon(AppIcons.cloudOffRounded, size: 42, color: AppColours.primary),
           const SizedBox(height: 16),
           Text(
             'Unable to load goal',
@@ -340,7 +333,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
               onPressed: _loadGoal,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
@@ -375,7 +368,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
               shape: BoxShape.circle,
               color: AppColours.primary.withValues(alpha: 0.18),
             ),
-            child: const Icon(
+            child: Icon(
               AppIcons.flagOutlined,
               color: AppColours.primary,
               size: 34,
@@ -405,7 +398,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage> {
               onPressed: () => _openGoalWizard(isEditingGoal: false),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
