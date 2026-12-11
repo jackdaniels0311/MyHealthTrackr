@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/pages/appearance_page.dart';
+import 'package:myhealthtrackr/services/appearance_service.dart';
 import 'package:myhealthtrackr/services/theme_controller.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,6 +91,121 @@ void main() {
     expect(theme.accent.id, 'orange');
   });
 
+  group('saved to the account', () {
+    test('a look saved to the account is used on a new device', () async {
+      SharedPreferences.setMockInitialValues({});
+      final remote = _FakeRemote()
+        ..saved[1] = (AppThemeMode.light, AccentColour.fromId('teal'));
+      final theme = ThemeController()..remote = remote;
+      await theme.loadLast();
+      await theme.useAccount(1);
+      expect(theme.mode, AppThemeMode.light);
+      expect(theme.accent.id, 'teal');
+      expect(remote.saves, 0);
+
+      // And kept on the device for a fast, offline start.
+      final restarted = ThemeController();
+      await restarted.loadLast();
+      expect(restarted.mode, AppThemeMode.light);
+      expect(restarted.accent.id, 'teal');
+    });
+
+    test('an account with no look saved gets this device\'s', () async {
+      SharedPreferences.setMockInitialValues({
+        ThemeController.userKey(1): '{"mode":"light","accent":"pink"}',
+      });
+      final remote = _FakeRemote();
+      final theme = ThemeController()..remote = remote;
+      await theme.useAccount(1);
+      expect(remote.saved[1]?.$1, AppThemeMode.light);
+      expect(remote.saved[1]?.$2.id, 'pink');
+    });
+
+    test('a new account starts dark and orange', () async {
+      SharedPreferences.setMockInitialValues({});
+      final remote = _FakeRemote();
+      final theme = ThemeController()..remote = remote;
+      await theme.loadLast();
+      await theme.useAccount(1);
+      expect(theme.mode, AppThemeMode.dark);
+      expect(theme.accent.id, 'orange');
+      expect(remote.saved[1]?.$2.id, 'orange');
+    });
+
+    test('changes are sent to the account', () async {
+      SharedPreferences.setMockInitialValues({});
+      final remote = _FakeRemote();
+      final theme = ThemeController()..remote = remote;
+      await theme.useAccount(1);
+      await theme.setMode(AppThemeMode.light);
+      await theme.setAccent(AccentColour.fromId('purple'));
+      expect(remote.saved[1]?.$1, AppThemeMode.light);
+      expect(remote.saved[1]?.$2.id, 'purple');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(ThemeController.unsyncedKey(1)), isNull);
+    });
+
+    test('a change made offline is sent later, not overwritten', () async {
+      SharedPreferences.setMockInitialValues({});
+      final remote = _FakeRemote()
+        ..saved[1] = (AppThemeMode.dark, AccentColour.orange);
+      final theme = ThemeController()..remote = remote;
+      await theme.useAccount(1);
+
+      remote.offline = true;
+      await theme.setAccent(AccentColour.fromId('green'));
+      expect(theme.accent.id, 'green');
+      expect(remote.saved[1]?.$2.id, 'orange');
+
+      // Next launch, back online: the change goes up instead of the
+      // account's older look coming down.
+      remote.offline = false;
+      final restarted = ThemeController()..remote = remote;
+      await restarted.loadLast();
+      await restarted.useAccount(1);
+      expect(restarted.accent.id, 'green');
+      expect(remote.saved[1]?.$2.id, 'green');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(ThemeController.unsyncedKey(1)), isNull);
+    });
+
+    test('offline, the look on the device is kept', () async {
+      SharedPreferences.setMockInitialValues({
+        ThemeController.userKey(1): '{"mode":"light","accent":"sky"}',
+      });
+      final remote = _FakeRemote()..offline = true;
+      final theme = ThemeController()..remote = remote;
+      await theme.useAccount(1);
+      expect(theme.mode, AppThemeMode.light);
+      expect(theme.accent.id, 'sky');
+    });
+
+    test('a change on another device is picked up on sync', () async {
+      SharedPreferences.setMockInitialValues({});
+      final remote = _FakeRemote();
+      final theme = ThemeController()..remote = remote;
+      await theme.useAccount(1);
+      remote.saved[1] = (AppThemeMode.light, AccentColour.fromId('indigo'));
+      await theme.syncWithAccount();
+      expect(theme.mode, AppThemeMode.light);
+      expect(theme.accent.id, 'indigo');
+    });
+
+    test('reads the API reply', () {
+      expect(AccountAppearanceRemote.parse(null), isNull);
+      expect(
+        AccountAppearanceRemote.parse({'theme_mode': null, 'accent': null}),
+        isNull,
+      );
+      final look = AccountAppearanceRemote.parse({
+        'theme_mode': 'light',
+        'accent': 'gold',
+      });
+      expect(look?.$1, AppThemeMode.light);
+      expect(look?.$2.id, 'orange');
+    });
+  });
+
   testWidgets('the Appearance page switches mode and accent', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeController();
@@ -106,4 +222,23 @@ void main() {
     expect(theme.accent.id, 'blue');
     expect(find.text('Blue'), findsOneWidget);
   });
+}
+
+class _FakeRemote implements AppearanceRemote {
+  final Map<int, (AppThemeMode, AccentColour)> saved = {};
+  bool offline = false;
+  int saves = 0;
+
+  @override
+  Future<(AppThemeMode, AccentColour)?> fetch(int userId) async {
+    if (offline) throw Exception('offline');
+    return saved[userId];
+  }
+
+  @override
+  Future<void> save(int userId, AppThemeMode mode, AccentColour accent) async {
+    if (offline) throw Exception('offline');
+    saves++;
+    saved[userId] = (mode, accent);
+  }
 }

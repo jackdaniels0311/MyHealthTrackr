@@ -84,6 +84,12 @@ class User(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    appearance: Mapped["UserAppearance | None"] = relationship(
+        "UserAppearance",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
     goals: Mapped[list["UserGoal"]] = relationship(
         "UserGoal",
         back_populates="user",
@@ -161,6 +167,28 @@ class UserAvatar(Base):
     )
 
     user: Mapped["User"] = relationship("User", back_populates="avatar")
+
+
+class UserAppearance(Base):
+    """How the app looks for this user: Dark or Light, and an accent colour.
+    Saved to the account so the look follows the user to other devices."""
+
+    __tablename__ = "user_appearance"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    theme_mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    accent: Mapped[str] = mapped_column(String(32), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="appearance")
 
 
 class UserProfile(Base):

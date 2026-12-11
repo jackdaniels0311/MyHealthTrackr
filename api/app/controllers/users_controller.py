@@ -10,9 +10,17 @@ from ..core.api_docs import CONFLICT_RESPONSES
 from ..core.auth import get_current_user
 from ..database.session import get_db
 from ..dependencies import enforce_user_scope, require_user
-from ..models import User, UserAvatar
+from ..models import User, UserAppearance, UserAvatar
 from ..services.account_data import delete_user_and_data, export_user_data
-from ..schemas import AVATAR_MAX_IMAGE_BYTES, AvatarIn, AvatarOut, UserOut, UserUpdate
+from ..schemas import (
+    AVATAR_MAX_IMAGE_BYTES,
+    AppearanceIn,
+    AppearanceOut,
+    AvatarIn,
+    AvatarOut,
+    UserOut,
+    UserUpdate,
+)
 
 router = APIRouter(tags=["Users"], responses=CONFLICT_RESPONSES)
 
@@ -129,6 +137,46 @@ def update_my_avatar(
     db.commit()
     db.refresh(avatar)
     return _avatar_out(avatar)
+
+
+@router.get("/users/me/appearance", response_model=AppearanceOut)
+def read_my_appearance(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The look saved to the account: theme mode and accent colour. Both are
+    null until the user has picked one, and the app then keeps its own."""
+    appearance = db.get(UserAppearance, current_user.id)
+    if appearance is None:
+        return AppearanceOut()
+    return AppearanceOut(
+        theme_mode=appearance.theme_mode,
+        accent=appearance.accent,
+        updated_at=appearance.updated_at,
+    )
+
+
+@router.put("/users/me/appearance", response_model=AppearanceOut)
+def update_my_appearance(
+    payload: AppearanceIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Save the look to the account, so the user's other devices use it too."""
+    appearance = db.get(UserAppearance, current_user.id)
+    if appearance is None:
+        appearance = UserAppearance(user_id=current_user.id)
+        db.add(appearance)
+    appearance.theme_mode = payload.theme_mode
+    appearance.accent = payload.accent
+    appearance.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(appearance)
+    return AppearanceOut(
+        theme_mode=appearance.theme_mode,
+        accent=appearance.accent,
+        updated_at=appearance.updated_at,
+    )
 
 
 @router.delete("/users/me/avatar", status_code=status.HTTP_204_NO_CONTENT)
