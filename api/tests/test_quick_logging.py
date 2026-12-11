@@ -383,6 +383,57 @@ class QuickLoggingTests(unittest.TestCase):
         self.assertEqual(self._favourite(history_id, False).status_code, 200)
         self.assertIsNone(self._history_item("Flapjack", "Snacks"))
 
+    def test_star_a_food_from_search_before_logging_it(self):
+        response = self.client.post(
+            "/users/1/favourite-foods",
+            json={
+                "meal_name": "Greek yoghurt (Fage)",
+                "meal_type": "Breakfast",
+                "serving_size": 170,
+                "quantity": 1,
+                "calories": 160,
+                "protein": 17,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        body = response.json()
+        self.assertTrue(body["is_favourite"])
+        self.assertEqual(body["times_logged"], 0)
+
+        # It shows in every meal's list and can be logged in one tap.
+        lunch = self._quick_foods("Lunch")
+        self.assertEqual([item["name"] for item in lunch], ["Greek yoghurt (Fage)"])
+        logged = self.client.post(
+            f"/users/1/recent-foods/{body['source_id']}/log",
+            json={"log_date": f"{TODAY}T12:00:00", "meal_type": "Lunch"},
+        )
+        self.assertEqual(logged.status_code, 201, logged.text)
+        self.assertEqual(float(logged.json()["calories"]), 160)
+        self.assertTrue(self._history_item("Greek yoghurt (Fage)", "Lunch").is_favourite)
+
+    def test_starring_a_logged_food_from_search_reuses_its_history(self):
+        self._log_item(TODAY, "Snacks", "Banana", serving_size=120, quantity=1, calories=105)
+        response = self.client.post(
+            "/users/1/favourite-foods",
+            json={"meal_name": "banana", "meal_type": "Breakfast", "calories": 89},
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["meal_type"], "Snacks")
+        self.assertTrue(self._history_item("Banana", "Snacks").is_favourite)
+        self.assertIsNone(self._history_item("Banana", "Breakfast"))
+
+    def test_list_favourites_once_each_by_name(self):
+        self._log_item(YESTERDAY, "Breakfast", "Coffee", calories=40)
+        self._log_item(TODAY, "Snacks", "Coffee", calories=40)
+        self._log_item(TODAY, "Lunch", "Apple", calories=80)
+        self._log_item(TODAY, "Lunch", "Soup", calories=200)
+        self._favourite(self._history_item("Coffee", "Breakfast").user_food_item_id)
+        self._favourite(self._history_item("Apple", "Lunch").user_food_item_id)
+
+        response = self.client.get("/users/1/favourite-foods")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([item["name"] for item in response.json()], ["Apple", "Coffee"])
+
     def test_favourite_of_another_user_is_not_found(self):
         self._log_item(TODAY, "Snacks", "Banana", calories=105)
         history_id = self._history_item("Banana", "Snacks").user_food_item_id

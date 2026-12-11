@@ -105,6 +105,9 @@ class AppConfig {
   ) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/recent-foods/$userFoodItemId/favourite',
   );
+  static Uri userFavouriteFoodsUri(int userId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/favourite-foods',
+  );
   static Uri userDiaryCopyUri(int userId) =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/diary/copy');
   static Uri userQuickAddUri(int userId) =>

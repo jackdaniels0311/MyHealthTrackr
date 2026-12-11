@@ -14,6 +14,7 @@ import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/favourite_foods_section.dart';
 
 class PlansPage extends StatefulWidget {
   const PlansPage({super.key});
@@ -29,6 +30,8 @@ class _PlansPageState extends State<PlansPage> {
   static const Color _mutedText = AppColours.textSubtle;
 
   final SavedMealsService _savedMealsService = const SavedMealsService();
+  final GlobalKey<FavouriteFoodsSectionState> _favouritesKey =
+      GlobalKey<FavouriteFoodsSectionState>();
   bool _hasLoadedPlans = false;
   bool _isLoading = true;
   String? _errorMessage;
@@ -57,7 +60,11 @@ class _PlansPageState extends State<PlansPage> {
               bottom: false,
               child: RefreshIndicator(
                 color: AppColours.primary,
-                onRefresh: _loadPlans,
+                onRefresh: () => Future.wait<void>([
+                  _loadPlans(),
+                  if (_favouritesKey.currentState != null)
+                    _favouritesKey.currentState!.reload(),
+                ]),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
@@ -99,6 +106,8 @@ class _PlansPageState extends State<PlansPage> {
                         const SizedBox(height: 16),
                         ..._buildMealCards(_filteredMeals),
                       ],
+                      const SizedBox(height: 28),
+                      FavouriteFoodsSection(key: _favouritesKey),
                     ],
                   ),
                 ),

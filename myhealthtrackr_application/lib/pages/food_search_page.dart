@@ -636,7 +636,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 ),
               ),
               const SizedBox(width: 6),
-              if (product.isQuickAdd) _buildFavouriteButton(product),
+              _buildFavouriteButton(product),
               if (_canOneTapLog && product.isQuickAdd)
                 _buildRelogButton(product)
               else
@@ -737,22 +737,35 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   Future<void> _toggleFavourite(FoodProduct product) async {
     final key = product.sourceId;
     final makeFavourite = !product.isFavourite;
-    // Show the star straight away; put it back if the server says no.
+    // Foods already in the history show the new star straight away and put
+    // it back if the server says no. A food from search waits for the
+    // server, which turns it into a history food that can be logged in one tap.
     setState(() {
       _favouriteInProgress.add(key);
-      _replaceResult(product.withFavourite(makeFavourite));
+      if (product.isQuickAdd) {
+        _replaceResult(product, product.withFavourite(makeFavourite));
+      }
     });
 
     try {
-      await AuthScope.of(context).withAuthenticatedSession((session) {
+      final updated = await AuthScope.of(context).withAuthenticatedSession((
+        session,
+      ) {
         return _foodService.setFavourite(
           session: session,
           product: product,
           isFavourite: makeFavourite,
+          mealType: widget.initialMealType,
         );
       });
       if (!mounted) return;
-      setState(() => _favouriteInProgress.remove(key));
+      setState(() {
+        _favouriteInProgress.remove(key);
+        _replaceResult(
+          product.isQuickAdd ? product.withFavourite(makeFavourite) : product,
+          updated,
+        );
+      });
       AppSnack.success(
         context,
         makeFavourite
@@ -763,7 +776,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       if (!mounted) return;
       setState(() {
         _favouriteInProgress.remove(key);
-        _replaceResult(product.withFavourite(!makeFavourite));
+        if (product.isQuickAdd) {
+          _replaceResult(product.withFavourite(makeFavourite), product);
+        }
       });
       AppSnack.error(
         context,
@@ -774,10 +789,11 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     }
   }
 
-  void _replaceResult(FoodProduct updated) {
+  void _replaceResult(FoodProduct current, FoodProduct updated) {
     _results = [
       for (final product in _results)
-        if (product.isQuickAdd && product.sourceId == updated.sourceId)
+        if (product.source == current.source &&
+            product.sourceId == current.sourceId)
           updated
         else
           product,

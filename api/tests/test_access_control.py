@@ -81,6 +81,8 @@ USER_SCOPED_REQUESTS = {
     ("POST", "/users/{user_id}/saved-meals/{saved_meal_id}/log"): {"meal_type": "Lunch", "log_date": LOG_DATE},
     ("POST", "/users/{user_id}/recent-foods/{user_food_item_id}/log"): {"log_date": LOG_DATE},
     ("PUT", "/users/{user_id}/recent-foods/{user_food_item_id}/favourite"): {"is_favourite": True},
+    ("GET", "/users/{user_id}/favourite-foods"): None,
+    ("POST", "/users/{user_id}/favourite-foods"): {"meal_name": "Banana", "meal_type": "Snacks"},
     ("POST", "/users/{user_id}/diary/copy"): {"source_day": "2026-12-08", "target_day": "2026-12-09"},
     ("POST", "/users/{user_id}/quick-add"): {"log_date": LOG_DATE, "meal_type": "Lunch", "calories": 100},
     ("GET", "/users/{user_id}/weight-entries"): None,

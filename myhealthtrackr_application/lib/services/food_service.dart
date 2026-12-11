@@ -322,28 +322,33 @@ class FoodService {
     return responseJson.map(FoodProduct.fromApi).toList(growable: false);
   }
 
-  /// Stars or unstars a food from the user's history. The star applies to
-  /// that food in every meal.
+  /// Stars or unstars [product]. A food from the user's history is starred
+  /// in every meal. A food from search that hasn't been logged yet is saved
+  /// with its default portion (one serving, or 100 g), so it can be logged in
+  /// one tap from then on; [mealType] is the meal it was starred from.
+  /// Returns the food as the user's history now has it.
   Future<FoodProduct> setFavourite({
     required AuthSession session,
     required FoodProduct product,
     required bool isFavourite,
+    String? mealType,
   }) async {
+    final userId = await _currentUserId(session);
     final historyItemId = int.tryParse(product.sourceId);
+
     if (!product.isQuickAdd || historyItemId == null) {
-      throw const ApiFailure('Log this food once to add it to favourites.');
-    }
-    var userId = session.userId;
-    if (userId == null) {
-      final me = await _apiClient.getJson(
-        AppConfig.userMeUri(),
+      if (!isFavourite) return product;
+      final response = await _apiClient.postJson(
+        AppConfig.userFavouriteFoodsUri(userId),
         session: session,
+        body: _favouriteBodyFor(product, mealType),
       );
-      userId = _readNullableInt(me?['id']);
+      if (response == null) {
+        throw const ApiFailure('The server returned an empty food response.');
+      }
+      return FoodProduct.fromApi(response);
     }
-    if (userId == null) {
-      throw const ApiFailure('The server returned an invalid user id.');
-    }
+
     final response = await _apiClient.putJson(
       AppConfig.userRecentFoodFavouriteUri(userId, historyItemId),
       session: session,
@@ -352,6 +357,64 @@ class FoodService {
     if (response == null) return product.withFavourite(isFavourite);
     return FoodProduct.fromApi(response);
   }
+
+  /// Every food the user has starred, by name.
+  Future<List<FoodProduct>> fetchFavourites({
+    required AuthSession session,
+  }) async {
+    final userId = await _currentUserId(session);
+    final responseJson = await _apiClient.getJsonList(
+      AppConfig.userFavouriteFoodsUri(userId),
+      session: session,
+    );
+    return responseJson.map(FoodProduct.fromApi).toList(growable: false);
+  }
+
+  Map<String, dynamic> _favouriteBodyFor(FoodProduct product, String? mealType) {
+    final servingGrams = product.servingSize == null
+        ? null
+        : product.parseServingSizeGrams(product.servingSize!);
+    final grams = servingGrams != null && servingGrams > 0
+        ? servingGrams
+        : 100.0;
+    final nutrients = product.resolveNutrientsForServingSize(
+      '${_trimNumber(grams)}g',
+      1,
+    );
+    final brand = product.brand?.trim();
+    final type = mealType?.trim();
+    return {
+      // Named the same way as when the food is logged, so logging it later
+      // updates this favourite instead of adding a second entry.
+      'meal_name': brand != null && brand.isNotEmpty
+          ? '${product.name} ($brand)'
+          : product.name,
+      'meal_type': type != null && type.isNotEmpty ? type : 'Snacks',
+      'serving_size': grams.round(),
+      'quantity': 1,
+      'calories': nutrients.calories,
+      'protein': nutrients.protein,
+      'carbs': nutrients.carbs,
+      'fat': nutrients.fat,
+      'fibre': nutrients.fibre,
+      'sugar': nutrients.sugar,
+    };
+  }
+
+  Future<int> _currentUserId(AuthSession session) async {
+    final known = session.userId;
+    if (known != null) return known;
+    final me = await _apiClient.getJson(AppConfig.userMeUri(), session: session);
+    final userId = _readNullableInt(me?['id']);
+    if (userId == null || userId <= 0) {
+      throw const ApiFailure('The server returned an invalid user id.');
+    }
+    return userId;
+  }
+
+  static String _trimNumber(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
 
   Future<FoodProduct> lookupFoodByBarcode(String barcode) async {
     final responseJson = await _apiClient.getJson(
