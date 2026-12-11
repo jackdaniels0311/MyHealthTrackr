@@ -191,6 +191,16 @@ class PendingSyncQueue extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops everything queued for [userId], e.g. once their account is deleted.
+  Future<void> removeUser(int userId) async {
+    final logs = await _load();
+    final before = logs.length;
+    logs.removeWhere((log) => log.userId == userId);
+    if (logs.length == before) return;
+    await _save(logs);
+    notifyListeners();
+  }
+
   Future<List<PendingLog>> _load() {
     final logs = _logs;
     if (logs != null) return Future.value(logs);

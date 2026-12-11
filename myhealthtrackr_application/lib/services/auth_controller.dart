@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/auth_token_store.dart';
 import 'package:myhealthtrackr/services/identity_provider.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
+import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AuthStatus { loading, authenticated, unauthenticated }
@@ -16,7 +18,9 @@ class AuthController extends ChangeNotifier {
     AuthTokenStore? tokenStore,
     IdentityProvider? identityProvider,
     Future<SharedPreferences>? preferences,
+    ApiClient? apiClient,
   }) : _authService = authService ?? const AuthService(),
+       _apiClient = apiClient ?? const ApiClient(),
        _tokenStore = tokenStore ?? const SecureAuthTokenStore(),
        _identity = identityProvider ?? FirebaseIdentityProvider(),
        _preferences = preferences ?? SharedPreferences.getInstance();
@@ -27,6 +31,7 @@ class AuthController extends ChangeNotifier {
   static const _emailKey = 'auth.email';
 
   final AuthService _authService;
+  final ApiClient _apiClient;
   final AuthTokenStore _tokenStore;
   final IdentityProvider _identity;
   final Future<SharedPreferences> _preferences;
@@ -251,6 +256,57 @@ class AuthController extends ChangeNotifier {
   Future<void> logout() async {
     await _identity.signOut();
     await _setUnauthenticated(clearStorage: true);
+  }
+
+  /// How the user confirms it's them before deleting their account.
+  Future<ReauthMethod> accountReauthMethod() => _identity.reauthMethod();
+
+  /// Confirms the user with their password, ahead of [deleteAccount].
+  Future<void> reauthenticateWithPassword(String password) async {
+    final email = _currentEmail;
+    if (email == null || email.isEmpty) {
+      throw const AuthFailure('Please sign in again to continue.');
+    }
+    await _identity.reauthenticateWithPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  /// Confirms the user with Google, ahead of [deleteAccount]. Returns false
+  /// if they closed the Google sheet.
+  Future<bool> reauthenticateWithGoogle() {
+    return _identity.reauthenticateWithGoogle(expectedEmail: _currentEmail);
+  }
+
+  /// Permanently deletes the account: first everything the API stores, then
+  /// the Firebase sign-in, then what this device keeps for the user. Ends
+  /// signed out.
+  ///
+  /// Confirm the user first with [reauthenticateWithPassword] or
+  /// [reauthenticateWithGoogle], because Firebase only deletes a sign-in made
+  /// in the last few minutes.
+  Future<void> deleteAccount() async {
+    final userId = _session?.userId;
+    await withAuthenticatedSession(
+      (session) => _apiClient.delete(AppConfig.userMeUri(), session: session),
+    );
+
+    // The data is gone at this point, so a failure here mustn't stop the
+    // sign-out. Signing in again would only start a new, empty account.
+    try {
+      await _identity.deleteSignInAccount();
+    } on AuthFailure catch (error) {
+      debugPrint('Could not delete the Firebase sign-in: $error');
+    }
+    if (userId != null) {
+      try {
+        await PendingSyncQueue.shared?.removeUser(userId);
+      } catch (error) {
+        debugPrint('Could not clear offline logs: $error');
+      }
+    }
+    await logout();
   }
 
   Map<String, String> buildAuthHeaders() {
