@@ -77,6 +77,10 @@ OPENAPI_TAGS = [
         "name": "Streaks",
         "description": "How many days in a row the user has logged food, water or a weigh-in.",
     },
+    {
+        "name": "Achievements",
+        "description": "Badges for logging streaks, logging habits, daily targets and weight goals.",
+    },
 ]
 
 AUTH_RESPONSES = {
