@@ -47,6 +47,8 @@ class OfflineCache {
   static bool isCacheable(Uri uri) {
     final path = uri.path;
     if (!path.startsWith('/users/')) return false;
+    // A full copy of the user's data: large, and only wanted fresh.
+    if (path == '/users/me/export') return false;
     if (path.endsWith('/foods/search')) {
       return (uri.queryParameters['q'] ?? '').trim().isEmpty;
     }

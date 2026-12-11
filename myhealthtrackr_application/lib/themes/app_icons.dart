@@ -93,6 +93,9 @@ final class AppIcons {
   static const IconData settingsOutlined = Icons.settings_outlined;
   static const IconData tuneRounded = Icons.tune_rounded;
   static const IconData shieldOutlined = Icons.shield_outlined;
+  static const IconData deleteForeverRounded = Icons.delete_forever_rounded;
+  static const IconData downloadRounded = Icons.download_rounded;
+  static const IconData manageAccountsRounded = Icons.manage_accounts_rounded;
   static const IconData spaRounded = Icons.spa_rounded;
   static const IconData syncRounded = Icons.sync_rounded;
   static const IconData thumbDownRounded = Icons.thumb_down_rounded;

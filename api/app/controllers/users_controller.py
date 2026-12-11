@@ -11,6 +11,7 @@ from ..core.auth import get_current_user
 from ..database.session import get_db
 from ..dependencies import enforce_user_scope, require_user
 from ..models import User, UserAvatar
+from ..services.account_data import delete_user_and_data, export_user_data
 from ..schemas import AVATAR_MAX_IMAGE_BYTES, AvatarIn, AvatarOut, UserOut, UserUpdate
 
 router = APIRouter(tags=["Users"], responses=CONFLICT_RESPONSES)
@@ -33,6 +34,33 @@ def update_me(
         db=db,
         current_user=current_user,
     )
+
+
+@router.get("/users/me/export")
+def export_my_data(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """A copy of everything stored for the signed-in user, as one JSON document.
+
+    ``data`` holds a list of rows for each kind of record (food logs, meal
+    items, weight and water entries, goals, saved meals and so on). Profile
+    photos are base64 encoded.
+    """
+    return export_user_data(db, current_user)
+
+
+@router.delete("/users/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Permanently delete the signed-in user's account and all of their data.
+
+    The app deletes the Firebase sign-in itself, after this succeeds.
+    """
+    delete_user_and_data(db, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def _avatar_out(avatar: UserAvatar | None) -> AvatarOut:
@@ -148,7 +176,5 @@ def delete_user(
     current_user: User = Depends(get_current_user),
 ):
     enforce_user_scope(user_id, current_user)
-    user = require_user(db, user_id)
-    db.delete(user)
-    db.commit()
+    delete_user_and_data(db, require_user(db, user_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

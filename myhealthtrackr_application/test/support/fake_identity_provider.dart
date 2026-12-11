@@ -71,4 +71,39 @@ class FakeIdentityProvider implements IdentityProvider {
 
   @override
   Future<void> signOut() async => calls.add('signOut');
+
+  /// What [reauthMethod] reports.
+  ReauthMethod method = ReauthMethod.password;
+
+  /// What Google re-confirmation returns; false means the user cancelled.
+  bool googleReauthResult = true;
+
+  /// Thrown by [deleteSignInAccount] instead of succeeding.
+  AuthFailure? deleteFailure;
+
+  @override
+  Future<ReauthMethod> reauthMethod() async => method;
+
+  @override
+  Future<void> reauthenticateWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    calls.add('reauth $email $password');
+    _maybeFail();
+  }
+
+  @override
+  Future<bool> reauthenticateWithGoogle({String? expectedEmail}) async {
+    calls.add('reauthGoogle $expectedEmail');
+    _maybeFail();
+    return googleReauthResult;
+  }
+
+  @override
+  Future<void> deleteSignInAccount() async {
+    calls.add('deleteSignIn');
+    final error = deleteFailure;
+    if (error != null) throw error;
+  }
 }

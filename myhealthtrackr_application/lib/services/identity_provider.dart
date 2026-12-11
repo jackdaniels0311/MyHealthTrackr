@@ -22,6 +22,10 @@ class IdentityToken {
   final bool emailVerified;
 }
 
+/// How the signed-in user proves who they are again before a sensitive step
+/// such as deleting their account.
+enum ReauthMethod { password, google, none }
+
 /// Who the user is, as proved by the sign-in provider (Firebase).
 ///
 /// Every method throws [AuthFailure] with a message fit to show the user.
@@ -46,6 +50,27 @@ abstract class IdentityProvider {
   Future<void> sendEmailVerification();
 
   Future<void> signOut();
+
+  /// How the signed-in user can confirm it's them: [ReauthMethod.none] when
+  /// there is no Firebase sign-in on this device to confirm.
+  Future<ReauthMethod> reauthMethod();
+
+  /// Signs the user in again with their password, so Firebase lets them
+  /// delete the account. Throws [AuthFailure] if the password is wrong.
+  Future<void> reauthenticateWithPassword({
+    required String email,
+    required String password,
+  });
+
+  /// Asks Google to confirm the user again. Returns false if they cancelled.
+  /// Throws [AuthFailure] if they pick a Google account other than the one
+  /// for [expectedEmail].
+  Future<bool> reauthenticateWithGoogle({String? expectedEmail});
+
+  /// Deletes the Firebase sign-in for the signed-in user. Firebase only allows
+  /// this shortly after signing in, so call one of the reauthenticate methods
+  /// first.
+  Future<void> deleteSignInAccount();
 }
 
 class FirebaseIdentityProvider implements IdentityProvider {
@@ -121,6 +146,19 @@ class FirebaseIdentityProvider implements IdentityProvider {
   @override
   Future<IdentityToken?> signInWithGoogle() async {
     final auth = await _auth();
+    final googleIdToken = await _googleIdToken();
+    if (googleIdToken == null) return null;
+
+    return _guard(() async {
+      final credential = await auth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: googleIdToken),
+      );
+      return _tokenFor(credential.user);
+    });
+  }
+
+  /// Shows Google's sign-in sheet. Returns null if the user cancelled.
+  Future<String?> _googleIdToken() async {
     final google = GoogleSignIn.instance;
     if (!_googleReady) {
       await google.initialize(
@@ -146,13 +184,7 @@ class FirebaseIdentityProvider implements IdentityProvider {
     if (googleIdToken == null) {
       throw const AuthFailure('Google sign-in failed. Please try again.');
     }
-
-    return _guard(() async {
-      final credential = await auth.signInWithCredential(
-        GoogleAuthProvider.credential(idToken: googleIdToken),
-      );
-      return _tokenFor(credential.user);
-    });
+    return googleIdToken;
   }
 
   @override
@@ -177,6 +209,80 @@ class FirebaseIdentityProvider implements IdentityProvider {
       if (_googleReady) await GoogleSignIn.instance.signOut();
     } catch (error) {
       debugPrint('Firebase sign-out failed: $error');
+    }
+  }
+
+  @override
+  Future<ReauthMethod> reauthMethod() async {
+    final auth = await _auth();
+    final user = auth.currentUser;
+    if (user == null) return ReauthMethod.none;
+    final providers = user.providerData.map((info) => info.providerId).toSet();
+    if (providers.contains(EmailAuthProvider.PROVIDER_ID)) {
+      return ReauthMethod.password;
+    }
+    if (providers.contains(GoogleAuthProvider.PROVIDER_ID)) {
+      return ReauthMethod.google;
+    }
+    return ReauthMethod.none;
+  }
+
+  @override
+  Future<void> reauthenticateWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final auth = await _auth();
+    final credential = EmailAuthProvider.credential(
+      email: email,
+      password: password,
+    );
+    await _guard(() async {
+      final user = auth.currentUser;
+      if (user == null) {
+        await auth.signInWithCredential(credential);
+      } else {
+        await user.reauthenticateWithCredential(credential);
+      }
+    });
+  }
+
+  @override
+  Future<bool> reauthenticateWithGoogle({String? expectedEmail}) async {
+    final auth = await _auth();
+    final googleIdToken = await _googleIdToken();
+    if (googleIdToken == null) return false;
+    final credential = GoogleAuthProvider.credential(idToken: googleIdToken);
+    await _guard(() async {
+      final user = auth.currentUser;
+      if (user != null) {
+        // Firebase itself refuses a different account ('user-mismatch').
+        await user.reauthenticateWithCredential(credential);
+        return;
+      }
+      final signedIn = await auth.signInWithCredential(credential);
+      final email = signedIn.user?.email?.trim().toLowerCase();
+      if (expectedEmail != null &&
+          email != expectedEmail.trim().toLowerCase()) {
+        await signOut();
+        throw FirebaseAuthException(code: 'user-mismatch');
+      }
+    });
+    return true;
+  }
+
+  @override
+  Future<void> deleteSignInAccount() async {
+    final auth = await _auth();
+    final user = auth.currentUser;
+    if (user == null) return;
+    await _guard(user.delete);
+    if (_googleReady) {
+      try {
+        await GoogleSignIn.instance.disconnect();
+      } catch (error) {
+        debugPrint('Google disconnect failed: $error');
+      }
     }
   }
 
@@ -236,6 +342,14 @@ AuthFailure authFailureForFirebaseCode(String code) {
     ),
     'operation-not-allowed' => const AuthFailure(
       "This sign-in method isn't turned on yet.",
+    ),
+    'requires-recent-login' => const AuthFailure(
+      'For your security, please confirm your password or Google account '
+      'again, then try once more.',
+    ),
+    'user-mismatch' => const AuthFailure(
+      "That isn't the account you're signed in with. "
+      'Use the same email or Google account.',
     ),
     _ => AuthFailure('Sign-in failed ($code). Please try again.'),
   };

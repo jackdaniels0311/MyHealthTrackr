@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:myhealthtrackr/pages/account_data_page.dart';
 import 'package:myhealthtrackr/pages/activity_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/reminders_page.dart';
@@ -425,6 +426,9 @@ class _ProfilePageState extends State<ProfilePage>
         const SizedBox(height: 24),
         const AppSectionHeader(title: 'Connected apps'),
         _buildConnectedAppsGroup(),
+        const SizedBox(height: 24),
+        const AppSectionHeader(title: 'Account'),
+        _buildAccountGroup(),
         const SizedBox(height: 28),
         _buildSignOutAction(),
       ];
@@ -646,6 +650,21 @@ class _ProfilePageState extends State<ProfilePage>
           ],
         );
       },
+    );
+  }
+
+  Widget _buildAccountGroup() {
+    return _SettingsGroup(
+      children: [
+        _SettingsRow(
+          key: const ValueKey('open-account-data'),
+          icon: AppIcons.manageAccountsRounded,
+          colour: AppColours.textSubtle,
+          title: 'Your data and account',
+          subtitle: 'Export your data or delete your account',
+          onTap: () => _push(const AccountDataPage()),
+        ),
+      ],
     );
   }
 
