@@ -7,7 +7,7 @@ from ..database.session import get_db
 from ..dependencies import enforce_user_scope
 from ..models import User
 from ..schemas import NutritionTargetsOut
-from ..services.nutrition_targets import NutritionTargetCalculator
+from ..services.nutrition_targets import NutritionTargetCalculator, calculate_age
 from .smart_goals_controller import run_due_check
 
 router = APIRouter(tags=["Nutrition Targets"], responses=AUTHENTICATED_RESPONSES)
@@ -55,6 +55,16 @@ def get_nutrition_targets(
 
 
 def _needs_nutrition_target_refresh(nutrition_target: object) -> bool:
+    # Saved before the current formula (floor, protein, fibre and sugar).
+    if getattr(nutrition_target, "expected_weekly_change_kg", None) is None:
+        return True
+
+    # The user has had a birthday since the targets were worked out.
+    profile = getattr(nutrition_target, "profile", None)
+    date_of_birth = getattr(profile, "date_of_birth", None)
+    if date_of_birth is not None and calculate_age(date_of_birth) != nutrition_target.age_years:
+        return True
+
     recommended_water_ml = getattr(nutrition_target, "recommended_water_ml", None)
     if recommended_water_ml is None:
         return True

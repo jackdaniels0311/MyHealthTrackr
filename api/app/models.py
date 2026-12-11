@@ -335,6 +335,15 @@ class UserNutritionTarget(Base):
         Numeric(10, 2),
         nullable=False,
     )
+    # The minimum calorie target that was applied, or NULL when the planned
+    # target was above it.
+    calorie_floor_kcal: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
+    # Weekly weight change the target should give (kg, negative is a loss).
+    # NULL on rows saved before the current formula, so they get recalculated.
+    expected_weekly_change_kg: Mapped[float | None] = mapped_column(
+        Numeric(4, 2),
+        nullable=True,
+    )
     recommended_calories_kcal: Mapped[float] = mapped_column(
         Numeric(10, 2),
         nullable=False,

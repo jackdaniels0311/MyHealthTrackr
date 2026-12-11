@@ -264,6 +264,9 @@ class NutritionTargetsOut(BaseModel):
     tdee_kcal: float = Field(ge=0, le=20000)
     tdee_correction_kcal: float = Field(default=0, ge=-10000, le=10000)
     calorie_adjustment_kcal: float = Field(ge=-5000, le=5000)
+    # Set when the minimum calorie target stopped the full deficit.
+    calorie_floor_kcal: float | None = Field(default=None, ge=0, le=5000)
+    expected_weekly_change_kg: float | None = Field(default=None, ge=-5.0, le=5.0)
     recommended_calories_kcal: float = Field(ge=0, le=20000)
     recommended_protein_g: float = Field(ge=0, le=2000)
     recommended_carbs_g: float = Field(ge=0, le=2000)

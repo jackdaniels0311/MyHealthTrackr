@@ -567,6 +567,17 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
               ),
             ),
           ],
+          if (nutritionTargets.calorieFloorNote case final note?) ...[
+            const SizedBox(height: 6),
+            Text(
+              note,
+              key: const ValueKey('calorie-floor-line'),
+              style: AppTextStyles.bodyMuted.copyWith(
+                color: AppColours.warning,
+                fontSize: 15,
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             'Hydration target ${_formatNumber(nutritionTargets.recommendedWaterMl)} ml per day.',

@@ -214,6 +214,26 @@ class NutritionTargetEndpointTests(ApiTestCase):
             db.commit()
         self.assertEqual(self.client.get("/users/1/nutrition-targets").json()["recommended_water_ml"], 3300)
 
+    def test_targets_from_the_old_formula_are_recalculated(self):
+        self.create_profile()
+        with self.db() as db:
+            target = db.execute(select(UserNutritionTarget)).scalar_one()
+            target.expected_weekly_change_kg = None
+            target.recommended_fibre_g = 14
+            db.commit()
+        targets = self.client.get("/users/1/nutrition-targets").json()
+        self.assertEqual(targets["recommended_fibre_g"], 30)
+        self.assertEqual(targets["expected_weekly_change_kg"], 0)
+
+    def test_age_is_recalculated_after_a_birthday(self):
+        self.create_profile()
+        with self.db() as db:
+            target = db.execute(select(UserNutritionTarget)).scalar_one()
+            real_age = target.age_years
+            target.age_years = real_age - 1
+            db.commit()
+        self.assertEqual(self.client.get("/users/1/nutrition-targets").json()["age_years"], real_age)
+
     def test_other_users_targets_are_off_limits(self):
         self.assertStatus(self.client.get("/users/2/nutrition-targets"), 403)
 
