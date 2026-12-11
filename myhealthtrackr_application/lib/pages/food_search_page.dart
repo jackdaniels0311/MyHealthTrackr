@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myhealthtrackr/pages/food_product_details_page.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/log_saved_meal_page.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
@@ -1051,14 +1051,11 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
       return;
     }
 
-    final selectedMealType = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
-        builder: (context) => FoodProductDetailsPage(
-          product: product,
-          initialMealType: widget.initialMealType,
-          logDate: widget.logDate,
-        ),
-      ),
+    final selectedMealType = await showAddFoodSheet(
+      context,
+      product: product,
+      initialMealType: widget.initialMealType,
+      logDate: widget.logDate,
     );
 
     if (!mounted) return;

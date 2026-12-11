@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:myhealthtrackr/pages/food_product_details_page.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
@@ -419,14 +419,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 
   Future<void> _openProductDetails(FoodProduct product) async {
-    final selectedMealType = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
-        builder: (context) => FoodProductDetailsPage(
-          product: product,
-          initialMealType: widget.initialMealType,
-          logDate: widget.logDate,
-        ),
-      ),
+    final selectedMealType = await showAddFoodSheet(
+      context,
+      product: product,
+      initialMealType: widget.initialMealType,
+      logDate: widget.logDate,
     );
 
     if (!mounted) return;
