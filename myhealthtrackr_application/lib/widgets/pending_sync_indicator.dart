@@ -70,7 +70,7 @@ class PendingSyncIndicator extends StatelessWidget {
     }
 
     if (offline) {
-      return const _IndicatorStatus(
+      return _IndicatorStatus(
         icon: Icons.cloud_off_rounded,
         colour: AppColours.textSubtle,
         label: "Offline. Showing what's saved on this phone",

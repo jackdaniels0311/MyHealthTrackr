@@ -65,12 +65,12 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
 
   @override
   Widget build(BuildContext context) {
-    const dividerColour = AppColours.textFaint;
+    final dividerColour = AppColours.textFaint;
     return Column(
       children: [
         Row(
           children: [
-            const Expanded(child: Divider(color: dividerColour)),
+            Expanded(child: Divider(color: dividerColour)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
@@ -78,7 +78,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
                 style: AppTextStyles.body.copyWith(color: AppColours.textMuted),
               ),
             ),
-            const Expanded(child: Divider(color: dividerColour)),
+            Expanded(child: Divider(color: dividerColour)),
           ],
         ),
         const SizedBox(height: 16),
@@ -95,7 +95,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
               ),
             ),
             child: _busy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
@@ -112,7 +112,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
                         height: 20,
                       ),
                       const SizedBox(width: 10),
-                      const Flexible(
+                      Flexible(
                         child: Text(
                           'Continue with Google',
                           overflow: TextOverflow.ellipsis,

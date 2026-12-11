@@ -108,7 +108,7 @@ class _AccountDataPageState extends State<AccountDataPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       AppIconTile(
                         icon: AppIcons.downloadRounded,
@@ -134,16 +134,17 @@ class _AccountDataPageState extends State<AccountDataPage> {
                       onPressed: _isExporting ? null : _export,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColours.primary,
-                        foregroundColor: AppColours.onDark,
+                        foregroundColor: AppColours.onPrimary,
                         disabledBackgroundColor: AppColours.primaryPressed,
-                        disabledForegroundColor: AppColours.textMuted,
+                        disabledForegroundColor: AppColours.onPrimary
+                            .withValues(alpha: 0.85),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadii.inner),
                         ),
                       ),
                       icon: _isExporting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
@@ -166,7 +167,7 @@ class _AccountDataPageState extends State<AccountDataPage> {
             const SizedBox(height: 16),
             AppCard(
               onTap: _openDelete,
-              child: const Row(
+              child: Row(
                 children: [
                   AppIconTile(
                     icon: AppIcons.deleteForeverRounded,

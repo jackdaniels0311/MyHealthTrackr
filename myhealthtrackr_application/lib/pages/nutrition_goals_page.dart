@@ -27,8 +27,8 @@ class NutritionGoalsPage extends StatefulWidget {
 }
 
 class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
-  static const Color _panelBorder = AppColours.panelBorder;
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _panelBorder => AppColours.panelBorder;
+  static Color get _mutedText => AppColours.textSubtle;
 
   NutritionTargetsService get _nutritionTargetsService =>
       widget.nutritionTargetsService;
@@ -199,7 +199,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.only(top: 80),
           child: CircularProgressIndicator(color: AppColours.primary),
@@ -368,16 +368,13 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
             child: IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(
-                AppIcons.arrowBackRounded,
-                color: AppColours.onDark,
-              ),
+              icon: Icon(AppIcons.arrowBackRounded, color: AppColours.onDark),
             ),
           ),
           const SizedBox(width: 16),
@@ -422,11 +419,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            AppIcons.cloudOffRounded,
-            size: 42,
-            color: AppColours.primary,
-          ),
+          Icon(AppIcons.cloudOffRounded, size: 42, color: AppColours.primary),
           const SizedBox(height: 16),
           Text(
             'Unable to load nutrition goals',
@@ -452,7 +445,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
               onPressed: _loadNutritionGoals,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.inner),
                 ),
@@ -487,7 +480,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
               shape: BoxShape.circle,
               color: AppColours.primary.withValues(alpha: 0.18),
             ),
-            child: const Icon(
+            child: Icon(
               AppIcons.queryStatsRounded,
               color: AppColours.primary,
               size: 34,

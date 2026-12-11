@@ -29,7 +29,7 @@ Future<bool> showConfirmationDialog({
           backgroundColor: isDestructive
               ? AppColours.danger
               : AppColours.primary,
-          foregroundColor: AppColours.onDark,
+          foregroundColor: AppColours.onPrimary,
         ),
         child: Text(confirmLabel),
       );

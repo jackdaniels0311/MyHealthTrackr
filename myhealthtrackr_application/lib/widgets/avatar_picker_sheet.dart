@@ -63,7 +63,7 @@ Future<AvatarPick?> showAvatarPickerSheet(
                     key: const ValueKey('avatar-close'),
                     tooltip: 'Close',
                     onPressed: () => Navigator.of(sheetContext).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       color: AppColours.textSubtle,
                     ),
@@ -226,7 +226,7 @@ class _PresetTile extends StatelessWidget {
         color: preset.background,
         shape: CircleBorder(
           side: selected
-              ? const BorderSide(color: AppColours.primary, width: 2)
+              ? BorderSide(color: AppColours.primary, width: 2)
               : BorderSide.none,
         ),
         child: InkWell(

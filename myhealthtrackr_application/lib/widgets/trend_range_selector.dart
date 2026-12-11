@@ -65,7 +65,7 @@ class TrendRangeSelector extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: isSelected ? FontWeight.w700 : null,
                       color: isSelected
-                          ? AppColours.onDark
+                          ? AppColours.onPrimary
                           : AppColours.textMuted,
                     ),
                   ),

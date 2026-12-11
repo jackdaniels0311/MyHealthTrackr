@@ -17,7 +17,7 @@ class ProfileDetailsPage extends StatefulWidget {
 }
 
 class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _mutedText => AppColours.textSubtle;
 
   late UserProfile _profile;
 
@@ -167,7 +167,7 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
                       onPressed: _openUpdateProfileWizard,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColours.primary,
-                        foregroundColor: AppColours.onDark,
+                        foregroundColor: AppColours.onPrimary,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadii.inner),
@@ -216,16 +216,13 @@ class _ProfileDetailsPageState extends State<ProfileDetailsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
             child: IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(
-                AppIcons.arrowBackRounded,
-                color: AppColours.onDark,
-              ),
+              icon: Icon(AppIcons.arrowBackRounded, color: AppColours.onDark),
             ),
           ),
           const SizedBox(width: 16),

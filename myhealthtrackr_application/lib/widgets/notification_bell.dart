@@ -182,7 +182,7 @@ class SubPageIconButton extends StatelessWidget {
           child: Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),

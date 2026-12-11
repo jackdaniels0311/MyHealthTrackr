@@ -35,7 +35,7 @@ class DiaryPage extends StatefulWidget {
 
 class _DiaryPageState extends State<DiaryPage>
     with ReloadAfterOfflineSync<DiaryPage> {
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _mutedText => AppColours.textSubtle;
 
   final MealLoggingService _mealLoggingService = const MealLoggingService();
   final NutritionTargetsService _nutritionTargetsService =
@@ -296,7 +296,7 @@ class _DiaryPageState extends State<DiaryPage>
     final isToday = _isSameCalendarDay(normalizedDate, normalizedToday);
 
     final Color numberColour = isSelected
-        ? AppColours.onDark
+        ? AppColours.onPrimary
         : isToday
         ? AppColours.primary
         : AppColours.textPrimary;
@@ -349,7 +349,7 @@ class _DiaryPageState extends State<DiaryPage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36),
       alignment: Alignment.center,
-      child: const CircularProgressIndicator(color: AppColours.primary),
+      child: CircularProgressIndicator(color: AppColours.primary),
     );
   }
 
@@ -382,7 +382,7 @@ class _DiaryPageState extends State<DiaryPage>
             onPressed: _loadDiary,
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
             ),
             child: const Text('Try again'),
           ),
@@ -400,8 +400,7 @@ class _DiaryPageState extends State<DiaryPage>
         child: Column(
           children: [
             for (final (index, section) in sections.indexed) ...[
-              if (index > 0)
-                const Divider(height: 1, color: AppColours.panelBorder),
+              if (index > 0) Divider(height: 1, color: AppColours.panelBorder),
               _buildMealCard(context, section),
             ],
           ],
@@ -660,7 +659,7 @@ class _DiaryPageState extends State<DiaryPage>
         child: Row(
           children: [
             if (item.isPending) ...[
-              const Icon(
+              Icon(
                 Icons.cloud_upload_outlined,
                 size: 16,
                 color: AppColours.accentHydration,
@@ -733,7 +732,7 @@ class _DiaryPageState extends State<DiaryPage>
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   AppIcons.restaurantMenuRounded,
                   color: _mutedText,
                   size: 16,
@@ -826,7 +825,7 @@ class _DiaryPageState extends State<DiaryPage>
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
               ),
               child: const Text('Copy'),
             ),
@@ -1259,7 +1258,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColours.primary),
+        borderSide: BorderSide(color: AppColours.primary),
       ),
     );
   }
@@ -1275,7 +1274,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
       autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: TextInputAction.next,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.onDark,
         fontSize: 17,
@@ -1334,7 +1333,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,
                 color: AppColours.onDark,
                 fontSize: 17,
@@ -1369,7 +1368,7 @@ class _QuickAddDialogState extends State<_QuickAddDialog> {
           onPressed: _submit,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColours.primary,
-            foregroundColor: AppColours.onDark,
+            foregroundColor: AppColours.onPrimary,
           ),
           child: const Text('Add'),
         ),

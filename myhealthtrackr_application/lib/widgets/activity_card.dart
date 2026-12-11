@@ -7,10 +7,10 @@ import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/calorie_breakdown_card.dart';
 
-const eatenColour = AppColours.accentMeal;
-const burnedColour = AppColours.activityBurned;
-const stepsColour = AppColours.activitySteps;
-const workoutColour = AppColours.activityWorkout;
+Color get eatenColour => AppColours.accentMeal;
+Color get burnedColour => AppColours.activityBurned;
+Color get stepsColour => AppColours.activitySteps;
+Color get workoutColour => AppColours.activityWorkout;
 
 /// Home's compact summary of today's activity: calories burned, steps
 /// and workout time in one row. Tapping it opens the Activity page, which
@@ -49,10 +49,7 @@ class ActivityCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                AppIcons.chevronRightRounded,
-                color: AppColours.textSubtle,
-              ),
+              Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
             ],
           ),
           const SizedBox(height: 12),
@@ -286,7 +283,7 @@ class ActivityConnectCard extends StatelessWidget {
   Widget _buildConnectRow() {
     return Row(
       children: [
-        const AppIconTile(
+        AppIconTile(
           icon: AppIcons.localFireDepartmentRounded,
           colour: burnedColour,
         ),
@@ -310,7 +307,7 @@ class ActivityConnectCard extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
+        Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
       ],
     );
   }

@@ -151,7 +151,7 @@ class _ActivityPageState extends State<ActivityPage> {
     final activity = _activity;
     if (activity == null || activity.isEmpty) {
       return [
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
           child: Center(
             child: CircularProgressIndicator(color: AppColours.primary),
@@ -589,9 +589,7 @@ class _BucketBarChart extends StatelessWidget {
             // A baseline under the bars anchors the grid.
             borderData: FlBorderData(
               show: true,
-              border: const Border(
-                bottom: BorderSide(color: AppColours.borderLight),
-              ),
+              border: Border(bottom: BorderSide(color: AppColours.borderLight)),
             ),
             gridData: FlGridData(
               drawVerticalLine: false,
@@ -708,7 +706,7 @@ class _BucketBarChart extends StatelessWidget {
   }
 }
 
-final _axisStyle = AppTextStyles.label.copyWith(
+TextStyle get _axisStyle => AppTextStyles.label.copyWith(
   color: AppColours.textSubtle,
   fontWeight: FontWeight.w500,
   fontSize: 11,

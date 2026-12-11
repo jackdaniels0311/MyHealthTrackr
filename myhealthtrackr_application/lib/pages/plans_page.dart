@@ -26,8 +26,8 @@ class PlansPage extends StatefulWidget {
 }
 
 class _PlansPageState extends State<PlansPage> {
-  static const Color _panelBorder = AppColours.panelBorder;
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _panelBorder => AppColours.panelBorder;
+  static Color get _mutedText => AppColours.textSubtle;
 
   final SavedMealsService _savedMealsService = const SavedMealsService();
   final GlobalKey<FavouriteFoodsSectionState> _favouritesKey =
@@ -234,7 +234,7 @@ class _PlansPageState extends State<PlansPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.queryStatsRounded,
                 colour: AppColours.primary,
                 size: 40,
@@ -271,7 +271,7 @@ class _PlansPageState extends State<PlansPage> {
               onPressed: _openMealRecommendationSetup,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 minimumSize: const Size.fromHeight(44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.inner),
@@ -429,7 +429,7 @@ class _PlansPageState extends State<PlansPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     AppIcons.chevronRightRounded,
                     color: AppColours.textSubtle,
                     size: 22,
@@ -480,7 +480,7 @@ class _PlansPageState extends State<PlansPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 36),
       alignment: Alignment.center,
-      child: const CircularProgressIndicator(color: AppColours.primary),
+      child: CircularProgressIndicator(color: AppColours.primary),
     );
   }
 
@@ -513,7 +513,7 @@ class _PlansPageState extends State<PlansPage> {
             onPressed: _loadPlans,
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
             ),
             child: const Text('Try again'),
           ),

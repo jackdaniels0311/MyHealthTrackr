@@ -11,7 +11,7 @@ import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 
-const _accent = AppColours.accentHydration;
+Color get _accent => AppColours.accentHydration;
 
 /// Water progress for one day, with one-tap logging.
 ///
@@ -67,10 +67,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
         children: [
           Row(
             children: [
-              const AppIconTile(
-                icon: AppIcons.waterDropRounded,
-                colour: _accent,
-              ),
+              AppIconTile(icon: AppIcons.waterDropRounded, colour: _accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -98,7 +95,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                 ),
               ),
               if (_isSaving)
-                const SizedBox(
+                SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
@@ -118,7 +115,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
                 value: _data.progress,
                 minHeight: 6,
                 backgroundColor: AppColours.surfaceTrack,
-                valueColor: const AlwaysStoppedAnimation<Color>(_accent),
+                valueColor: AlwaysStoppedAnimation<Color>(_accent),
               ),
             ),
             const SizedBox(height: 8),
@@ -185,7 +182,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
         decoration: AppCard.decoration,
         child: Row(
           children: [
-            const AppIconTile(icon: AppIcons.waterDropRounded, colour: _accent),
+            AppIconTile(icon: AppIcons.waterDropRounded, colour: _accent),
             const SizedBox(width: 12),
             ExcludeSemantics(
               child: ConstrainedBox(
@@ -243,7 +240,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
             ),
             const SizedBox(width: 12),
             if (_isSaving)
-              const SizedBox(
+              SizedBox(
                 width: 34,
                 height: 34,
                 child: Padding(
@@ -350,7 +347,7 @@ class _WaterTrackerCardState extends State<WaterTrackerCard> {
     final style = filled
         ? ElevatedButton.styleFrom(
             backgroundColor: _accent,
-            foregroundColor: AppColours.onDark,
+            foregroundColor: AppColours.onPrimary,
             elevation: 0,
             padding: EdgeInsets.zero,
             minimumSize: const Size(0, 40),
@@ -657,7 +654,7 @@ class _WaterAmountDialogState extends State<_WaterAmountDialog> {
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -682,11 +679,11 @@ class _WaterAmountDialogState extends State<_WaterAmountDialog> {
               fillColor: AppColours.background.withValues(alpha: 0.65),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: AppColours.borderLight),
+                borderSide: BorderSide(color: AppColours.borderLight),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: AppColours.primary),
+                borderSide: BorderSide(color: AppColours.primary),
               ),
             ),
           ),
@@ -712,7 +709,7 @@ class _WaterAmountDialogState extends State<_WaterAmountDialog> {
           onPressed: _submit,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColours.primary,
-            foregroundColor: AppColours.onDark,
+            foregroundColor: AppColours.onPrimary,
           ),
           child: Text(widget.allowDelete ? 'Save' : 'Add'),
         ),

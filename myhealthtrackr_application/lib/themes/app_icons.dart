@@ -79,6 +79,7 @@ final class AppIcons {
       Icons.notifications_off_rounded;
   static const IconData notificationsRounded = Icons.notifications_rounded;
   static const IconData opacityRounded = Icons.opacity_rounded;
+  static const IconData paletteOutlined = Icons.palette_outlined;
   static const IconData personOutlineRounded = Icons.person_outline_rounded;
   static const IconData personRounded = Icons.person_rounded;
   static const IconData queryStatsRounded = Icons.query_stats_rounded;

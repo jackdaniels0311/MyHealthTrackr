@@ -37,7 +37,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColours.background,
         border: Border(top: BorderSide(color: AppColours.panelBorder)),
       ),

@@ -78,7 +78,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
       children: [
         if (widget.showHeader) const AppSectionHeader(title: 'Favourite foods'),
         if (_isLoading)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: CircularProgressIndicator(color: AppColours.primary),
@@ -137,10 +137,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
       decoration: AppCard.decoration,
       child: Row(
         children: [
-          const AppIconTile(
-            icon: Icons.star_rounded,
-            colour: AppColours.warning,
-          ),
+          AppIconTile(icon: Icons.star_rounded, colour: AppColours.warning),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -178,11 +175,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
           IconButton(
             tooltip: 'Remove from favourites',
             onPressed: isBusy ? null : () => _unstar(food),
-            icon: const Icon(
-              Icons.star_rounded,
-              color: AppColours.warning,
-              size: 26,
-            ),
+            icon: Icon(Icons.star_rounded, color: AppColours.warning, size: 26),
           ),
           SizedBox(
             width: 44,
@@ -193,18 +186,18 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
               onPressed: isBusy ? null : () => _chooseMealAndLog(food),
               style: IconButton.styleFrom(
                 backgroundColor: AppColours.primary,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 disabledBackgroundColor: AppColours.primary.withValues(
                   alpha: 0.45,
                 ),
               ),
               icon: isBusy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        color: AppColours.onDark,
+                        color: AppColours.onPrimary,
                       ),
                     )
                   : const Icon(Icons.add_rounded, size: 24),

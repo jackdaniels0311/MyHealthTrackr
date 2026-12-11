@@ -144,12 +144,12 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColours.surfaceRaised,
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             AppIcons.arrowBack,
                             color: AppColours.onDark,
                           ),
@@ -159,7 +159,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -200,7 +200,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.8,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColours.secondary,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(45)),
               ),
@@ -224,7 +224,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(
+          Center(
             child: Text(
               'Your details',
               style: TextStyle(
@@ -344,7 +344,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
                 elevation: _canSubmit ? 2 : 0,
               ),
               child: _isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
@@ -352,7 +352,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
                         color: AppColours.onDark,
                       ),
                     )
-                  : const Text(
+                  : Text(
                       'Create Account',
                       style: TextStyle(
                         fontFamily: AppTextStyles.fontFamily,
@@ -370,7 +370,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
   Widget _buildFieldLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.onDark,
       ),
@@ -396,7 +396,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
       obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.onDark,
       ),
@@ -410,7 +410,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
         prefixIcon: Icon(prefixIcon, color: AppColours.textMuted),
         suffixIcon: suffix,
         hintText: hintText,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: AppTextStyles.fontFamily,
           color: AppColours.textFaint,
         ),
@@ -420,7 +420,7 @@ class _CreateAccountDetailsPageState extends State<CreateAccountDetailsPage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppColours.primary, width: 2),
+          borderSide: BorderSide(color: AppColours.primary, width: 2),
         ),
       ),
     );

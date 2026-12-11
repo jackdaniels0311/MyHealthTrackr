@@ -72,11 +72,11 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
           child: Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColours.surfaceRaised,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               AppIcons.arrowBackRounded,
               color: AppColours.onDark,
               size: 22,
@@ -266,7 +266,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
             onPressed: _openEditor,
             style: FilledButton.styleFrom(
               backgroundColor: AppColours.primary,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             icon: const Icon(AppIcons.editOutlined, size: 18),
@@ -385,7 +385,7 @@ class _SavedMealDetailPageState extends State<SavedMealDetailPage> {
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColours.danger,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
               ),
               child: const Text('Delete'),
             ),

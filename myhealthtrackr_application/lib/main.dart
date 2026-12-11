@@ -1,6 +1,7 @@
 import 'package:myhealthtrackr/pages/account_created_page.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:myhealthtrackr/pages/create_account_page.dart';
 import 'package:myhealthtrackr/pages/diary_page.dart';
 import 'package:myhealthtrackr/pages/home_page.dart';
@@ -20,6 +21,7 @@ import 'package:myhealthtrackr/services/offline/offline_sync.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
+import 'package:myhealthtrackr/services/theme_controller.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/keyboard_dismiss_on_tap.dart';
@@ -29,6 +31,7 @@ Future<void> main() async {
   await CrashReporting.start();
   OfflineCache.shared = OfflineCache();
   PendingSyncQueue.shared = PendingSyncQueue();
+  await ThemeController.instance.loadLast();
   runApp(const MyApp());
 }
 
@@ -51,6 +54,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    ThemeController.instance.addListener(_onThemeChanged);
     _authController.restoreSession();
     HomeWidgetSync.instance.start();
     _setUpReminders();
@@ -85,6 +89,11 @@ class _MyAppState extends State<MyApp> {
     final status = _authController.status;
     if (status == _remindersFor || status == AuthStatus.loading) return;
     _remindersFor = status;
+    ThemeController.instance.useAccount(
+      status == AuthStatus.authenticated
+          ? _authController.session?.userId
+          : null,
+    );
     CrashReporting.setUser(
       status == AuthStatus.authenticated
           ? _authController.session?.userId
@@ -122,8 +131,25 @@ class _MyAppState extends State<MyApp> {
     });
   }
 
+  /// Repaints every screen in the new colours. The colours are read from
+  /// [AppColours] when each widget builds, and many widgets are const, so
+  /// a plain setState wouldn't reach them: mark every element dirty
+  /// instead. State (the navigation stack, scroll positions, text typed)
+  /// is kept.
+  void _onThemeChanged() {
+    if (!mounted) return;
+    setState(() {});
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+  }
+
   @override
   void dispose() {
+    ThemeController.instance.removeListener(_onThemeChanged);
     _lifecycle?.dispose();
     _authController.removeListener(_syncRemindersWithAuth);
     ReminderService.instance.onNotificationOpened = null;
@@ -140,10 +166,14 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       title: 'MyHealthTrackr',
       builder: (context, child) {
-        return KeyboardDismissOnTap(
-          child: AuthScope(
-            controller: _authController,
-            child: child ?? const SizedBox.shrink(),
+        // Status bar icons that read on the page colour.
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: ThemeController.instance.overlayStyle,
+          child: KeyboardDismissOnTap(
+            child: AuthScope(
+              controller: _authController,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
@@ -165,28 +195,30 @@ class _MyAppState extends State<MyApp> {
             const BarcodeScannerPage(asTab: true),
       },
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: AppColours.palette.brightness,
         useMaterial3: true,
         fontFamily: AppTextStyles.fontFamily,
-        colorScheme: const ColorScheme.dark(
+        colorScheme: (AppColours.isDark ? ColorScheme.dark : ColorScheme.light)(
           primary: AppColours.primary,
           secondary: AppColours.primary,
           surface: AppColours.secondary,
           onSurface: AppColours.onDark,
+          onPrimary: AppColours.onPrimary,
+          onSecondary: AppColours.onPrimary,
           error: AppColours.danger,
         ),
         primaryColor: AppColours.primary,
         scaffoldBackgroundColor: AppColours.background,
-        tabBarTheme: const TabBarThemeData(
+        tabBarTheme: TabBarThemeData(
           indicatorColor: AppColours.primary,
           dividerColor: AppColours.panelBorder,
         ),
-        dividerTheme: const DividerThemeData(color: AppColours.panelBorder),
+        dividerTheme: DividerThemeData(color: AppColours.panelBorder),
         // Buttons share one shape: 14px corners, 46px tall, semibold label.
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: AppColours.primary,
-            foregroundColor: AppColours.onDark,
+            foregroundColor: AppColours.onPrimary,
             minimumSize: const Size(0, 46),
             textStyle: AppTextStyles.button.copyWith(fontSize: 15),
             shape: RoundedRectangleBorder(
@@ -197,7 +229,7 @@ class _MyAppState extends State<MyApp> {
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColours.primary,
-            foregroundColor: AppColours.onDark,
+            foregroundColor: AppColours.onPrimary,
             elevation: 0,
             minimumSize: const Size(0, 46),
             textStyle: AppTextStyles.button.copyWith(fontSize: 15),
@@ -243,7 +275,7 @@ class _MyAppState extends State<MyApp> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColours.primary),
+            borderSide: BorderSide(color: AppColours.primary),
           ),
         ),
         dialogTheme: DialogThemeData(
@@ -252,7 +284,7 @@ class _MyAppState extends State<MyApp> {
             borderRadius: BorderRadius.circular(20),
           ),
         ),
-        bottomSheetTheme: const BottomSheetThemeData(
+        bottomSheetTheme: BottomSheetThemeData(
           backgroundColor: AppColours.secondary,
           showDragHandle: true,
           shape: RoundedRectangleBorder(
@@ -264,12 +296,14 @@ class _MyAppState extends State<MyApp> {
           surfaceTintColor: AppColours.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
+          foregroundColor: AppColours.onDark,
+          systemOverlayStyle: ThemeController.instance.overlayStyle,
           titleTextStyle: AppTextStyles.title.copyWith(
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
         ),
-        progressIndicatorTheme: const ProgressIndicatorThemeData(
+        progressIndicatorTheme: ProgressIndicatorThemeData(
           color: AppColours.primary,
         ),
         textSelectionTheme: TextSelectionThemeData(

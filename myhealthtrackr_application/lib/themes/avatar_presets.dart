@@ -4,26 +4,32 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 /// One of the preset profile pictures: an icon on a tinted circle, or an
 /// emoji on a plain grey one.
 class AvatarPreset {
-  const AvatarPreset({
+  AvatarPreset({
     required this.id,
     required this.label,
     required IconData this.icon,
-    required this.colour,
-  }) : emoji = null;
+    required Color Function() colour,
+  }) : emoji = null,
+       _colour = colour;
 
-  const AvatarPreset.emoji({
+  AvatarPreset.emoji({
     required this.id,
     required this.label,
     required String this.emoji,
   }) : icon = null,
-       colour = AppColours.surfaceRaised;
+       _colour = _neutral;
+
+  static Color _neutral() => AppColours.surfaceRaised;
 
   /// Stored by the API, so never rename an id once it has shipped.
   final String id;
   final String label;
   final IconData? icon;
   final String? emoji;
-  final Color colour;
+
+  /// Read when drawn, so it follows the current theme.
+  final Color Function() _colour;
+  Color get colour => _colour();
 
   bool get isEmoji => emoji != null;
 
@@ -47,160 +53,160 @@ class AvatarPreset {
 final class AvatarPresets {
   AvatarPresets._();
 
-  static const List<AvatarPreset> icons = <AvatarPreset>[
+  static final List<AvatarPreset> icons = <AvatarPreset>[
     AvatarPreset(
       id: 'runner',
       label: 'Runner',
       icon: Icons.directions_run_rounded,
-      colour: AppColours.primary,
+      colour: () => AppColours.primary,
     ),
     AvatarPreset(
       id: 'cyclist',
       label: 'Cyclist',
       icon: Icons.directions_bike_rounded,
-      colour: AppColours.accentProtein,
+      colour: () => AppColours.accentProtein,
     ),
     AvatarPreset(
       id: 'swimmer',
       label: 'Swimmer',
       icon: Icons.pool_rounded,
-      colour: AppColours.accentHydration,
+      colour: () => AppColours.accentHydration,
     ),
     AvatarPreset(
       id: 'weights',
       label: 'Weights',
       icon: Icons.fitness_center_rounded,
-      colour: AppColours.accentSleep,
+      colour: () => AppColours.accentSleep,
     ),
     AvatarPreset(
       id: 'yoga',
       label: 'Yoga',
       icon: Icons.self_improvement_rounded,
-      colour: AppColours.accentPink,
+      colour: () => AppColours.accentPink,
     ),
     AvatarPreset(
       id: 'hiker',
       label: 'Hiker',
       icon: Icons.hiking_rounded,
-      colour: AppColours.accentLime,
+      colour: () => AppColours.accentLime,
     ),
     AvatarPreset(
       id: 'football',
       label: 'Football',
       icon: Icons.sports_soccer_rounded,
-      colour: AppColours.accentGreen,
+      colour: () => AppColours.accentGreen,
     ),
     AvatarPreset(
       id: 'tennis',
       label: 'Tennis',
       icon: Icons.sports_tennis_rounded,
-      colour: AppColours.warning,
+      colour: () => AppColours.warning,
     ),
     AvatarPreset(
       id: 'leaf',
       label: 'Leaf',
       icon: Icons.eco_rounded,
-      colour: AppColours.accentProtein,
+      colour: () => AppColours.accentProtein,
     ),
     AvatarPreset(
       id: 'heart',
       label: 'Heart',
       icon: Icons.favorite_rounded,
-      colour: AppColours.accentAlert,
+      colour: () => AppColours.accentAlert,
     ),
     AvatarPreset(
       id: 'sun',
       label: 'Sun',
       icon: Icons.wb_sunny_rounded,
-      colour: AppColours.accentMeal,
+      colour: () => AppColours.accentMeal,
     ),
     AvatarPreset(
       id: 'moon',
       label: 'Moon',
       icon: Icons.nightlight_rounded,
-      colour: AppColours.accentFat,
+      colour: () => AppColours.accentFat,
     ),
     AvatarPreset(
       id: 'walker',
       label: 'Walker',
       icon: Icons.directions_walk_rounded,
-      colour: AppColours.accentGreen,
+      colour: () => AppColours.accentGreen,
     ),
     AvatarPreset(
       id: 'basketball',
       label: 'Basketball',
       icon: Icons.sports_basketball_rounded,
-      colour: AppColours.primary,
+      colour: () => AppColours.primary,
     ),
     AvatarPreset(
       id: 'boxing',
       label: 'Boxing',
       icon: Icons.sports_mma_rounded,
-      colour: AppColours.accentAlert,
+      colour: () => AppColours.accentAlert,
     ),
     AvatarPreset(
       id: 'rowing',
       label: 'Rowing',
       icon: Icons.rowing_rounded,
-      colour: AppColours.accentFat,
+      colour: () => AppColours.accentFat,
     ),
     AvatarPreset(
       id: 'skier',
       label: 'Skier',
       icon: Icons.downhill_skiing_rounded,
-      colour: AppColours.accentSleep,
+      colour: () => AppColours.accentSleep,
     ),
     AvatarPreset(
       id: 'surfer',
       label: 'Surfer',
       icon: Icons.surfing_rounded,
-      colour: AppColours.accentHydration,
+      colour: () => AppColours.accentHydration,
     ),
     AvatarPreset(
       id: 'skateboarder',
       label: 'Skateboarder',
       icon: Icons.skateboarding_rounded,
-      colour: AppColours.accentPink,
+      colour: () => AppColours.accentPink,
     ),
     AvatarPreset(
       id: 'golf',
       label: 'Golf',
       icon: Icons.golf_course_rounded,
-      colour: AppColours.accentLime,
+      colour: () => AppColours.accentLime,
     ),
     AvatarPreset(
       id: 'flame',
       label: 'Flame',
       icon: Icons.local_fire_department_rounded,
-      colour: AppColours.primary,
+      colour: () => AppColours.primary,
     ),
     AvatarPreset(
       id: 'bolt',
       label: 'Bolt',
       icon: Icons.bolt_rounded,
-      colour: AppColours.warning,
+      colour: () => AppColours.warning,
     ),
     AvatarPreset(
       id: 'star',
       label: 'Star',
       icon: Icons.star_rounded,
-      colour: AppColours.accentMeal,
+      colour: () => AppColours.accentMeal,
     ),
     AvatarPreset(
       id: 'paw',
       label: 'Paw',
       icon: Icons.pets_rounded,
-      colour: AppColours.accentProtein,
+      colour: () => AppColours.accentProtein,
     ),
     AvatarPreset(
       id: 'heartbeat',
       label: 'Heartbeat',
       icon: Icons.monitor_heart_rounded,
-      colour: AppColours.accentAlert,
+      colour: () => AppColours.accentAlert,
     ),
   ];
 
-  static const List<AvatarPreset> emojis = <AvatarPreset>[
+  static final List<AvatarPreset> emojis = <AvatarPreset>[
     AvatarPreset.emoji(id: 'emoji-grin', label: 'Grinning face', emoji: '😀'),
     AvatarPreset.emoji(id: 'emoji-cool', label: 'Cool face', emoji: '😎'),
     AvatarPreset.emoji(id: 'emoji-party', label: 'Party face', emoji: '🥳'),
@@ -231,7 +237,7 @@ final class AvatarPresets {
     AvatarPreset.emoji(id: 'emoji-rainbow', label: 'Rainbow', emoji: '🌈'),
   ];
 
-  static const List<AvatarPreset> all = <AvatarPreset>[...icons, ...emojis];
+  static final List<AvatarPreset> all = <AvatarPreset>[...icons, ...emojis];
 
   /// The preset with [id], or null if it is unknown (for example one added
   /// in a newer version of the app).

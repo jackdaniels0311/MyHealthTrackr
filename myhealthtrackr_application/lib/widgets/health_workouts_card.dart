@@ -24,11 +24,7 @@ class HealthWorkoutsCard extends StatelessWidget {
         children: [
           for (final (index, workout) in workouts.indexed) ...[
             if (index > 0)
-              const Divider(
-                height: 1,
-                indent: 64,
-                color: AppColours.panelBorder,
-              ),
+              Divider(height: 1, indent: 64, color: AppColours.panelBorder),
             _WorkoutRow(
               workout: workout,
               onTap: workout.manual && onEdit != null

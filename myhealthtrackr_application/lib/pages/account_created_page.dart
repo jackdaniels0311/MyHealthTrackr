@@ -178,13 +178,11 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
+            colorScheme: ColorScheme.dark(
               primary: AppColours.primary,
               surface: AppColours.secondary,
             ),
-            dialogTheme: const DialogThemeData(
-              backgroundColor: AppColours.secondary,
-            ),
+            dialogTheme: DialogThemeData(backgroundColor: AppColours.secondary),
           ),
           child: child!,
         );
@@ -390,7 +388,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
 
   Widget _buildBody() {
     if (_isLoadingProfile) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColours.primary),
       );
     }
@@ -491,17 +489,19 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                   onPressed: canAdvance ? _goNext : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColours.primary,
-                    foregroundColor: AppColours.onDark,
+                    foregroundColor: AppColours.onPrimary,
                     disabledBackgroundColor: AppColours.primary.withValues(
                       alpha: 0.5,
                     ),
-                    disabledForegroundColor: AppColours.textHigh,
+                    disabledForegroundColor: AppColours.onPrimary.withValues(
+                      alpha: 0.85,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadii.inner),
                     ),
                   ),
                   child: _isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
@@ -539,11 +539,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              AppIcons.cloudOffRounded,
-              color: AppColours.primary,
-              size: 44,
-            ),
+            Icon(AppIcons.cloudOffRounded, color: AppColours.primary, size: 44),
             const SizedBox(height: 18),
             Text(
               'Unable to load profile setup',
@@ -570,7 +566,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                 onPressed: _loadExistingProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onDark,
+                  foregroundColor: AppColours.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadii.inner),
                   ),
@@ -668,7 +664,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
               color: AppColours.primary.withValues(alpha: 0.24),
             ),
           ),
-          child: const Icon(
+          child: Icon(
             AppIcons.checkRounded,
             color: AppColours.primary,
             size: 38,
@@ -706,7 +702,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         TextField(
           controller: _fullNameController,
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -716,7 +712,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: 'Enter your display name',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
@@ -726,10 +722,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),
@@ -751,7 +744,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           ),
           child: Text(
             widget.email,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textMuted,
               fontSize: 17,
@@ -790,7 +783,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
                     shape: BoxShape.circle,
                     color: AppColours.primary.withValues(alpha: 0.14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     AppIcons.calendarMonthRounded,
                     color: AppColours.primary,
                   ),
@@ -844,7 +837,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           initialValue: _selectedGender,
           dropdownColor: AppColours.secondary,
           iconEnabledColor: AppColours.textMuted,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 18,
@@ -865,7 +858,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: 'Select gender',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
@@ -875,10 +868,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),
@@ -912,7 +902,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           onEditingComplete: () => FocusScope.of(context).unfocus(),
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 20,
@@ -922,12 +912,12 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: hintText,
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
             suffixText: suffixText,
-            suffixStyle: const TextStyle(
+            suffixStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textMuted,
               fontWeight: FontWeight.w700,
@@ -938,10 +928,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),
@@ -1090,7 +1077,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           minLines: 3,
           maxLines: 5,
           onChanged: (_) => setState(() {}),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
           ),
@@ -1098,7 +1085,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             hintText: hintText,
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textFaint,
             ),
@@ -1108,10 +1095,7 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(
-                color: AppColours.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
             ),
           ),
         ),

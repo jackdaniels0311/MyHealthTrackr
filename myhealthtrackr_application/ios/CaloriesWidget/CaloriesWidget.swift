@@ -11,6 +11,7 @@ struct CaloriesEntry: TimelineEntry {
   let eatenKcal: Int
   let goalKcal: Int?
   let streakDays: Int
+  var palette: Palette = .dark(accent: Palette.orange)
 
   var leftKcal: Int? { goalKcal.map { $0 - eatenKcal } }
 
@@ -43,6 +44,22 @@ struct CaloriesProvider: TimelineProvider {
   }
 
   private func entry(at date: Date) -> CaloriesEntry {
+    var entry = counts(at: date)
+    entry.palette = palette()
+    return entry
+  }
+
+  /// The app's Dark or Light mode and accent colour (written by
+  /// HomeWidgetSync). Dark and orange until the app has written them.
+  private func palette() -> Palette {
+    let defaults = UserDefaults(suiteName: appGroupId)
+    let dark = defaults?.object(forKey: "dark_mode") as? Bool ?? true
+    let accent = (defaults?.object(forKey: "accent_argb") as? Int).map(Palette.colour(argb:))
+      ?? Palette.orange
+    return dark ? .dark(accent: accent) : .light(accent: accent)
+  }
+
+  private func counts(at date: Date) -> CaloriesEntry {
     let defaults = UserDefaults(suiteName: appGroupId)
     let signedIn = defaults?.bool(forKey: "signed_in") ?? false
     let savedDay = defaults?.string(forKey: "day")
@@ -65,12 +82,34 @@ struct CaloriesProvider: TimelineProvider {
   }
 }
 
-private enum Palette {
-  static let background = Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x19 / 255)
-  static let track = Color.white.opacity(0.1)
-  static let primary = Color(red: 0xDB / 255, green: 0x5A / 255, blue: 0x2C / 255)
-  static let text = Color(red: 0xF3 / 255, green: 0xF5 / 255, blue: 0xF7 / 255)
-  static let subtle = Color(red: 0x8F / 255, green: 0x98 / 255, blue: 0xA1 / 255)
+/// The widget's colours, matching the app's palettes in
+/// lib/themes/app_colours.dart.
+struct Palette {
+  let background: Color
+  let track: Color
+  let primary: Color
+  let text: Color
+  let subtle: Color
+
+  static let orange = colour(argb: 0xFFDB5A2C)
+
+  static func dark(accent: Color) -> Palette {
+    Palette(
+      background: colour(argb: 0xFF141619), track: Color.white.opacity(0.1), primary: accent,
+      text: colour(argb: 0xFFF3F5F7), subtle: colour(argb: 0xFF8F98A1))
+  }
+
+  static func light(accent: Color) -> Palette {
+    Palette(
+      background: colour(argb: 0xFFFFFFFF), track: colour(argb: 0xFFE3E6EA), primary: accent,
+      text: colour(argb: 0xFF15181C), subtle: colour(argb: 0xFF68717B))
+  }
+
+  static func colour(argb: Int) -> Color {
+    Color(
+      red: Double((argb >> 16) & 0xFF) / 255, green: Double((argb >> 8) & 0xFF) / 255,
+      blue: Double(argb & 0xFF) / 255)
+  }
 }
 
 private func formatted(_ value: Int) -> String {
@@ -82,6 +121,8 @@ private func formatted(_ value: Int) -> String {
 struct CaloriesWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: CaloriesEntry
+
+  private var palette: Palette { entry.palette }
 
   var body: some View {
     Group {
@@ -106,26 +147,26 @@ struct CaloriesWidgetView: View {
         }
       }
     }
-    .containerBackground(Palette.background, for: .widget)
+    .containerBackground(palette.background, for: .widget)
   }
 
   private var ring: some View {
     let left = entry.leftKcal ?? 0
     return ZStack {
-      Circle().stroke(Palette.track, lineWidth: 9)
+      Circle().stroke(palette.track, lineWidth: 9)
       Circle()
         .trim(from: 0, to: entry.progress)
-        .stroke(Palette.primary, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+        .stroke(palette.primary, style: StrokeStyle(lineWidth: 9, lineCap: .round))
         .rotationEffect(.degrees(-90))
       VStack(spacing: 0) {
         Text(formatted(abs(left)))
           .font(.system(size: 22, weight: .bold, design: .rounded))
-          .foregroundStyle(Palette.text)
+          .foregroundStyle(palette.text)
           .minimumScaleFactor(0.6)
           .lineLimit(1)
         Text(left >= 0 ? "kcal left" : "kcal over")
           .font(.system(size: 11, weight: .medium))
-          .foregroundStyle(Palette.subtle)
+          .foregroundStyle(palette.subtle)
       }
       .padding(.horizontal, 12)
     }
@@ -133,11 +174,11 @@ struct CaloriesWidgetView: View {
 
   private var streak: some View {
     HStack(spacing: 4) {
-      Image(systemName: "flame.fill").foregroundStyle(Palette.primary)
+      Image(systemName: "flame.fill").foregroundStyle(palette.primary)
       Text(
         entry.streakDays == 1 ? "1 day streak" : "\(formatted(entry.streakDays)) day streak"
       )
-      .foregroundStyle(Palette.text)
+      .foregroundStyle(palette.text)
       .lineLimit(1)
       .minimumScaleFactor(0.8)
     }
@@ -146,17 +187,17 @@ struct CaloriesWidgetView: View {
 
   private func stat(label: String, value: String) -> some View {
     VStack(alignment: .leading, spacing: 1) {
-      Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.subtle)
-      Text(value).font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.text)
+      Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.subtle)
+      Text(value).font(.system(size: 15, weight: .bold)).foregroundStyle(palette.text)
     }
   }
 
   private func message(_ text: String) -> some View {
     VStack(alignment: .leading, spacing: 6) {
-      Image(systemName: "flame.fill").foregroundStyle(Palette.primary)
+      Image(systemName: "flame.fill").foregroundStyle(palette.primary)
       Text(text)
         .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Palette.text)
+        .foregroundStyle(palette.text)
       Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

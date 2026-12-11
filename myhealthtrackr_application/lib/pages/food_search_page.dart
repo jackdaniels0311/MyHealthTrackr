@@ -94,7 +94,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
   MealVisual get _mealVisual {
     final mealType = widget.initialMealType?.trim();
     if (mealType == null || mealType.isEmpty) {
-      return const MealVisual(
+      return MealVisual(
         icon: AppIcons.searchRounded,
         accent: AppColours.primary,
       );
@@ -212,7 +212,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           focusNode: _searchFocusNode,
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _performSearch(),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.fontFamily,
             color: AppColours.onDark,
             fontSize: 16,
@@ -220,7 +220,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           ),
           decoration: InputDecoration(
             hintText: 'Search foods or brands',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.textSubtle,
               fontSize: 16,
@@ -228,10 +228,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             filled: true,
             fillColor: AppColours.inputFill,
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
-            prefixIcon: const Icon(
-              AppIcons.searchRounded,
-              color: AppColours.primary,
-            ),
+            prefixIcon: Icon(AppIcons.searchRounded, color: AppColours.primary),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: _searchController,
               builder: (context, value, child) {
@@ -249,7 +246,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadii.inner),
-              borderSide: const BorderSide(color: AppColours.primary),
+              borderSide: BorderSide(color: AppColours.primary),
             ),
           ),
         ),
@@ -258,10 +255,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: _isSearching ? null : _openScanner,
-            icon: const BarcodeScannerSymbolIcon(
-              size: 18,
-              color: AppColours.primary,
-            ),
+            icon: BarcodeScannerSymbolIcon(size: 18, color: AppColours.primary),
             label: const Text('Scan a barcode instead'),
           ),
         ),
@@ -271,7 +265,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
   List<Widget> _buildResultsSection() {
     if (_isSearching || (_isLoadingQuickAdd && _results.isEmpty)) {
-      return const <Widget>[
+      return <Widget>[
         Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
           child: Center(
@@ -385,7 +379,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     if (_isLoadingSavedMeals) {
       return <Widget>[
         ...mealTypeTabs,
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
           child: Center(
             child: CircularProgressIndicator(color: AppColours.primary),
@@ -640,7 +634,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
               if (_canOneTapLog && product.isQuickAdd)
                 _buildRelogButton(product)
               else
-                const Icon(
+                Icon(
                   AppIcons.chevronRightRounded,
                   color: AppColours.textSubtle,
                   size: 22,
@@ -664,7 +658,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppIconTile(
+              AppIconTile(
                 icon: AppIcons.restaurantMenuRounded,
                 colour: AppColours.primary,
               ),
@@ -700,7 +694,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Icon(
+              Icon(
                 AppIcons.chevronRightRounded,
                 color: AppColours.textSubtle,
                 size: 22,
@@ -817,11 +811,11 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             onPressed: isLogging ? null : () => _relogRecentFood(product),
             style: IconButton.styleFrom(
               backgroundColor: accent,
-              foregroundColor: AppColours.onDark,
+              foregroundColor: AppColours.onPrimary,
               disabledBackgroundColor: accent.withValues(alpha: 0.45),
             ),
             icon: isLogging
-                ? const SizedBox(
+                ? SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(

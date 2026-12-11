@@ -22,7 +22,7 @@ class CalorieBreakdownCard extends StatelessWidget {
   final List<CalorieBreakdownStat> stats;
   final String? helperText;
 
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _mutedText => AppColours.textSubtle;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +67,7 @@ class CalorieBreakdownCard extends StatelessWidget {
         ],
         if (goal != null) ...[
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColours.panelBorder),
+          Divider(height: 1, color: AppColours.panelBorder),
           const SizedBox(height: 10),
           _MealLine(
             label: 'Eaten',
@@ -125,7 +125,7 @@ class CalorieBreakdownCard extends StatelessWidget {
           ),
           if (stats.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Divider(height: 1, color: AppColours.panelBorder),
+            Divider(height: 1, color: AppColours.panelBorder),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -243,7 +243,7 @@ class _CalorieRing extends StatelessWidget {
     );
   }
 
-  static const Color _mutedText = AppColours.textSubtle;
+  static Color get _mutedText => AppColours.textSubtle;
 }
 
 class _RingPainter extends CustomPainter {

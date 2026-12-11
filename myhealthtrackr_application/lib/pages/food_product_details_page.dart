@@ -104,7 +104,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
                       onPressed: _isSaving ? null : _addToMeal,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColours.primary,
-                        foregroundColor: AppColours.onDark,
+                        foregroundColor: AppColours.onPrimary,
                         disabledBackgroundColor: AppColours.primary.withValues(
                           alpha: 0.45,
                         ),
@@ -128,7 +128,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       child: Container(
         width: 40,
         height: 40,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColours.surfaceRaised,
           shape: BoxShape.circle,
         ),
@@ -203,7 +203,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => FocusScope.of(context).unfocus(),
             onEditingComplete: () => FocusScope.of(context).unfocus(),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -224,7 +224,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => FocusScope.of(context).unfocus(),
             onEditingComplete: () => FocusScope.of(context).unfocus(),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -254,7 +254,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
             initialValue: _selectedMealType,
             dropdownColor: AppColours.secondary,
             iconEnabledColor: AppColours.textMuted,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTextStyles.fontFamily,
               color: AppColours.onDark,
               fontSize: 18,
@@ -410,12 +410,12 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       filled: true,
       fillColor: AppColours.inputFill,
       hintText: hintText,
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textFaint,
       ),
       suffixText: suffixText,
-      suffixStyle: const TextStyle(
+      suffixStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: AppColours.textMuted,
         fontWeight: FontWeight.w700,
@@ -426,7 +426,7 @@ class _FoodProductDetailsPageState extends State<FoodProductDetailsPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: AppColours.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );
   }

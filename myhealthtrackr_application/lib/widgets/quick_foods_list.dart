@@ -130,7 +130,7 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
           ),
         ),
         for (final food in _foods) _buildRow(food),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(20, 6, 20, 2),
           child: Divider(height: 1, color: AppColours.dividerLight),
         ),
@@ -152,12 +152,8 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
           SizedBox(
             width: 24,
             child: food.isFavourite
-                ? const Icon(
-                    Icons.star_rounded,
-                    size: 20,
-                    color: AppColours.warning,
-                  )
-                : const Icon(
+                ? Icon(Icons.star_rounded, size: 20, color: AppColours.warning)
+                : Icon(
                     Icons.history_rounded,
                     size: 20,
                     color: AppColours.textSubtle,
@@ -207,11 +203,11 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
               onPressed: isLogging ? null : () => _log(food),
               style: IconButton.styleFrom(
                 backgroundColor: accent,
-                foregroundColor: AppColours.onDark,
+                foregroundColor: AppColours.onPrimary,
                 disabledBackgroundColor: accent.withValues(alpha: 0.45),
               ),
               icon: isLogging
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
