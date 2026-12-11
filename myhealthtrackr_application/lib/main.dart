@@ -14,6 +14,7 @@ import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/crash_reporting.dart';
+import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 import 'package:myhealthtrackr/services/offline/offline_sync.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
@@ -51,6 +52,7 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _authController.restoreSession();
+    HomeWidgetSync.instance.start();
     _setUpReminders();
     final queue = PendingSyncQueue.shared;
     if (queue != null) {
@@ -93,6 +95,7 @@ class _MyAppState extends State<MyApp> {
       if (_openNotificationsWhenSignedIn) _onNotificationOpened(_openedKind);
     } else {
       ReminderService.instance.deactivate();
+      HomeWidgetSync.instance.signedOut();
     }
   }
 

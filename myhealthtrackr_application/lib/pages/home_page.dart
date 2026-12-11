@@ -17,6 +17,7 @@ import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
 import 'package:myhealthtrackr/services/health/manual_workouts.dart';
+import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
@@ -684,6 +685,11 @@ class _HomePageState extends State<HomePage>
         _isLoadingDashboard = false;
       });
       _syncReminderProgress();
+      HomeWidgetSync.instance.updateCalories(
+        date: snapshot.diary.date,
+        eatenKcal: snapshot.diary.totalCalories,
+        goalKcal: snapshot.nutritionTargets?.recommendedCaloriesKcal,
+      );
       if (snapshot.weightEntries.isNotEmpty) {
         // Kept for the calorie estimate when a workout is logged by hand.
         ManualWorkoutsService.instance.setBodyWeight(

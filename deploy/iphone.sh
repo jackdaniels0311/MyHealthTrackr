@@ -45,7 +45,8 @@ for P in "$PROFILES"/*.mobileprovision; do
   [ -f "$P" ] || continue
   PL="$(security cms -D -i "$P" 2>/dev/null)" || continue
   APPID="$(printf '%s' "$PL" | plutil -extract Entitlements.application-identifier raw - 2>/dev/null || true)"
-  case "$APPID" in *".$BUNDLE_ID") ;; *) continue ;; esac
+  # The app and its home screen widget each have a profile.
+  case "$APPID" in *".$BUNDLE_ID" | *".$BUNDLE_ID".*) ;; *) continue ;; esac
   CREATED="$(printf '%s' "$PL" | plutil -extract CreationDate raw -)"
   CREATED_S="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$CREATED" +%s)"
   if [ $((NOW - CREATED_S)) -ge $((${RENEW_AFTER_HOURS:-24} * 3600)) ]; then
