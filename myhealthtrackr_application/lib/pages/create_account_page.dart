@@ -1,12 +1,13 @@
-import 'package:myhealthtrackr/pages/create_account_details_page.dart';
 import 'package:flutter/material.dart';
-import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
-import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:myhealthtrackr/pages/create_account_details_page.dart';
 import 'package:myhealthtrackr/pages/sign_in_page.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
+import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
+/// First step of signing up: an email, or Google instead.
 class CreateAccountPage extends StatefulWidget {
   const CreateAccountPage({super.key});
 
@@ -18,49 +19,27 @@ class CreateAccountPage extends StatefulWidget {
 
 class _CreateAccountPageState extends State<CreateAccountPage> {
   final _formKey = GlobalKey<FormState>();
-
   final _emailController = TextEditingController();
-
-  final _emailFocusNode = FocusNode();
-
   bool _canSubmit = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _emailFocusNode.addListener(_onFocusChange);
-  }
 
   @override
   void dispose() {
     _emailController.dispose();
-
-    _emailFocusNode.dispose();
     super.dispose();
   }
 
-  void _onFocusChange() {
-    setState(() {});
-  }
-
-  bool _isValidEmail(String email) {
-    final trimmed = email.trim();
-    final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
-    return emailRegex.hasMatch(trimmed);
-  }
+  static bool isValidEmail(String email) =>
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim());
 
   void _updateCanSubmit() {
-    setState(() {
-      _canSubmit = _isValidEmail(_emailController.text);
-    });
+    final canSubmit = isValidEmail(_emailController.text);
+    if (canSubmit != _canSubmit) setState(() => _canSubmit = canSubmit);
   }
 
   /// Moves on to choosing a name and password for this email.
   void _continueWithEmail() {
     if (!_canSubmit) return;
-    final formIsValid = _formKey.currentState?.validate() ?? false;
-    if (!formIsValid) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
@@ -73,276 +52,92 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundCacheWidth =
-        (MediaQuery.sizeOf(context).width *
-                MediaQuery.devicePixelRatioOf(context))
-            .round();
-
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/background.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: backgroundCacheWidth,
-            filterQuality: FilterQuality.low,
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColours.overlayLight,
-                  AppColours.transparent,
-                  AppColours.overlayDark,
-                ],
-              ),
-            ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 16),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColours.surfaceRaised,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: Icon(
-                            AppIcons.arrowBack,
-                            color: AppColours.onDark,
-                          ),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'MyHealthTrackr',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 45,
-                                fontWeight: FontWeight.bold,
-                                color: AppColours.onDark,
-                              ),
-                            ),
-                            TextSpan(
-                              text: '.',
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 45,
-                                fontWeight: FontWeight.bold,
-                                color: AppColours.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-              ),
-              decoration: BoxDecoration(
-                color: AppColours.secondary,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(45)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-                  child: _buildCreateAccountForm(context),
+    return AuthSheetScaffold(
+      title: 'Create your account',
+      subtitle: 'Free, and it takes about a minute.',
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FieldLabel('Email'),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              style: AppTextStyles.body,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.isEmpty) return 'Email is required';
+                if (!isValidEmail(text)) return 'Enter a valid email';
+                return null;
+              },
+              onChanged: (_) => _updateCanSubmit(),
+              onFieldSubmitted: (_) => _continueWithEmail(),
+              decoration: InputDecoration(
+                hintText: 'Enter email',
+                prefixIcon: Icon(
+                  AppIcons.emailOutlined,
+                  color: AppColours.textSubtle,
                 ),
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Continue with email',
+              onPressed: _canSubmit ? _continueWithEmail : null,
+            ),
+            const SizedBox(height: 20),
+            const GoogleSignInSection(),
+            const SizedBox(height: 18),
+            AuthSwitchLine(
+              question: 'Already have an account?',
+              action: 'Sign in',
+              onTap: () =>
+                  Navigator.pushReplacementNamed(context, SignInPage.routeName),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildCreateAccountForm(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Text(
-              'Create Account',
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColours.onDark,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-              'Set up your account and start tracking your health.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMuted.copyWith(
-                color: AppColours.textMuted,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          _buildFieldLabel('Email'),
-          const SizedBox(height: 8),
-          _buildTextField(
-            controller: _emailController,
-            focusNode: _emailFocusNode,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            hintText: 'Enter email',
-            prefixIcon: AppIcons.emailOutlined,
-            validator: (value) {
-              final text = value?.trim() ?? '';
-              if (text.isEmpty) return 'Email is required';
-              if (!_isValidEmail(text)) return 'Enter a valid email';
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _continueWithEmail(),
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _continueWithEmail,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                backgroundColor: _canSubmit
-                    ? AppColours.primaryActive
-                    : AppColours.primaryPressed,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.inner),
-                ),
-                elevation: _canSubmit ? 2 : 0,
-              ),
-              child: Text(
-                'Continue with email',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 16,
-                  color: AppColours.onDark,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const GoogleSignInSection(),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              'Already have an account?',
-              style: AppTextStyles.body.copyWith(color: AppColours.onDark),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Navigator.pushReplacementNamed(context, SignInPage.routeName);
-            },
-            child: Center(
-              child: Text(
-                'Sign In',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColours.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+/// "Already have an account? Sign in" under a sign-in or sign-up form.
+class AuthSwitchLine extends StatelessWidget {
+  const AuthSwitchLine({
+    super.key,
+    required this.question,
+    required this.action,
+    required this.onTap,
+  });
 
-  Widget _buildFieldLabel(String label) {
-    return Text(
-      label,
-      style: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        color: AppColours.onDark,
-      ),
-    );
-  }
+  final String question;
+  final String action;
+  final VoidCallback onTap;
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required FocusNode focusNode,
-    required String hintText,
-    required IconData prefixIcon,
-    required String? Function(String?) validator,
-    required ValueChanged<String> onChanged,
-    required ValueChanged<String> onFieldSubmitted,
-    TextInputType? keyboardType,
-    TextInputAction? textInputAction,
-    bool obscureText = false,
-    Widget? suffix,
-  }) {
-    return TextFormField(
-      controller: controller,
-      focusNode: focusNode,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      style: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        color: AppColours.onDark,
-      ),
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      validator: validator,
-      onChanged: onChanged,
-      onFieldSubmitted: onFieldSubmitted,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: AppColours.inputFill,
-        prefixIcon: Icon(prefixIcon, color: AppColours.textMuted),
-        suffixIcon: suffix,
-        hintText: hintText,
-        hintStyle: TextStyle(
-          fontFamily: AppTextStyles.fontFamily,
-          color: AppColours.textFaint,
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          question,
+          style: AppTextStyles.body.copyWith(color: AppColours.textSubtle),
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide.none,
+        TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: const Size(44, 40),
+          ),
+          child: Text(action),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: AppColours.primary, width: 2),
-        ),
-      ),
+      ],
     );
   }
 }

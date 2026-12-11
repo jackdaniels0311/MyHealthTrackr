@@ -42,7 +42,7 @@ class AppearancePage extends StatelessWidget {
                     if (mode != AppThemeMode.values.first)
                       const SizedBox(width: 12),
                     Expanded(
-                      child: _ModeOption(
+                      child: ThemeModeOption(
                         mode: mode,
                         selected: theme.mode == mode,
                         onTap: () => theme.setMode(mode),
@@ -70,7 +70,7 @@ class AppearancePage extends StatelessWidget {
                         children: [
                           for (final accent
                               in AccentColour.all.skip(row).take(5))
-                            _AccentSwatch(
+                            AccentSwatch(
                               accent: accent,
                               selected: theme.accent.id == accent.id,
                               onTap: () => theme.setAccent(accent),
@@ -103,8 +103,9 @@ class AppearancePage extends StatelessWidget {
 
 /// A small drawing of the app in [mode], with a tick when it's the one in
 /// use.
-class _ModeOption extends StatelessWidget {
-  const _ModeOption({
+class ThemeModeOption extends StatelessWidget {
+  const ThemeModeOption({
+    super.key,
     required this.mode,
     required this.selected,
     required this.onTap,
@@ -204,10 +205,13 @@ class _ModeOption extends StatelessWidget {
                   color: selected ? AppColours.primary : AppColours.textSubtle,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  mode == AppThemeMode.dark ? 'Dark (default)' : mode.label,
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    mode == AppThemeMode.dark ? 'Dark (default)' : mode.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -228,8 +232,9 @@ class _ModeOption extends StatelessWidget {
   );
 }
 
-class _AccentSwatch extends StatelessWidget {
-  const _AccentSwatch({
+class AccentSwatch extends StatelessWidget {
+  const AccentSwatch({
+    super.key,
     required this.accent,
     required this.selected,
     required this.onTap,
