@@ -22,6 +22,8 @@ import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/avatar_service.dart';
+import 'package:myhealthtrackr/services/external_links.dart';
+import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/services/health/activity_goals.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
@@ -726,8 +728,30 @@ class _ProfilePageState extends State<ProfilePage>
           subtitle: 'Export a copy, or delete your account',
           onTap: () => _push(const AccountDataPage()),
         ),
+        _SettingsRow(
+          key: const ValueKey('open-privacy-policy'),
+          icon: AppIcons.privacyTipRounded,
+          colour: AppColours.textSubtle,
+          title: 'Privacy policy',
+          subtitle: 'What we collect and how it's used',
+          onTap: () => _openWebPage(AppConfig.privacyPolicyUri),
+        ),
+        _SettingsRow(
+          key: const ValueKey('open-support'),
+          icon: AppIcons.helpRounded,
+          colour: AppColours.textSubtle,
+          title: 'Support',
+          subtitle: 'Help, FAQs and how to contact us',
+          onTap: () => _openWebPage(AppConfig.supportUri),
+        ),
       ],
     );
+  }
+
+  Future<void> _openWebPage(Uri uri) async {
+    final opened = await ExternalLinks.open(uri);
+    if (opened || !mounted) return;
+    AppSnack.error(context, "That page couldn't be opened. Please try again.");
   }
 
   static String _describeAgo(DateTime time) {
