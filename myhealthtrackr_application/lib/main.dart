@@ -13,6 +13,7 @@ import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/pages/weekly_summary_page.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/crash_reporting.dart';
 import 'package:myhealthtrackr/services/offline/offline_cache.dart';
 import 'package:myhealthtrackr/services/offline/offline_sync.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
@@ -22,8 +23,9 @@ import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/keyboard_dismiss_on_tap.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await CrashReporting.start();
   OfflineCache.shared = OfflineCache();
   PendingSyncQueue.shared = PendingSyncQueue();
   runApp(const MyApp());
@@ -81,6 +83,11 @@ class _MyAppState extends State<MyApp> {
     final status = _authController.status;
     if (status == _remindersFor || status == AuthStatus.loading) return;
     _remindersFor = status;
+    CrashReporting.setUser(
+      status == AuthStatus.authenticated
+          ? _authController.session?.userId
+          : null,
+    );
     if (status == AuthStatus.authenticated) {
       ReminderService.instance.activate();
       if (_openNotificationsWhenSignedIn) _onNotificationOpened(_openedKind);
