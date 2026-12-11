@@ -50,12 +50,14 @@ class HomeWidgetSnapshot {
   );
 
   /// Keys and values as the Swift widget reads them from the shared
-  /// app group.
-  Map<String, Object?> toWidgetData() => {
+  /// app group. Never null: home_widget hands a null to iOS as NSNull,
+  /// which UserDefaults rejects by aborting the app. A missing day is
+  /// written as '' and a missing goal as 0, which the widget reads as none.
+  Map<String, Object> toWidgetData() => {
     'signed_in': signedIn,
-    'day': day,
+    'day': day ?? '',
     'eaten_kcal': eatenKcal,
-    'goal_kcal': goalKcal,
+    'goal_kcal': goalKcal ?? 0,
     'streak_days': streakDays,
   };
 
@@ -78,7 +80,7 @@ class HomeWidgetSnapshot {
 /// after loading today, and the streak follows [StreakStore].
 class HomeWidgetSync {
   HomeWidgetSync({
-    Future<void> Function(Map<String, Object?> data)? write,
+    Future<void> Function(Map<String, Object> data)? write,
     DateTime Function()? clock,
   }) : _write = write ?? _writeToWidget,
        _clock = clock ?? DateTime.now;
@@ -91,7 +93,7 @@ class HomeWidgetSync {
   /// The widget's `kind` in CaloriesWidget.swift.
   static const iOSWidgetName = 'CaloriesWidget';
 
-  final Future<void> Function(Map<String, Object?> data) _write;
+  final Future<void> Function(Map<String, Object> data) _write;
   final DateTime Function() _clock;
 
   HomeWidgetSnapshot _snapshot = HomeWidgetSnapshot.signedOut;
@@ -157,7 +159,7 @@ class HomeWidgetSync {
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  static Future<void> _writeToWidget(Map<String, Object?> data) async {
+  static Future<void> _writeToWidget(Map<String, Object> data) async {
     // Only the iPhone has the widget so far.
     if (kIsWeb || !Platform.isIOS) return;
     await HomeWidget.setAppGroupId(appGroupId);

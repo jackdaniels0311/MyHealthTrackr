@@ -4,7 +4,7 @@ import 'package:myhealthtrackr/services/streak_service.dart';
 
 void main() {
   final now = DateTime(2026, 12, 11, 8, 15);
-  late List<Map<String, Object?>> writes;
+  late List<Map<String, Object>> writes;
   late HomeWidgetSync sync;
 
   setUp(() {
@@ -65,6 +65,16 @@ void main() {
 
     await sync.signedOut();
     expect(writes.last['signed_in'], false);
-    expect(writes.last['goal_kcal'], isNull);
+    expect(writes.last['goal_kcal'], 0);
+    expect(writes.last['day'], '');
+  });
+
+  test('never writes a null, which crashes the app on iOS', () async {
+    await sync.signedOut();
+    sync.start();
+    await sync.updateCalories(date: now, eatenKcal: 300, goalKcal: null);
+    for (final data in writes) {
+      expect(data.values, everyElement(isNotNull));
+    }
   });
 }
