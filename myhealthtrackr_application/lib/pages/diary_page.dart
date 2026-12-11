@@ -5,6 +5,7 @@ import 'package:myhealthtrackr/pages/edit_meal_item_page.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/nutrition_targets_service.dart';
@@ -641,6 +642,9 @@ class _DiaryPageState extends State<DiaryPage>
       if (servingSize != null && servingSize > 0) '${servingSize}g',
       if (item.isPending) 'Waiting to sync',
     ].join(' ');
+    // Show the whole name, with the brand on its own line, instead of
+    // cutting "Food (Brand)" off.
+    final splitName = FoodProduct.splitLoggedName(item.name);
 
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadii.chip),
@@ -662,11 +666,17 @@ class _DiaryPageState extends State<DiaryPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    splitName.name,
                     style: AppTextStyles.body.copyWith(fontSize: 15),
                   ),
+                  if (splitName.brand != null)
+                    Text(
+                      splitName.brand!,
+                      style: AppTextStyles.bodyMuted.copyWith(
+                        color: _mutedText,
+                        fontSize: 13,
+                      ),
+                    ),
                   if (details.isNotEmpty)
                     Text(
                       details,

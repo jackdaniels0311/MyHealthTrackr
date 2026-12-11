@@ -157,6 +157,11 @@ class FoodProduct {
 
   bool get isQuickAdd => source == 'user_history';
 
+  /// Splits a logged name such as "Yoghurt (Brand)" into the food's name
+  /// and its brand, if it has one.
+  static ({String name, String? brand}) splitLoggedName(String value) =>
+      _splitNameAndBrandFromLoggedName(value);
+
   FoodProduct withFavourite(bool value) {
     return FoodProduct(
       barcode: barcode,
