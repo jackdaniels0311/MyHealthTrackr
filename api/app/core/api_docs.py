@@ -77,6 +77,10 @@ OPENAPI_TAGS = [
         "name": "Streaks",
         "description": "How many days in a row the user has logged food, water or a weigh-in.",
     },
+    {
+        "name": "Smart Goals",
+        "description": "Weekly calorie target adjustments from the user's real weight trend and logged intake.",
+    },
 ]
 
 AUTH_RESPONSES = {

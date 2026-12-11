@@ -8,6 +8,7 @@ from ..dependencies import enforce_user_scope
 from ..models import User
 from ..schemas import NutritionTargetsOut
 from ..services.nutrition_targets import NutritionTargetCalculator
+from .smart_goals_controller import run_due_check
 
 router = APIRouter(tags=["Nutrition Targets"], responses=AUTHENTICATED_RESPONSES)
 
@@ -19,6 +20,7 @@ def get_my_nutrition_targets(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    run_due_check(db, current_user.id)
     try:
         nutrition_target = _calculator.get_stored_for_user(db, current_user.id)
         if nutrition_target is None or _needs_nutrition_target_refresh(nutrition_target):
@@ -38,6 +40,7 @@ def get_nutrition_targets(
     current_user: User = Depends(get_current_user),
 ):
     enforce_user_scope(user_id, current_user)
+    run_due_check(db, user_id)
 
     try:
         nutrition_target = _calculator.get_stored_for_user(db, user_id)
