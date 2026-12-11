@@ -208,9 +208,7 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
               style: IconButton.styleFrom(
                 backgroundColor: accent,
                 foregroundColor: AppColours.onDark,
-                disabledBackgroundColor: accent.withValues(
-                  alpha: 0.45,
-                ),
+                disabledBackgroundColor: accent.withValues(alpha: 0.45),
               ),
               icon: isLogging
                   ? const SizedBox(
