@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/account_created_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
-import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
 class AccountCreationLoadingPage extends StatefulWidget {
   const AccountCreationLoadingPage({
@@ -46,11 +45,8 @@ class _AccountCreationLoadingPageState
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => AccountCreatedPage(
-            email: widget.email,
-            name: widget.name,
-            successMessage: 'Account created successfully',
-          ),
+          builder: (_) =>
+              AccountCreatedPage(email: widget.email, name: widget.name),
         ),
         (_) => false,
       );
@@ -65,59 +61,9 @@ class _AccountCreationLoadingPageState
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        backgroundColor: AppColours.background,
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 92,
-                    height: 92,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColours.primary.withValues(alpha: 0.14),
-                      border: Border.all(
-                        color: AppColours.primary.withValues(alpha: 0.24),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        color: AppColours.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Creating your account',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.headline.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Please wait while we create your account and prepare your profile setup.',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: AppColours.textMuted,
-                      fontSize: 17,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return OnboardingLoadingView(
+      title: 'Creating your account',
+      body: 'This only takes a moment.',
     );
   }
 }

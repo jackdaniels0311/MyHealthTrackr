@@ -4,7 +4,6 @@ import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 
@@ -40,7 +39,6 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
             builder: (_) => AccountCreatedPage(
               email: controller.currentEmail ?? '',
               name: controller.lastSignInName ?? '',
-              successMessage: 'Account created successfully',
             ),
           ),
           (_) => false,
@@ -65,12 +63,12 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
 
   @override
   Widget build(BuildContext context) {
-    final dividerColour = AppColours.textFaint;
+    final dividerColour = AppColours.borderLight;
     return Column(
       children: [
         Row(
           children: [
-            Expanded(child: Divider(color: dividerColour)),
+            Expanded(child: Divider(color: dividerColour, thickness: 0.5)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
@@ -78,21 +76,18 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
                 style: AppTextStyles.body.copyWith(color: AppColours.textMuted),
               ),
             ),
-            Expanded(child: Divider(color: dividerColour)),
+            Expanded(child: Divider(color: dividerColour, thickness: 0.5)),
           ],
         ),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
+          height: 52,
           child: OutlinedButton(
             onPressed: _busy || !widget.enabled ? null : _continueWithGoogle,
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              backgroundColor: AppColours.inputFill,
-              side: BorderSide.none,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.inner),
-              ),
+              backgroundColor: AppColours.secondary,
+              side: BorderSide(color: AppColours.borderLight),
             ),
             child: _busy
                 ? SizedBox(
@@ -119,6 +114,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
                           style: TextStyle(
                             fontFamily: AppTextStyles.fontFamily,
                             fontSize: 16,
+                            fontWeight: FontWeight.w600,
                             color: AppColours.onDark,
                           ),
                         ),

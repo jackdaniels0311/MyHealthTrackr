@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:flutter/services.dart';
 import 'package:myhealthtrackr/pages/profile_creation_loading_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
@@ -7,10 +7,16 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
+/// Profile setup, one question per screen: name, age and gender, height and
+/// weight, activity, then food needs (optional).
+///
+/// New accounts land here straight after sign-up. Profile details also
+/// opens it with [isEditingProfile] to change the saved answers.
 class AccountCreatedPage extends StatefulWidget {
   const AccountCreatedPage({
     super.key,
@@ -18,9 +24,13 @@ class AccountCreatedPage extends StatefulWidget {
     required this.name,
     this.successMessage,
     this.isEditingProfile = false,
+    this.profileService,
   });
 
   static const routeName = '/account-created';
+
+  /// Defaults to the real API; tests pass one with a fake client.
+  final ProfileService? profileService;
 
   final String email;
   final String name;
@@ -31,6 +41,8 @@ class AccountCreatedPage extends StatefulWidget {
   State<AccountCreatedPage> createState() => _AccountCreatedPageState();
 }
 
+enum _Step { name, about, body, activity, food }
+
 class _AccountCreatedPageState extends State<AccountCreatedPage> {
   static const List<String> _genderOptions = <String>[
     'Female',
@@ -40,58 +52,79 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
   ];
 
   static const List<String> _allergyOptions = <String>[
-    'None',
     'Peanuts',
+    'Tree nuts',
     'Dairy',
     'Eggs',
-    'Wheat',
     'Gluten',
+    'Wheat',
+    'Soy',
     'Fish',
     'Shellfish',
   ];
 
-  static const List<String> _dietaryPreferenceOptions = <String>[
-    'None',
+  static const List<String> _dietOptions = <String>[
     'Vegetarian',
     'Vegan',
     'Pescatarian',
     'Halal',
+    'Kosher',
     'Gluten-free',
     'Dairy-free',
   ];
 
-  static const Map<String, String> _activityLevelDescriptions =
-      <String, String>{
-        'Not Active': 'Mostly seated with very little exercise.',
-        'Lightly Active': 'Some walking or light workouts most days.',
-        'Active': 'Regular exercise or a generally active routine.',
-        'Very Active': 'Hard training or physically demanding days.',
-      };
+  static const Map<String, (String, IconData)> _activityDetails = {
+    'Not Active': (
+      'Mostly sitting, with little exercise.',
+      AppIcons.selfImprovementRounded,
+    ),
+    'Lightly Active': (
+      'Some walking or light workouts most days.',
+      AppIcons.directionsWalkRounded,
+    ),
+    'Active': (
+      'Regular exercise or an active job.',
+      AppIcons.directionsRunRounded,
+    ),
+    'Very Active': (
+      'Hard training or physical work most days.',
+      AppIcons.fitnessCenterRounded,
+    ),
+  };
 
-  final ProfileService _profileService = const ProfileService();
-  final TextEditingController _fullNameController = TextEditingController();
+  ProfileService get _profileService =>
+      widget.profileService ?? const ProfileService();
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _heightController = TextEditingController();
   final TextEditingController _weightController = TextEditingController();
-  final TextEditingController _allergiesController = TextEditingController();
-  final TextEditingController _dietaryPreferencesController =
+  final TextEditingController _otherAllergiesController =
       TextEditingController();
+  final TextEditingController _otherDietController = TextEditingController();
+  final FocusNode _weightFocus = FocusNode();
 
   bool _hasLoadedProfile = false;
   bool _hasShownSuccessMessage = false;
   bool _isLoadingProfile = true;
   bool _isSubmitting = false;
-  int _currentStep = 0;
+  int _stepIndex = 0;
 
   String? _loadError;
   UserProfile? _baseProfile;
-  DateTime? _selectedDateOfBirth;
-  String? _selectedGender;
-  String? _selectedActivityLevel;
+  DateTime? _dateOfBirth;
+  String? _gender;
+  String? _activityLevel;
+  final Set<String> _allergies = <String>{};
+  final Set<String> _diets = <String>{};
+  bool _noAllergies = false;
+  bool _noDiet = false;
+
+  _Step get _step => _Step.values[_stepIndex];
+  bool get _isLastStep => _stepIndex == _Step.values.length - 1;
 
   @override
   void initState() {
     super.initState();
-    _fullNameController.text = widget.name;
+    _nameController.text = widget.name;
   }
 
   @override
@@ -113,11 +146,12 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
 
   @override
   void dispose() {
-    _fullNameController.dispose();
+    _nameController.dispose();
     _heightController.dispose();
     _weightController.dispose();
-    _allergiesController.dispose();
-    _dietaryPreferencesController.dispose();
+    _otherAllergiesController.dispose();
+    _otherDietController.dispose();
+    _weightFocus.dispose();
     super.dispose();
   }
 
@@ -137,17 +171,27 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
 
       setState(() {
         _baseProfile = profile;
-        _fullNameController.text = profile.fullName ?? widget.name;
-        _selectedDateOfBirth = profile.dateOfBirth;
-        _selectedGender = _sanitizeText(profile.gender);
-        _selectedActivityLevel =
+        _nameController.text = profile.fullName ?? widget.name;
+        _dateOfBirth = profile.dateOfBirth;
+        _gender = _clean(profile.gender);
+        _activityLevel =
             UserProfile.activityLevels.contains(profile.activityLevel)
             ? profile.activityLevel
             : null;
         _heightController.text = _formatDecimal(profile.heightCm);
         _weightController.text = _formatDecimal(profile.weightKg);
-        _allergiesController.text = profile.allergies ?? '';
-        _dietaryPreferencesController.text = profile.dietaryPreferences ?? '';
+        _noAllergies = _splitList(
+          profile.allergies,
+          known: _allergyOptions,
+          into: _allergies,
+          others: _otherAllergiesController,
+        );
+        _noDiet = _splitList(
+          profile.dietaryPreferences,
+          known: _dietOptions,
+          into: _diets,
+          others: _otherDietController,
+        );
         _isLoadingProfile = false;
       });
     } on AuthFailure catch (error) {
@@ -167,103 +211,108 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
     }
   }
 
+  /// Sorts a saved comma-separated list into the known chips and the free
+  /// text. Returns true when it says "None".
+  static bool _splitList(
+    String? saved, {
+    required List<String> known,
+    required Set<String> into,
+    required TextEditingController others,
+  }) {
+    into.clear();
+    final rest = <String>[];
+    var none = false;
+    for (final value in _splitCommaSeparated(saved ?? '')) {
+      final match = known.where(
+        (option) => option.toLowerCase() == value.toLowerCase(),
+      );
+      if (value.toLowerCase() == 'none') {
+        none = true;
+      } else if (match.isNotEmpty) {
+        into.add(match.first);
+      } else {
+        rest.add(value);
+      }
+    }
+    others.text = rest.join(', ');
+    return none && into.isEmpty && rest.isEmpty;
+  }
+
+  /// The chips and free text as one list to save, "None", or null when
+  /// nothing was said.
+  static String? _joinList({
+    required bool none,
+    required Set<String> chosen,
+    required List<String> knownOrder,
+    required String others,
+  }) {
+    final values = <String>[
+      for (final option in knownOrder)
+        if (chosen.contains(option)) option,
+      ..._splitCommaSeparated(others),
+    ];
+    if (values.isNotEmpty) return values.join(', ');
+    return none ? 'None' : null;
+  }
+
   Future<void> _pickDateOfBirth() async {
     final today = DateTime.now();
-    final latestDateAllowed = DateTime(today.year - 18, today.month, today.day);
-    final selectedDate = await showDatePicker(
+    final latest = DateTime(today.year - 18, today.month, today.day);
+    final picked = await showAppDatePicker(
       context: context,
-      initialDate: _selectedDateOfBirth ?? DateTime(2000, 1, 1),
+      initialDate: _dateOfBirth ?? DateTime(today.year - 30, 1, 1),
       firstDate: DateTime(1900, 1, 1),
-      lastDate: latestDateAllowed,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColours.primary,
-              surface: AppColours.secondary,
-            ),
-            dialogTheme: DialogThemeData(backgroundColor: AppColours.secondary),
-          ),
-          child: child!,
-        );
-      },
+      lastDate: latest,
+      initialDatePickerMode: _dateOfBirth == null
+          ? DatePickerMode.year
+          : DatePickerMode.day,
     );
-
-    if (selectedDate == null) return;
-
-    setState(() {
-      _selectedDateOfBirth = selectedDate;
-    });
+    if (picked == null || !mounted) return;
+    setState(() => _dateOfBirth = picked);
   }
 
   void _goBack() {
-    if (_currentStep == 0) return;
-    setState(() => _currentStep -= 1);
+    if (_stepIndex == 0) {
+      if (widget.isEditingProfile) Navigator.of(context).pop();
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _stepIndex -= 1);
   }
 
   Future<void> _goNext() async {
-    if (_isSubmitting) return;
-
-    final validationMessage = _validateStep(_currentStep);
-    if (validationMessage != null) {
-      AppSnack.warning(context, validationMessage);
-      return;
-    }
-
-    if (_currentStep == _steps.length - 1) {
+    if (_isSubmitting || !_canContinue) return;
+    FocusScope.of(context).unfocus();
+    if (_isLastStep) {
       await _submitProfile();
       return;
     }
-
-    setState(() => _currentStep += 1);
+    setState(() => _stepIndex += 1);
   }
 
-  bool get _canAdvanceToNextStep => _validateStep(_currentStep) == null;
-
-  String? _validateStep(int stepIndex) {
-    switch (stepIndex) {
-      case 0:
-        return null;
-      case 1:
-        return _selectedDateOfBirth == null
-            ? 'Please select your date of birth.'
-            : null;
-      case 2:
-        return _sanitizeText(_selectedGender) == null
-            ? 'Please select your gender.'
-            : null;
-      case 3:
-        return _validateNumberField(
-          label: 'Height',
-          value: _heightController.text,
-          min: 30,
-          max: 300,
-        );
-      case 4:
-        return _validateNumberField(
-          label: 'Weight',
-          value: _weightController.text,
-          min: 2,
-          max: 700,
-        );
-      case 5:
-        return _sanitizeText(_selectedActivityLevel) == null
-            ? 'Please choose your current activity level.'
-            : null;
-      case 6:
-        return _requireListValue(
-          _allergiesController.text,
-          emptyMessage: 'Please enter your allergies or type None.',
-        );
-      case 7:
-        return _requireListValue(
-          _dietaryPreferencesController.text,
-          emptyMessage: 'Please enter your dietary preferences or type None.',
-        );
-      default:
-        return null;
-    }
+  Future<void> _skipFood() async {
+    setState(() {
+      _allergies.clear();
+      _diets.clear();
+      _otherAllergiesController.clear();
+      _otherDietController.clear();
+      _noAllergies = false;
+      _noDiet = false;
+    });
+    await _submitProfile();
   }
+
+  bool get _canContinue => switch (_step) {
+    _Step.name => _clean(_nameController.text) != null,
+    _Step.about => _dateOfBirth != null && _gender != null,
+    _Step.body =>
+      _numberError(_heightController.text, 'Height', 50, 272) == null &&
+          _numberError(_weightController.text, 'Weight', 20, 500) == null &&
+          _heightController.text.trim().isNotEmpty &&
+          _weightController.text.trim().isNotEmpty,
+    _Step.activity => _activityLevel != null,
+    _Step.food => true,
+  };
 
   Future<void> _submitProfile() async {
     final baseProfile =
@@ -275,18 +324,31 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
           fullName: widget.name,
         );
 
+    final name = _clean(_nameController.text);
+    final allergies = _joinList(
+      none: _noAllergies,
+      chosen: _allergies,
+      knownOrder: _allergyOptions,
+      others: _otherAllergiesController.text,
+    );
+    final diets = _joinList(
+      none: _noDiet,
+      chosen: _diets,
+      knownOrder: _dietOptions,
+      others: _otherDietController.text,
+    );
     final updatedProfile = baseProfile.copyWith(
-      fullName: _sanitizeText(_fullNameController.text),
-      dateOfBirth: _selectedDateOfBirth,
-      gender: _sanitizeText(_selectedGender),
+      fullName: name,
+      dateOfBirth: _dateOfBirth,
+      gender: _gender,
       heightCm: double.tryParse(_heightController.text.trim()),
       weightKg: double.tryParse(_weightController.text.trim()),
-      activityLevel: _sanitizeText(_selectedActivityLevel),
-      allergies: _normalizeCommaSeparatedValue(_allergiesController.text),
-      dietaryPreferences: _normalizeCommaSeparatedValue(
-        _dietaryPreferencesController.text,
-      ),
-      clearFullName: _sanitizeText(_fullNameController.text) == null,
+      activityLevel: _activityLevel,
+      allergies: allergies,
+      dietaryPreferences: diets,
+      clearFullName: name == null,
+      clearAllergies: allergies == null,
+      clearDietaryPreferences: diets == null,
     );
 
     setState(() => _isSubmitting = true);
@@ -296,67 +358,24 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
         builder: (_) => ProfileCreationLoadingPage(
           profile: updatedProfile,
           isEditingProfile: widget.isEditingProfile,
+          profileService: _profileService,
         ),
       ),
     );
 
     if (!mounted) return;
-
     setState(() => _isSubmitting = false);
 
     if (result is UserProfile) {
       Navigator.pop(context, result);
       return;
     }
-
-    if (result is String) {
-      AppSnack.error(context, result);
-    }
+    if (result is String) AppSnack.error(context, result);
   }
-
-  List<_ProfileSetupStep> get _steps => <_ProfileSetupStep>[
-    _ProfileSetupStep(
-      title: widget.isEditingProfile ? 'Update profile' : 'Account created',
-      subtitle: widget.isEditingProfile
-          ? 'Review your account details before updating your health profile.'
-          : 'Continue to set up your profile.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Date of birth',
-      subtitle:
-          'Let us know your date of birth. You must be at least 18 years old to use MyHealthTrackr.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Gender',
-      subtitle: 'Select the option that fits you best.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Height',
-      subtitle: 'Enter your current height in centimetres.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Weight',
-      subtitle: 'Enter your current weight in kilograms.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Activity level',
-      subtitle: 'Choose the option that matches your routine.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Allergies',
-      subtitle: 'Select quick options or enter your own.',
-    ),
-    const _ProfileSetupStep(
-      title: 'Dietary preferences',
-      subtitle: 'Tell us how you prefer to eat.',
-    ),
-  ];
 
   Future<void> _handleUnauthorizedSession({required String message}) async {
     await AuthScope.of(context).logout();
-
     if (!mounted) return;
-
     Navigator.pushNamedAndRemoveUntil(
       context,
       StartPage.routeName,
@@ -367,387 +386,232 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColours.background,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        child: AnimatedPadding(
+    if (_isLoadingProfile) {
+      return Scaffold(
+        backgroundColor: AppColours.background,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColours.primary),
+        ),
+      );
+    }
+    if (_loadError != null) return _buildLoadError();
+
+    final (title, subtitle) = _heading();
+    final editing = widget.isEditingProfile;
+    return PopScope(
+      // A new account can't go back to sign-up: it already exists.
+      canPop: editing && _stepIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _stepIndex > 0) _goBack();
+      },
+      child: OnboardingStepScaffold(
+        stepIndex: _stepIndex,
+        stepCount: _Step.values.length,
+        onBack: _stepIndex > 0 || editing ? _goBack : null,
+        backIcon: _stepIndex == 0
+            ? AppIcons.closeRounded
+            : AppIcons.chevronLeftRounded,
+        backLabel: _stepIndex == 0 ? 'Close' : 'Back',
+        onSkip: _step == _Step.food && !editing ? _skipFood : null,
+        title: title,
+        subtitle: subtitle,
+        busy: _isSubmitting,
+        primaryLabel: _isLastStep
+            ? (editing ? 'Save changes' : 'Save profile')
+            : 'Continue',
+        onPrimary: _canContinue ? _goNext : null,
+        child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 20,
-            bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: _buildBody(),
+          child: KeyedSubtree(key: ValueKey(_step), child: _buildStepContent()),
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
-    if (_isLoadingProfile) {
-      return Center(
-        child: CircularProgressIndicator(color: AppColours.primary),
-      );
-    }
+  (String, String) _heading() {
+    final editing = widget.isEditingProfile;
+    return switch (_step) {
+      _Step.name =>
+        editing
+            ? ('Your name', 'This is how you appear in the app.')
+            : (
+                'Welcome! What should we call you?',
+                "Your account is ready. A few quick questions and we'll work "
+                    'out your daily targets.',
+              ),
+      _Step.about => (
+        'About you',
+        'Age and gender help us estimate how much energy you burn. You must '
+            'be 18 or over to use MyHealthTrackr.',
+      ),
+      _Step.body => (
+        'Height and weight',
+        'Used for your calorie target and to start your weight chart.',
+      ),
+      _Step.activity => (
+        'How active are you?',
+        'Pick the one closest to a normal week. You can change it later.',
+      ),
+      _Step.food => (
+        'Any food needs?',
+        'We use these for meal ideas. Pick any that apply, or skip.',
+      ),
+    };
+  }
 
-    if (_loadError != null) {
-      return _buildLoadError();
-    }
+  Widget _buildStepContent() {
+    return switch (_step) {
+      _Step.name => _buildNameStep(),
+      _Step.about => _buildAboutStep(),
+      _Step.body => _buildBodyStep(),
+      _Step.activity => _buildActivityStep(),
+      _Step.food => _buildFoodStep(),
+    };
+  }
 
-    final step = _steps[_currentStep];
-    final canAdvance = !_isSubmitting && _canAdvanceToNextStep;
-
+  Widget _buildNameStep() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const FieldLabel('Name'),
+        TextField(
+          controller: _nameController,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          style: AppTextStyles.body.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _goNext(),
+          decoration: InputDecoration(
+            hintText: 'Your name',
+            prefixIcon: Icon(
+              AppIcons.personOutlineRounded,
+              color: AppColours.textSubtle,
+            ),
+          ),
+        ),
+        if (widget.email.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(
+                AppIcons.emailOutlined,
+                size: 18,
+                color: AppColours.textSubtle,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Signed in as ${widget.email}',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildAboutStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const FieldLabel('Date of birth'),
+        PickerField(
+          icon: AppIcons.cakeOutlined,
+          value: _dateOfBirth == null ? null : _formatDate(_dateOfBirth!),
+          placeholder: 'Choose your date of birth',
+          onTap: _pickDateOfBirth,
+        ),
+        const SizedBox(height: 24),
+        const FieldLabel('Gender'),
+        for (final option in _genderOptions) ...[
+          ChoiceTile(
+            title: option,
+            dense: true,
+            selected: _gender == option,
+            onTap: () => setState(() => _gender = option),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBodyStep() {
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.isEditingProfile ? 'Update profile' : 'Profile setup',
-          style: AppTextStyles.headline.copyWith(
-            fontSize: 30,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Step ${_currentStep + 1} of ${_steps.length}',
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: AppColours.textMuted,
-            fontSize: 16,
-          ),
-        ),
-        const SizedBox(height: 18),
-        _buildProgressBar(),
-        const SizedBox(height: 22),
         Expanded(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColours.secondary,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColours.panelBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    step.title,
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    step.subtitle,
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: AppColours.textMuted,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  _buildStepContent(),
-                ],
-              ),
-            ),
+          child: _measurementField(
+            label: 'Height',
+            controller: _heightController,
+            unit: 'cm',
+            hint: '175',
+            error: _numberError(_heightController.text, 'Height', 50, 272),
+            action: TextInputAction.next,
+            onSubmitted: () => _weightFocus.requestFocus(),
           ),
         ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            if (_currentStep > 0)
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: _isSubmitting ? null : _goBack,
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: AppColours.surfaceRaised,
-                      foregroundColor: AppColours.onDark,
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.inner),
-                      ),
-                    ),
-                    child: Text(
-                      'Back',
-                      style: AppTextStyles.button.copyWith(fontSize: 16),
-                    ),
-                  ),
-                ),
-              ),
-            if (_currentStep > 0) const SizedBox(width: 14),
-            Expanded(
-              child: SizedBox(
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: canAdvance ? _goNext : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColours.primary,
-                    foregroundColor: AppColours.onPrimary,
-                    disabledBackgroundColor: AppColours.primary.withValues(
-                      alpha: 0.5,
-                    ),
-                    disabledForegroundColor: AppColours.onPrimary.withValues(
-                      alpha: 0.85,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.inner),
-                    ),
-                  ),
-                  child: _isSubmitting
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: AppColours.onDark,
-                          ),
-                        )
-                      : Text(
-                          _currentStep == _steps.length - 1
-                              ? (widget.isEditingProfile
-                                    ? 'Update Profile'
-                                    : 'Create Profile')
-                              : 'Next',
-                          style: AppTextStyles.button.copyWith(fontSize: 16),
-                        ),
-                ),
-              ),
-            ),
-          ],
+        const SizedBox(width: 12),
+        Expanded(
+          child: _measurementField(
+            label: 'Weight',
+            controller: _weightController,
+            focusNode: _weightFocus,
+            unit: 'kg',
+            hint: '70',
+            error: _numberError(_weightController.text, 'Weight', 20, 500),
+            action: TextInputAction.done,
+            onSubmitted: _goNext,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildLoadError() {
-    return Center(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(28),
-        decoration: BoxDecoration(
-          color: AppColours.secondary,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColours.primary.withValues(alpha: 0.4)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.cloudOffRounded, color: AppColours.primary, size: 44),
-            const SizedBox(height: 18),
-            Text(
-              'Unable to load profile setup',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.title.copyWith(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              _loadError!,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMuted.copyWith(
-                color: AppColours.textMuted,
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _loadExistingProfile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColours.primary,
-                  foregroundColor: AppColours.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.inner),
-                  ),
-                ),
-                child: Text(
-                  'Try again',
-                  style: AppTextStyles.button.copyWith(fontSize: 16),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProgressBar() {
-    return Row(
-      children: List<Widget>.generate(_steps.length, (index) {
-        final isActive = index <= _currentStep;
-        return Expanded(
-          child: Container(
-            height: 8,
-            margin: EdgeInsets.only(right: index == _steps.length - 1 ? 0 : 8),
-            decoration: BoxDecoration(
-              color: isActive ? AppColours.primary : AppColours.dividerLight,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildStepContent() {
-    switch (_currentStep) {
-      case 0:
-        return _buildIntroStep();
-      case 1:
-        return _buildDateOfBirthStep();
-      case 2:
-        return _buildGenderStep();
-      case 3:
-        return _buildMeasurementStep(
-          controller: _heightController,
-          label: 'Height',
-          hintText: 'Enter your height',
-          suffixText: 'cm',
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          helperText: 'We use this to personalise your health profile.',
-        );
-      case 4:
-        return _buildMeasurementStep(
-          controller: _weightController,
-          label: 'Weight',
-          hintText: 'Enter your weight',
-          suffixText: 'kg',
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          helperText: 'This helps us tailor your recommendations.',
-        );
-      case 5:
-        return _buildActivityLevelStep();
-      case 6:
-        return _buildSelectableTextStep(
-          controller: _allergiesController,
-          label: 'Allergies',
-          hintText: 'Enter allergies separated by commas',
-          helperText: 'Select None if you do not have any allergies.',
-          quickOptions: _allergyOptions,
-        );
-      case 7:
-        return _buildSelectableTextStep(
-          controller: _dietaryPreferencesController,
-          label: 'Dietary preferences',
-          hintText: 'Enter dietary preferences separated by commas',
-          helperText: 'Select None if you do not have any dietary preferences.',
-          quickOptions: _dietaryPreferenceOptions,
-        );
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
-  Widget _buildIntroStep() {
+  Widget _measurementField({
+    required String label,
+    required TextEditingController controller,
+    required String unit,
+    required String hint,
+    required String? error,
+    required TextInputAction action,
+    required VoidCallback onSubmitted,
+    FocusNode? focusNode,
+  }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 78,
-          height: 78,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColours.primary.withValues(alpha: 0.16),
-            border: Border.all(
-              color: AppColours.primary.withValues(alpha: 0.24),
-            ),
-          ),
-          child: Icon(
-            AppIcons.checkRounded,
-            color: AppColours.primary,
-            size: 38,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          widget.isEditingProfile
-              ? 'Update your profile details'
-              : 'Welcome, ${widget.name}!',
-          style: AppTextStyles.title.copyWith(
-            fontSize: 24,
+        FieldLabel(label),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          ],
+          textInputAction: action,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => onSubmitted(),
+          style: AppTextStyles.body.copyWith(
+            fontSize: 22,
             fontWeight: FontWeight.w700,
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          widget.isEditingProfile
-              ? 'Your account is linked to ${widget.email}. Use this guided flow to review and update your saved profile details.'
-              : 'Your account is ready for ${widget.email}. Next, we will walk through a few quick profile details.',
-          style: AppTextStyles.body.copyWith(
-            color: AppColours.textHigh,
-            fontSize: 17,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'Display name',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _fullNameController,
-          onChanged: (_) => setState(() {}),
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
           decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: 'Enter your display name',
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Email',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          decoration: BoxDecoration(
-            color: AppColours.inputFill.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Text(
-            widget.email,
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textMuted,
-              fontSize: 17,
+            hintText: hint,
+            errorText: error,
+            errorMaxLines: 2,
+            suffixText: unit,
+            suffixStyle: AppTextStyles.body.copyWith(
+              color: AppColours.textSubtle,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -756,471 +620,211 @@ class _AccountCreatedPageState extends State<AccountCreatedPage> {
     );
   }
 
-  Widget _buildDateOfBirthStep() {
+  Widget _buildActivityStep() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: _pickDateOfBirth,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColours.inputFill,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: _selectedDateOfBirth == null
-                    ? AppColours.transparent
-                    : AppColours.primary.withValues(alpha: 0.5),
-              ),
+        for (final level in UserProfile.activityLevels) ...[
+          ChoiceTile(
+            title: level,
+            subtitle: _activityDetails[level]?.$1,
+            icon: _activityDetails[level]?.$2,
+            iconColour: AppColours.activitySteps,
+            selected: _activityLevel == level,
+            onTap: () => setState(() => _activityLevel = level),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildFoodStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _chipSection(
+          label: 'Allergies',
+          options: _allergyOptions,
+          chosen: _allergies,
+          none: _noAllergies,
+          onNone: (value) => _noAllergies = value,
+          others: _otherAllergiesController,
+          othersHint: 'Other allergies, separated by commas',
+        ),
+        const SizedBox(height: 28),
+        _chipSection(
+          label: 'Diet',
+          options: _dietOptions,
+          chosen: _diets,
+          none: _noDiet,
+          onNone: (value) => _noDiet = value,
+          others: _otherDietController,
+          othersHint: 'Anything else, separated by commas',
+        ),
+      ],
+    );
+  }
+
+  Widget _chipSection({
+    required String label,
+    required List<String> options,
+    required Set<String> chosen,
+    required bool none,
+    required ValueChanged<bool> onNone,
+    required TextEditingController others,
+    required String othersHint,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel(label),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ToggleChip(
+              label: 'None',
+              selected: none,
+              onTap: () => setState(() {
+                onNone(!none);
+                if (!none) {
+                  chosen.clear();
+                  others.clear();
+                }
+              }),
             ),
-            child: Row(
+            for (final option in options)
+              ToggleChip(
+                label: option,
+                selected: chosen.contains(option),
+                onTap: () => setState(() {
+                  onNone(false);
+                  if (!chosen.remove(option)) chosen.add(option);
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: others,
+          textCapitalization: TextCapitalization.sentences,
+          style: AppTextStyles.body,
+          onChanged: (value) {
+            if (value.trim().isNotEmpty && none) setState(() => onNone(false));
+          },
+          decoration: InputDecoration(
+            hintText: othersHint,
+            isDense: true,
+            prefixIcon: Icon(
+              AppIcons.addRounded,
+              color: AppColours.textSubtle,
+              size: 20,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoadError() {
+    return Scaffold(
+      backgroundColor: AppColours.background,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColours.primary.withValues(alpha: 0.14),
-                  ),
-                  child: Icon(
-                    AppIcons.calendarMonthRounded,
-                    color: AppColours.primary,
+                OnboardingHeroIcon(
+                  icon: AppIcons.cloudOffRounded,
+                  colour: AppColours.textSubtle,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  "Couldn't load your profile",
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.headline.copyWith(fontSize: 24),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _loadError!,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMuted.copyWith(
+                    color: AppColours.textSubtle,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _selectedDateOfBirth == null
-                            ? 'Select date of birth'
-                            : _formatDate(_selectedDateOfBirth!),
-                        style: AppTextStyles.title.copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tap to choose your date of birth',
-                        style: AppTextStyles.bodyMuted.copyWith(
-                          color: AppColours.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 24),
+                PrimaryButton(
+                  label: 'Try again',
+                  onPressed: _loadExistingProfile,
                 ),
+                if (widget.isEditingProfile)
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildGenderStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Gender',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _selectedGender,
-          dropdownColor: AppColours.secondary,
-          iconEnabledColor: AppColours.textMuted,
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          items: _genderOptions
-              .map(
-                (option) => DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(option),
-                ),
-              )
-              .toList(),
-          onChanged: (value) {
-            setState(() => _selectedGender = value);
-          },
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: 'Select gender',
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMeasurementStep({
-    required TextEditingController controller,
-    required String label,
-    required String hintText,
-    required String suffixText,
-    required TextInputType keyboardType,
-    required String helperText,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => FocusScope.of(context).unfocus(),
-          onEditingComplete: () => FocusScope.of(context).unfocus(),
-          onChanged: (_) => setState(() {}),
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: hintText,
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            suffixText: suffixText,
-            suffixStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textMuted,
-              fontWeight: FontWeight.w700,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          helperText,
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: AppColours.textMuted,
-            fontSize: 15,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActivityLevelStep() {
-    return Column(
-      children: UserProfile.activityLevels.map((level) {
-        final isSelected = _selectedActivityLevel == level;
-        final description =
-            _activityLevelDescriptions[level] ?? 'Choose the best fit for you.';
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              setState(() => _selectedActivityLevel = level);
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColours.inputFill,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColours.primary
-                      : AppColours.dividerLightSubtle,
-                  width: isSelected ? 1.5 : 1,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          level,
-                          style: AppTextStyles.body.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          description,
-                          style: AppTextStyles.bodyMuted.copyWith(
-                            color: AppColours.textMuted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      isSelected
-                          ? AppIcons.radioButtonCheckedRounded
-                          : AppIcons.radioButtonOffRounded,
-                      color: isSelected
-                          ? AppColours.primary
-                          : AppColours.textFaint,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildSelectableTextStep({
-    required TextEditingController controller,
-    required String label,
-    required String hintText,
-    required String helperText,
-    required List<String> quickOptions,
-  }) {
-    final selectedValues = _splitCommaSeparated(controller.text);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick options:',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: quickOptions.map((option) {
-            final isSelected = selectedValues.contains(option);
-            return FilterChip(
-              label: Text(option),
-              selected: isSelected,
-              onSelected: (_) => _toggleCommaSeparatedValue(controller, option),
-              labelStyle: AppTextStyles.body.copyWith(
-                color: AppColours.onDark,
-                fontWeight: FontWeight.w600,
-              ),
-              backgroundColor: AppColours.inputFill,
-              selectedColor: AppColours.primary.withValues(alpha: 0.28),
-              checkmarkColor: AppColours.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: BorderSide(
-                  color: isSelected
-                      ? AppColours.primary
-                      : AppColours.dividerLightMuted,
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          label,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: controller,
-          minLines: 3,
-          maxLines: 5,
-          onChanged: (_) => setState(() {}),
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-          ),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: hintText,
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          helperText,
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: AppColours.textMuted,
-            fontSize: 15,
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _toggleCommaSeparatedValue(
-    TextEditingController controller,
-    String value,
-  ) {
-    final selections = _splitCommaSeparated(controller.text).toList();
-    if (value == 'None') {
-      if (selections.contains('None') && selections.length == 1) {
-        controller.text = '';
-      } else {
-        controller.text = 'None';
-      }
-      setState(() {});
-      return;
+  static List<String> _splitCommaSeparated(String value) {
+    final unique = <String>[];
+    for (final part in value.split(',')) {
+      final entry = part.trim();
+      if (entry.isNotEmpty && !unique.contains(entry)) unique.add(entry);
     }
-
-    selections.remove('None');
-    if (selections.contains(value)) {
-      selections.remove(value);
-    } else {
-      selections.add(value);
-    }
-
-    controller.text = selections.join(', ');
-    setState(() {});
+    return unique;
   }
 
-  List<String> _splitCommaSeparated(String value) {
-    final entries = value
-        .split(',')
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .toList();
-
-    final uniqueEntries = <String>[];
-    for (final entry in entries) {
-      if (!uniqueEntries.contains(entry)) {
-        uniqueEntries.add(entry);
-      }
-    }
-    return uniqueEntries;
-  }
-
-  String? _requireListValue(String value, {required String emptyMessage}) {
-    return _normalizeCommaSeparatedValue(value) == null ? emptyMessage : null;
-  }
-
-  String? _normalizeCommaSeparatedValue(String value) {
-    final values = _splitCommaSeparated(value);
-    if (values.isEmpty) return null;
-    return values.join(', ');
-  }
-
-  String? _sanitizeText(String? value) {
+  static String? _clean(String? value) {
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  String? _validateNumberField({
-    required String label,
-    required String value,
-    required double min,
-    required double max,
-  }) {
+  /// Null when [value] is empty or in range.
+  static String? _numberError(
+    String value,
+    String label,
+    double min,
+    double max,
+  ) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) return '$label is required.';
-
+    if (trimmed.isEmpty) return null;
     final parsed = double.tryParse(trimmed);
-    if (parsed == null) return '$label must be a number.';
+    if (parsed == null) return 'Enter a number';
     if (parsed < min || parsed > max) {
-      return '$label must be between ${_formatDecimal(min)} and ${_formatDecimal(max)}.';
+      return '${_formatDecimal(min)} to ${_formatDecimal(max)}';
     }
-
     return null;
   }
 
-  String _formatDecimal(double? value) {
+  static String _formatDecimal(double? value) {
     if (value == null) return '';
-    if (value == value.roundToDouble()) {
-      return value.toStringAsFixed(0);
-    }
-    return value.toStringAsFixed(1);
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
   }
 
-  String _formatDate(DateTime value) {
-    final month = _monthName(value.month);
-    return '$month ${value.day}, ${value.year}';
+  static String _formatDate(DateTime value) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${value.day} ${months[value.month - 1]} ${value.year}';
   }
-
-  String _monthName(int month) {
-    return switch (month) {
-      1 => 'January',
-      2 => 'February',
-      3 => 'March',
-      4 => 'April',
-      5 => 'May',
-      6 => 'June',
-      7 => 'July',
-      8 => 'August',
-      9 => 'September',
-      10 => 'October',
-      11 => 'November',
-      12 => 'December',
-      _ => '',
-    };
-  }
-}
-
-class _ProfileSetupStep {
-  const _ProfileSetupStep({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
 }

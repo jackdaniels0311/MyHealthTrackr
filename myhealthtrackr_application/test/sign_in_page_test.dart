@@ -126,7 +126,7 @@ void main() {
   ) async {
     await pumpPage(tester);
     await tester.enterText(field('Enter email'), 'one@example.com');
-    final forgot = find.text('Forgot Password?');
+    final forgot = find.text('Forgot password?');
     await tester.ensureVisible(forgot);
     await tester.tap(forgot);
     await tester.pumpAndSettle();

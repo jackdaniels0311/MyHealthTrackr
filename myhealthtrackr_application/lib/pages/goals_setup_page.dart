@@ -1,58 +1,58 @@
 import 'package:flutter/material.dart';
-import 'package:myhealthtrackr/themes/app_icons.dart';
+import 'package:flutter/services.dart';
 import 'package:myhealthtrackr/pages/home_page.dart';
+import 'package:myhealthtrackr/pages/onboarding_finish_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
+import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
+/// Sets or changes the weight goal in three steps: the kind of goal, the
+/// weights, then the pace and date.
 class GoalsSetupPage extends StatefulWidget {
   const GoalsSetupPage({
     super.key,
     this.existingGoal,
     this.isEditingGoal = false,
     this.closeOnSave = false,
+    this.isOnboarding = false,
     this.initialStartingWeightKg,
   });
 
   final UserGoal? existingGoal;
   final bool isEditingGoal;
   final bool closeOnSave;
+
+  /// Part of first-run setup: the goal can be skipped, and both saving and
+  /// skipping go on to [OnboardingFinishPage].
+  final bool isOnboarding;
   final double? initialStartingWeightKg;
 
   @override
   State<GoalsSetupPage> createState() => _GoalsSetupPageState();
 }
 
+enum _GoalStep { type, weights, pace }
+
 class _GoalsSetupPageState extends State<GoalsSetupPage> {
-  static const List<_GoalStep> _steps = <_GoalStep>[
-    _GoalStep(
-      title: 'Choose your goal',
-      subtitle: 'Select the type of weight goal you want to work towards.',
+  static const _lose = 'Lose Weight';
+  static const _maintain = 'Maintain Weight';
+  static const _gain = 'Gain Weight';
+
+  static const Map<String, (String, IconData)> _typeDetails = {
+    _lose: ('Eat a little under what you burn.', AppIcons.trendingDownRounded),
+    _maintain: (
+      'Stay around your current weight.',
+      AppIcons.trendingFlatRounded,
     ),
-    _GoalStep(
-      title: 'Set your target weight',
-      subtitle: 'Enter the weight you want to reach in kilograms.',
-    ),
-    _GoalStep(
-      title: 'Pick your target date',
-      subtitle: 'Choose when you want to achieve your goal weight.',
-    ),
-    _GoalStep(
-      title: 'Add your starting weight',
-      subtitle: 'Record the weight you are starting from right now.',
-    ),
-    _GoalStep(
-      title: 'Choose your weekly pace',
-      subtitle:
-          'Set how much weight you want to gain, lose, or maintain each week.',
-    ),
-  ];
+    _gain: ('Eat a little over what you burn.', AppIcons.trendingUpRounded),
+  };
 
   final GoalService _goalService = const GoalService();
   final WeightHistoryService _weightHistoryService =
@@ -61,18 +61,38 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
   final TextEditingController _startingWeightController =
       TextEditingController();
 
-  int _currentStep = 0;
+  int _stepIndex = 0;
   bool _isSubmitting = false;
 
-  String? _selectedGoalType;
-  DateTime? _selectedGoalDate;
-  double? _selectedWeeklyGoal;
+  String? _goalType;
+  DateTime? _goalDate;
+  double? _weeklyGoal;
+
+  /// True once the person picks a date themselves; until then the date
+  /// follows the pace.
+  bool _datePicked = false;
+
+  _GoalStep get _step => _GoalStep.values[_stepIndex];
+  bool get _isLastStep => _stepIndex == _GoalStep.values.length - 1;
+  bool get _isMaintain => _goalType == _maintain;
 
   @override
   void initState() {
     super.initState();
-    _applyExistingGoal(widget.existingGoal);
-    _applyInitialStartingWeight();
+    final goal = widget.existingGoal;
+    if (goal != null) {
+      _goalType = goal.goalType;
+      _goalDate = goal.goalDate;
+      _weeklyGoal = goal.weeklyGoal;
+      _datePicked = true;
+      _targetWeightController.text = _formatDecimal(goal.goalWeightKg);
+      _startingWeightController.text = _formatDecimal(goal.goalStartWeightKg);
+    } else {
+      final initialWeight = widget.initialStartingWeightKg;
+      if (initialWeight != null && initialWeight > 0) {
+        _startingWeightController.text = _formatDecimal(initialWeight);
+      }
+    }
   }
 
   @override
@@ -82,125 +102,134 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
     super.dispose();
   }
 
-  void _applyExistingGoal(UserGoal? goal) {
-    if (goal == null) return;
-    _selectedGoalType = goal.goalType;
-    _selectedGoalDate = goal.goalDate;
-    _selectedWeeklyGoal = goal.weeklyGoal;
-    _targetWeightController.text = _formatDecimal(goal.goalWeightKg);
-    _startingWeightController.text = _formatDecimal(goal.goalStartWeightKg);
+  double? get _start => _parseDecimal(_startingWeightController.text);
+  double? get _target =>
+      _isMaintain ? _start : _parseDecimal(_targetWeightController.text);
+
+  /// The paces that move in the goal's direction.
+  List<double> get _paces => switch (_goalType) {
+    _lose =>
+      UserGoal.weeklyGoalValues.where((v) => v < 0).toList().reversed.toList(),
+    _gain => UserGoal.weeklyGoalValues.where((v) => v > 0).toList(),
+    _ => const [0.0],
+  };
+
+  void _chooseType(String type) {
+    setState(() {
+      if (type != _goalType) {
+        _goalType = type;
+        if (!_paces.contains(_weeklyGoal)) {
+          _weeklyGoal = type == _maintain ? 0 : null;
+        }
+        if (!_datePicked) _goalDate = _suggestedDate();
+      }
+    });
   }
 
-  void _applyInitialStartingWeight() {
-    if (widget.existingGoal != null ||
-        _startingWeightController.text.isNotEmpty) {
-      return;
-    }
-
-    final initialWeight = widget.initialStartingWeightKg;
-    if (initialWeight == null || initialWeight <= 0) return;
-
-    _startingWeightController.text = _formatDecimal(initialWeight);
+  void _choosePace(double pace) {
+    setState(() {
+      _weeklyGoal = pace;
+      if (!_datePicked) _goalDate = _suggestedDate();
+    });
   }
 
-  void _goBack() {
-    if (_currentStep == 0 || _isSubmitting) return;
-    setState(() => _currentStep -= 1);
+  /// When the target is reached at the chosen pace, or three months out
+  /// for maintaining.
+  DateTime? _suggestedDate() {
+    final now = DateTime.now();
+    if (_isMaintain) return DateTime(now.year, now.month, now.day + 90);
+    final start = _start;
+    final target = _target;
+    final pace = _weeklyGoal;
+    if (start == null || target == null || pace == null || pace == 0) {
+      return null;
+    }
+    final weeks = ((target - start) / pace).abs();
+    final days = (weeks * 7).ceil().clamp(7, 3650);
+    return DateTime(now.year, now.month, now.day + days);
   }
 
-  Future<void> _goNext() async {
-    if (_isSubmitting) return;
-
-    final validationMessage = _validateStep(_currentStep);
-    if (validationMessage != null) {
-      AppSnack.warning(context, validationMessage);
-      return;
+  String? _weightsError() {
+    final start = _start;
+    final target = _parseDecimal(_targetWeightController.text);
+    if (start == null || start <= 0 || start > 1000) return null;
+    if (_isMaintain || target == null || target <= 0 || target > 1000) {
+      return null;
     }
-
-    if (_currentStep == _steps.length - 1) {
-      await _submitGoal();
-      return;
+    if (_goalType == _lose && target >= start) {
+      return 'Your target should be below your current weight.';
     }
-
-    setState(() => _currentStep += 1);
-  }
-
-  bool get _canAdvance => !_isSubmitting && _validateStep(_currentStep) == null;
-
-  String? _validateStep(int stepIndex) {
-    switch (stepIndex) {
-      case 0:
-        return _selectedGoalType == null
-            ? 'Please choose the goal type you want to follow.'
-            : null;
-      case 1:
-        return _validateWeightField(
-          value: _targetWeightController.text,
-          label: 'Target weight',
-        );
-      case 2:
-        return _selectedGoalDate == null
-            ? 'Please choose the date you want to hit your goal weight.'
-            : null;
-      case 3:
-        return _validateWeightField(
-          value: _startingWeightController.text,
-          label: 'Starting weight',
-        );
-      case 4:
-        return _selectedWeeklyGoal == null
-            ? 'Please choose your weekly goal pace.'
-            : null;
-      default:
-        return null;
-    }
-  }
-
-  String? _validateWeightField({required String value, required String label}) {
-    final parsed = _parseDecimal(value);
-    if (parsed == null) {
-      return '$label must be a valid number.';
-    }
-    if (parsed <= 0 || parsed > 1000) {
-      return '$label must be between 0 and 1000 kg.';
+    if (_goalType == _gain && target <= start) {
+      return 'Your target should be above your current weight.';
     }
     return null;
   }
 
+  bool get _canContinue => switch (_step) {
+    _GoalStep.type => _goalType != null,
+    _GoalStep.weights =>
+      _validWeight(_start) && _validWeight(_target) && _weightsError() == null,
+    _GoalStep.pace => _weeklyGoal != null && _goalDate != null,
+  };
+
+  static bool _validWeight(double? kg) => kg != null && kg > 0 && kg <= 1000;
+
   Future<void> _pickGoalDate() async {
     final now = DateTime.now();
-    final selectedDate = await showDatePicker(
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showAppDatePicker(
       context: context,
-      initialDate:
-          _selectedGoalDate ??
-          DateTime(now.year, now.month, now.day).add(const Duration(days: 30)),
-      firstDate: DateTime(now.year, now.month, now.day),
+      initialDate: _goalDate ?? today.add(const Duration(days: 30)),
+      firstDate: today,
       lastDate: DateTime(now.year + 10, 12, 31),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColours.primary,
-              surface: AppColours.secondary,
-            ),
-            dialogTheme: DialogThemeData(backgroundColor: AppColours.secondary),
-          ),
-          child: child!,
-        );
-      },
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _goalDate = picked;
+      _datePicked = true;
+    });
+  }
 
-    if (selectedDate == null) return;
+  void _goBack() {
+    if (_isSubmitting) return;
+    if (_stepIndex == 0) {
+      if (!widget.isOnboarding) Navigator.of(context).maybePop();
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _stepIndex -= 1);
+  }
 
-    setState(() => _selectedGoalDate = selectedDate);
+  Future<void> _goNext() async {
+    if (_isSubmitting || !_canContinue) return;
+    FocusScope.of(context).unfocus();
+    if (_isLastStep) {
+      await _submitGoal();
+      return;
+    }
+    setState(() {
+      _stepIndex += 1;
+      if (_step == _GoalStep.pace && !_datePicked) {
+        _goalDate = _suggestedDate() ?? _goalDate;
+      }
+    });
+  }
+
+  void _finishOnboarding({String? message}) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => OnboardingFinishPage(goalMessage: message),
+      ),
+      (_) => false,
+    );
   }
 
   Future<void> _submitGoal() async {
-    final targetWeight = _parseDecimal(_targetWeightController.text);
-    final startingWeight = _parseDecimal(_startingWeightController.text);
-    final goalType = _selectedGoalType;
-    final goalDate = _selectedGoalDate;
-    final weeklyGoal = _selectedWeeklyGoal;
+    final targetWeight = _target;
+    final startingWeight = _start;
+    final goalType = _goalType;
+    final goalDate = _goalDate;
+    final weeklyGoal = _weeklyGoal;
 
     if (targetWeight == null ||
         startingWeight == null ||
@@ -251,6 +280,11 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         return;
       }
 
+      if (widget.isOnboarding) {
+        _finishOnboarding(message: 'Goal saved');
+        return;
+      }
+
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) =>
@@ -264,9 +298,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
       if (!mounted) return;
       AppSnack.error(context, 'Unable to save goal: $error');
     } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -285,421 +317,160 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    final step = _steps[_currentStep];
-
-    return Scaffold(
-      backgroundColor: AppColours.background,
-      resizeToAvoidBottomInset: false,
-      body: SafeArea(
-        child: AnimatedPadding(
+    final (title, subtitle) = _heading();
+    final onboarding = widget.isOnboarding;
+    return PopScope(
+      canPop: !onboarding && _stepIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _stepIndex > 0) _goBack();
+      },
+      child: OnboardingStepScaffold(
+        stepIndex: _stepIndex,
+        stepCount: _GoalStep.values.length,
+        onBack: _stepIndex > 0 || !onboarding ? _goBack : null,
+        backIcon: _stepIndex == 0
+            ? AppIcons.closeRounded
+            : AppIcons.chevronLeftRounded,
+        backLabel: _stepIndex == 0 ? 'Close' : 'Back',
+        onSkip: onboarding ? () => _finishOnboarding() : null,
+        skipLabel: 'Later',
+        title: title,
+        subtitle: subtitle,
+        busy: _isSubmitting,
+        primaryLabel: _isLastStep
+            ? (widget.isEditingGoal ? 'Update goal' : 'Save goal')
+            : 'Continue',
+        onPrimary: _canContinue ? _goNext : null,
+        child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.fromLTRB(
-            24,
-            28,
-            24,
-            24 + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.isEditingGoal ? 'Update goal' : 'Set goals',
-                style: AppTextStyles.headline.copyWith(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Step ${_currentStep + 1} of ${_steps.length}',
-                style: AppTextStyles.bodyMuted.copyWith(
-                  color: AppColours.textMuted,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 18),
-              _buildProgressBar(),
-              const SizedBox(height: 22),
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColours.secondary,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColours.panelBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          step.title,
-                          style: AppTextStyles.title.copyWith(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          step.subtitle,
-                          style: AppTextStyles.bodyMuted.copyWith(
-                            color: AppColours.textMuted,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        _buildStepContent(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  if (_currentStep > 0)
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton(
-                          onPressed: _isSubmitting ? null : _goBack,
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColours.surfaceRaised,
-                            foregroundColor: AppColours.onDark,
-                            side: BorderSide.none,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadii.inner,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            'Back',
-                            style: AppTextStyles.button.copyWith(fontSize: 16),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_currentStep > 0) const SizedBox(width: 14),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: ElevatedButton(
-                        onPressed: _canAdvance ? _goNext : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColours.primary,
-                          foregroundColor: AppColours.onPrimary,
-                          disabledBackgroundColor: AppColours.primary
-                              .withValues(alpha: 0.5),
-                          disabledForegroundColor: AppColours.onPrimary
-                              .withValues(alpha: 0.85),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.inner),
-                          ),
-                        ),
-                        child: _isSubmitting
-                            ? SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: AppColours.onDark,
-                                ),
-                              )
-                            : Text(
-                                _currentStep == _steps.length - 1
-                                    ? (widget.isEditingGoal
-                                          ? 'Update Goal'
-                                          : 'Save Goal')
-                                    : 'Next',
-                                style: AppTextStyles.button.copyWith(
-                                  fontSize: 16,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          child: KeyedSubtree(
+            key: ValueKey(_step),
+            child: switch (_step) {
+              _GoalStep.type => _buildTypeStep(),
+              _GoalStep.weights => _buildWeightsStep(),
+              _GoalStep.pace => _buildPaceStep(),
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildProgressBar() {
-    return Row(
-      children: List<Widget>.generate(_steps.length, (index) {
-        final isActive = index <= _currentStep;
-        return Expanded(
-          child: Container(
-            height: 8,
-            margin: EdgeInsets.only(right: index == _steps.length - 1 ? 0 : 8),
-            decoration: BoxDecoration(
-              color: isActive ? AppColours.primary : AppColours.dividerLight,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-        );
-      }),
-    );
-  }
+  (String, String) _heading() => switch (_step) {
+    _GoalStep.type => (
+      widget.isEditingGoal ? 'Update your goal' : "What's your goal?",
+      widget.isOnboarding
+          ? 'Your daily calories and macros are built around it. You can '
+                'change it any time.'
+          : 'Your daily calories and macros are built around it.',
+    ),
+    _GoalStep.weights => (
+      _isMaintain ? 'Your current weight' : 'Where are you heading?',
+      _isMaintain
+          ? "We'll aim to keep you within a kilo or two of this."
+          : 'Your weight today, and the weight you want to reach.',
+    ),
+    _GoalStep.pace => (
+      _isMaintain ? 'Check in by' : 'Pick a pace',
+      _isMaintain
+          ? 'A date to look back on how it went.'
+          : 'Slower is easier to stick with. We work out the date for you.',
+    ),
+  };
 
-  Widget _buildStepContent() {
-    switch (_currentStep) {
-      case 0:
-        return _buildGoalTypeStep();
-      case 1:
-        return _buildWeightStep(
-          label: 'Target weight',
-          hintText: 'Enter your target weight',
-          controller: _targetWeightController,
-          helperText: 'This is the weight you want to reach.',
-        );
-      case 2:
-        return _buildGoalDateStep();
-      case 3:
-        return _buildWeightStep(
-          label: 'Starting weight',
-          hintText: 'Enter your current weight',
-          controller: _startingWeightController,
-          helperText: 'This is the weight you are starting from today.',
-        );
-      case 4:
-        return _buildWeeklyGoalStep();
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
-  Widget _buildGoalTypeStep() {
+  Widget _buildTypeStep() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Goal type',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
+        for (final type in const [_lose, _maintain, _gain]) ...[
+          ChoiceTile(
+            title: type,
+            subtitle: _typeDetails[type]!.$1,
+            icon: _typeDetails[type]!.$2,
+            iconColour: AppColours.accentProtein,
+            selected: _goalType == type,
+            onTap: () => _chooseType(type),
           ),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          isExpanded: true,
-          initialValue: _selectedGoalType,
-          dropdownColor: AppColours.secondary,
-          iconEnabledColor: AppColours.textMuted,
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          items: UserGoal.goalTypes
-              .map(
-                (goalType) => DropdownMenuItem<String>(
-                  value: goalType,
-                  child: Text(goalType),
-                ),
-              )
-              .toList(),
-          onChanged: (value) => setState(() => _selectedGoalType = value),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: 'Select your goal type',
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
+          const SizedBox(height: 10),
+        ],
       ],
     );
   }
 
-  Widget _buildWeightStep({
+  Widget _buildWeightsStep() {
+    final error = _weightsError();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _weightField(
+                label: 'Current weight',
+                controller: _startingWeightController,
+              ),
+            ),
+            if (!_isMaintain) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: _weightField(
+                  label: 'Target weight',
+                  controller: _targetWeightController,
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            error,
+            style: AppTextStyles.body.copyWith(
+              color: AppColours.danger,
+              fontSize: 14,
+            ),
+          ),
+        ],
+        if (widget.isEditingGoal) ...[
+          const SizedBox(height: 14),
+          Text(
+            'Your current weight is also added to your weight history.',
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _weightField({
     required String label,
-    required String hintText,
     required TextEditingController controller,
-    required String helperText,
   }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 10),
+        FieldLabel(label),
         TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => FocusScope.of(context).unfocus(),
-          onEditingComplete: () => FocusScope.of(context).unfocus(),
-          onChanged: (_) => setState(() {}),
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: hintText,
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            suffixText: 'kg',
-            suffixStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textMuted,
-              fontWeight: FontWeight.w700,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          helperText,
-          style: AppTextStyles.bodyMuted.copyWith(
-            color: AppColours.textMuted,
-            fontSize: 15,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildGoalDateStep() {
-    return GestureDetector(
-      onTap: _pickGoalDate,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColours.inputFill,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: _selectedGoalDate == null
-                ? AppColours.transparent
-                : AppColours.primary.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColours.primary.withValues(alpha: 0.14),
-              ),
-              child: Icon(AppIcons.eventRounded, color: AppColours.primary),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _selectedGoalDate == null
-                        ? 'Select target date'
-                        : UserGoal.formatDate(_selectedGoalDate!),
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Tap to choose when you want to reach your goal.',
-                    style: AppTextStyles.bodyMuted.copyWith(
-                      color: AppColours.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWeeklyGoalStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Weekly goal',
-          style: AppTextStyles.label.copyWith(
-            color: AppColours.onDark,
-            fontSize: 15,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          style: AppTextStyles.body.copyWith(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
           ),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<double>(
-          isExpanded: true,
-          initialValue: _selectedWeeklyGoal,
-          dropdownColor: AppColours.secondary,
-          iconEnabledColor: AppColours.textMuted,
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            color: AppColours.onDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-          items: UserGoal.weeklyGoalValues
-              .map(
-                (value) => DropdownMenuItem<double>(
-                  value: value,
-                  child: Text(_weeklyGoalLabel(value)),
-                ),
-              )
-              .toList(),
-          onChanged: (value) => setState(() => _selectedWeeklyGoal = value),
           decoration: InputDecoration(
-            filled: true,
-            fillColor: AppColours.inputFill,
-            hintText: 'Select weekly goal',
-            hintStyle: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.textFaint,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: AppColours.primary, width: 1.5),
+            hintText: '0',
+            suffixText: 'kg',
+            suffixStyle: AppTextStyles.body.copyWith(
+              color: AppColours.textSubtle,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -707,14 +478,63 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
     );
   }
 
-  String _weeklyGoalLabel(double value) {
-    if (value == 0) {
-      return 'Maintain current weight';
-    }
-
-    final direction = value < 0 ? 'Lose' : 'Gain';
-    return '$direction ${value.abs().toStringAsFixed(2)} kg / week';
+  Widget _buildPaceStep() {
+    final date = _goalDate;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!_isMaintain) ...[
+          const FieldLabel('Each week'),
+          for (final pace in _paces) ...[
+            ChoiceTile(
+              title: _paceLabel(pace),
+              subtitle: _paceHint(pace),
+              dense: true,
+              selected: _weeklyGoal == pace,
+              onTap: () => _choosePace(pace),
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 16),
+        ],
+        FieldLabel(_isMaintain ? 'Check-in date' : 'Target date'),
+        PickerField(
+          icon: AppIcons.eventRounded,
+          value: date == null ? null : UserGoal.formatDate(date),
+          placeholder: 'Choose a date',
+          onTap: _pickGoalDate,
+        ),
+        if (!_isMaintain && date != null && !_datePicked) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Worked out from your pace. Tap to change it.',
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ],
+    );
   }
+
+  static String _paceLabel(double value) {
+    if (value == 0) return 'Maintain current weight';
+    final direction = value < 0 ? 'Lose' : 'Gain';
+    final kg = value.abs();
+    final text = kg == kg.roundToDouble()
+        ? kg.toStringAsFixed(0)
+        : kg.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
+    return '$direction $text kg';
+  }
+
+  static String? _paceHint(double value) => switch (value.abs()) {
+    0.25 => 'Gentle',
+    0.5 => 'Steady, and the most common choice',
+    0.75 => 'Ambitious',
+    1.0 => 'Fast. Hard to keep up for long',
+    _ => null,
+  };
 
   double? _parseDecimal(String value) {
     final trimmed = value.trim();
@@ -727,11 +547,4 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
   }
-}
-
-class _GoalStep {
-  const _GoalStep({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
 }

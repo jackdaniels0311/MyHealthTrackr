@@ -5,7 +5,7 @@ import 'package:myhealthtrackr/pages/home_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
-import 'package:myhealthtrackr/widgets/app_surface.dart';
+import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/google_sign_in_button.dart';
@@ -142,360 +142,116 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundCacheWidth =
-        (MediaQuery.sizeOf(context).width *
-                MediaQuery.devicePixelRatioOf(context))
-            .round();
-
-    // Scaffold with a Stack so we can layer background, overlay, top content and
-    // a bottom sheet-like login form.
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          /// Background image
-          Image.asset(
-            'assets/images/background.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: backgroundCacheWidth,
-            filterQuality: FilterQuality.low,
-          ),
-
-          /// Gradient overlay
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColours.overlayLight,
-                  AppColours.transparent,
-                  AppColours.overlayDark,
-                ],
-              ),
-            ),
-          ),
-
-          /// Top content (SafeArea only here)
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16.0),
-              child: Column(
-                children: [
-                  /// Back button with background
-                  Padding(
-                    padding: const EdgeInsets.only(left: 16.0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColours.surfaceRaised,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: Icon(
-                            AppIcons.arrowBack,
-                            color: AppColours.onDark,
-                          ),
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  /// Logo
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: "MyHealthTrackr",
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 45,
-                                fontWeight: FontWeight.bold,
-                                color: AppColours.onDark,
-                              ),
-                            ),
-                            TextSpan(
-                              text: ".",
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 45,
-                                fontWeight: FontWeight.bold,
-                                color: AppColours.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          /// Login form pinned to bottom
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.82,
-              ),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: AppColours.secondary,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(45)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 32,
-                    ),
-                    child: _buildLoginForm(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AuthSheetScaffold(
+      title: 'Welcome back',
+      subtitle: 'Sign in to pick up where you left off.',
+      child: _buildLoginForm(),
     );
   }
 
-  // Builds the vertical login form: title, inputs, actions, and social buttons.
   Widget _buildLoginForm() {
     return Form(
       key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Text(
-              "Welcome back!",
-              style: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColours.onDark,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            "Email",
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          TextFormField(
-            controller: _emailController,
-            focusNode: _emailFocusNode,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-            ),
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            validator: (value) {
-              final v = value?.trim() ?? '';
-              if (v.isEmpty) return 'Email is required';
-              if (!_isValidEmail(v)) return 'Enter a valid email';
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColours.inputFill,
-              prefixIcon: Icon(AppIcons.email, color: AppColours.textMuted),
-              hintText: 'Enter email',
-              hintStyle: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                color: AppColours.textFaint,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide(color: AppColours.primary, width: 2),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            "Password",
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          TextFormField(
-            controller: _passwordController,
-            focusNode: _passwordFocusNode,
-            obscureText: _obscurePassword,
-            textInputAction: TextInputAction.done,
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-            ),
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            validator: (value) {
-              final v = value ?? '';
-              if (v.isEmpty) return 'Password is required';
-              if (v.trim().length < 8) {
-                return 'Password must be at least 8 characters';
-              }
-              return null;
-            },
-            onChanged: (_) => _updateCanSubmit(),
-            onFieldSubmitted: (_) => _handleLogin(),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColours.inputFill,
-              prefixIcon: Icon(AppIcons.lock, color: AppColours.textMuted),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword
-                      ? AppIcons.visibility
-                      : AppIcons.visibilityOff,
-                  color: AppColours.textMuted,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-              hintText: 'Enter password',
-              hintStyle: TextStyle(
-                fontFamily: AppTextStyles.fontFamily,
-                color: AppColours.textFaint,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide(color: AppColours.primary, width: 2),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          Center(
-            child: TextButton(
-              onPressed: _isSigningIn ? null : _handleForgotPassword,
-              child: Text(
-                "Forgot Password?",
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColours.onDark,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FieldLabel('Email'),
+            TextFormField(
+              controller: _emailController,
+              focusNode: _emailFocusNode,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              style: AppTextStyles.body,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (value) {
+                final v = value?.trim() ?? '';
+                if (v.isEmpty) return 'Email is required';
+                if (!_isValidEmail(v)) return 'Enter a valid email';
+                return null;
+              },
+              onChanged: (_) => _updateCanSubmit(),
+              onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
+              decoration: InputDecoration(
+                hintText: 'Enter email',
+                prefixIcon: Icon(
+                  AppIcons.emailOutlined,
+                  color: AppColours.textSubtle,
                 ),
               ),
             ),
-          ),
-
-          const SizedBox(height: 8),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                backgroundColor: _canSubmit
-                    ? AppColours.primaryActive
-                    : AppColours.primaryPressed,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.inner),
+            const SizedBox(height: 18),
+            const FieldLabel('Password'),
+            TextFormField(
+              controller: _passwordController,
+              focusNode: _passwordFocusNode,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              style: AppTextStyles.body,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (value) {
+                final v = value ?? '';
+                if (v.isEmpty) return 'Password is required';
+                if (v.trim().length < 8) {
+                  return 'Password must be at least 8 characters';
+                }
+                return null;
+              },
+              onChanged: (_) => _updateCanSubmit(),
+              onFieldSubmitted: (_) => _handleLogin(),
+              decoration: InputDecoration(
+                hintText: 'Enter password',
+                prefixIcon: Icon(
+                  AppIcons.lockOutlineRounded,
+                  color: AppColours.textSubtle,
                 ),
-                elevation: _canSubmit ? 2 : 0,
-              ),
-              //  Use the new handler. Disable while signing in.
-              onPressed: _isSigningIn ? null : _handleLogin,
-              child: _isSigningIn
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppColours.onDark,
-                      ),
-                    )
-                  : Text(
-                      "Log In",
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        fontSize: 16,
-                        color: AppColours.onDark,
-                      ),
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          GoogleSignInSection(enabled: !_isSigningIn),
-
-          const SizedBox(height: 16),
-
-          Center(
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColours.onDark,
-                ),
-                children: [TextSpan(text: "Don’t have an account? ")],
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(context, CreateAccountPage.routeName);
-            },
-            child: Center(
-              child: Text(
-                'Create Account',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  color: AppColours.primary,
-                  fontWeight: FontWeight.w700,
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  icon: Icon(
+                    _obscurePassword
+                        ? AppIcons.visibility
+                        : AppIcons.visibilityOff,
+                    color: AppColours.textSubtle,
+                  ),
+                  onPressed: () {
+                    setState(() => _obscurePassword = !_obscurePassword);
+                  },
                 ),
               ),
             ),
-          ),
-        ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isSigningIn ? null : _handleForgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColours.textSubtle,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                child: const Text('Forgot password?'),
+              ),
+            ),
+            const SizedBox(height: 6),
+            PrimaryButton(
+              label: 'Log In',
+              busy: _isSigningIn,
+              onPressed: _canSubmit ? _handleLogin : null,
+            ),
+            const SizedBox(height: 20),
+            GoogleSignInSection(enabled: !_isSigningIn),
+            const SizedBox(height: 18),
+            AuthSwitchLine(
+              question: 'New to MyHealthTrackr?',
+              action: 'Create an account',
+              onTap: () => Navigator.pushReplacementNamed(
+                context,
+                CreateAccountPage.routeName,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

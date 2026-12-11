@@ -102,6 +102,9 @@ final class AppIcons {
   static const IconData thumbDownRounded = Icons.thumb_down_rounded;
   static const IconData thumbUpRounded = Icons.thumb_up_rounded;
   static const IconData trendingUpRounded = Icons.trending_up_rounded;
+  static const IconData trendingDownRounded = Icons.trending_down_rounded;
+  static const IconData widgetsRounded = Icons.widgets_rounded;
+  static const IconData qrCodeScannerRounded = Icons.qr_code_scanner_rounded;
   static const IconData visibility = Icons.visibility;
   static const IconData visibilityOff = Icons.visibility_off;
   static const IconData warningAmberRounded = Icons.warning_amber_rounded;
