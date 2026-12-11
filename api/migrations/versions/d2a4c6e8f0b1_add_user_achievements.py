@@ -1,6 +1,6 @@
 """Add user_achievements so earned badges are kept.
 
-Revision ID: c9e1f3a5b7d2
+Revision ID: d2a4c6e8f0b1
 Revises: b8d4f2a6c1e3
 Create Date: 2026-12-11
 """
@@ -10,7 +10,7 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "c9e1f3a5b7d2"
+revision: str = "d2a4c6e8f0b1"
 down_revision: Union[str, None] = "b8d4f2a6c1e3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

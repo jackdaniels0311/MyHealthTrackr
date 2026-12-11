@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/pages/notifications_page.dart';
 import 'package:myhealthtrackr/pages/profile_page.dart';
 import 'package:myhealthtrackr/pages/start_page.dart';
+import 'package:myhealthtrackr/services/achievement_celebration.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_controller.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
@@ -716,13 +717,16 @@ class _HomePageState extends State<HomePage>
   }
 
   /// Loads the logging streak on its own, like the picture, so it never
-  /// holds up Home. The last known streak stays on failure.
+  /// holds up Home. The last known streak stays on failure. Badges follow,
+  /// since logging is what earns them, and new ones are celebrated here.
   Future<void> _loadStreak(AuthController authController) async {
     try {
       await authController.withAuthenticatedSession(
         (session) => _streakService.fetchStreak(session: session),
       );
     } catch (_) {}
+    if (!mounted) return;
+    await AchievementCelebration.refresh(context, authController);
   }
 
   Future<NutritionTargets?> _fetchNutritionTargetsOrNull({

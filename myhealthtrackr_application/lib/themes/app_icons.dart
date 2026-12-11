@@ -104,4 +104,13 @@ final class AppIcons {
   static const IconData waterDropRounded = Icons.water_drop_rounded;
   static const IconData wbSunnyOutlined = Icons.wb_sunny_outlined;
   static const IconData wcRounded = Icons.wc_rounded;
+  static const IconData emojiEventsRounded = Icons.emoji_events_rounded;
+  static const IconData militaryTechRounded = Icons.military_tech_rounded;
+  static const IconData trackChangesRounded = Icons.track_changes_rounded;
+  static const IconData editNoteRounded = Icons.edit_note_rounded;
+  static const IconData eggAltRounded = Icons.egg_alt_rounded;
+  static const IconData trendingFlatRounded = Icons.trending_flat_rounded;
+  static const IconData lockRounded = Icons.lock_rounded;
+  static const IconData workspacePremiumRounded =
+      Icons.workspace_premium_rounded;
 }

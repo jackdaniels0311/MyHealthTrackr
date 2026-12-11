@@ -154,6 +154,36 @@ class AppConfig {
         },
       );
 
+  static Uri userAchievementsUri(
+    int userId, {
+    required String today,
+    required int utcOffsetMinutes,
+  }) => Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements')
+      .replace(
+        queryParameters: {
+          'today': today,
+          'utc_offset_minutes': '$utcOffsetMinutes',
+        },
+      );
+
+  static Uri userAchievementsSeenUri(int userId) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements/seen',
+  );
+
+  static Uri userFeaturedAchievementsUri(
+    int userId, {
+    required String today,
+    required int utcOffsetMinutes,
+  }) =>
+      Uri.parse(
+        '${_normalizeBaseUrl(apiBaseUrl)}/users/$userId/achievements/featured',
+      ).replace(
+        queryParameters: {
+          'today': today,
+          'utc_offset_minutes': '$utcOffsetMinutes',
+        },
+      );
+
   static String _normalizeBaseUrl(String value) {
     return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
   }
