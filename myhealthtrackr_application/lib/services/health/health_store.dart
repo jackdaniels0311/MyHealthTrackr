@@ -57,6 +57,7 @@ class HealthWorkout {
     this.kcal,
     this.distanceMetres,
     this.sourceName = '',
+    this.manual = false,
   });
 
   final String id;
@@ -69,29 +70,37 @@ class HealthWorkout {
   final double? distanceMetres;
   final String sourceName;
 
+  /// Logged by hand in this app, for a workout the phone or watch didn't
+  /// record. These can be edited and deleted; health app ones can't.
+  final bool manual;
+
   Duration get duration => end.difference(start);
 }
 
 /// Workout types, grouped into the handful the app shows differently.
 enum WorkoutKind {
-  running('Run'),
-  walking('Walk'),
-  hiking('Hike'),
-  cycling('Cycle'),
-  swimming('Swim'),
-  strength('Strength training'),
-  hiit('HIIT'),
-  yoga('Yoga'),
-  pilates('Pilates'),
-  rowing('Rowing'),
-  elliptical('Elliptical'),
-  dance('Dance'),
-  sport('Sport'),
-  other('Workout');
+  running('Run', 9.8),
+  walking('Walk', 3.5),
+  hiking('Hike', 6.0),
+  cycling('Cycle', 7.5),
+  swimming('Swim', 7.0),
+  strength('Strength training', 5.0),
+  hiit('HIIT', 8.0),
+  yoga('Yoga', 2.5),
+  pilates('Pilates', 3.0),
+  rowing('Rowing', 7.0),
+  elliptical('Elliptical', 5.0),
+  dance('Dance', 5.0),
+  sport('Sport', 7.0),
+  other('Workout', 5.0);
 
-  const WorkoutKind(this.label);
+  const WorkoutKind(this.label, this.met);
 
   final String label;
+
+  /// Typical intensity in METs, from the Compendium of Physical Activities,
+  /// for estimating calories when a workout is logged by hand.
+  final double met;
 
   /// Maps the plugin's activity name, e.g. TRADITIONAL_STRENGTH_TRAINING.
   static WorkoutKind fromActivityName(String name) {

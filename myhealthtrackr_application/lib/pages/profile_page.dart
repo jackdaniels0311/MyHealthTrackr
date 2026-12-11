@@ -586,19 +586,18 @@ class _ProfilePageState extends State<ProfilePage>
             subtitle: 'Your week: days logged, averages and weight',
             onTap: () => _push(const WeeklySummaryPage()),
           ),
-          if (health.platform != HealthPlatform.none)
-            _SettingsRow(
-              key: const ValueKey('open-activity'),
-              icon: AppIcons.localFireDepartmentRounded,
-              colour: AppColours.activityBurned,
-              title: 'Activity',
-              subtitle: health.enabled
-                  ? 'Steps, workouts and calories burned'
-                  : 'Connect ${health.platform.label} to see activity',
-              onTap: () => _push(
-                health.enabled ? const ActivityPage() : const HealthSyncPage(),
-              ),
-            ),
+          _SettingsRow(
+            key: const ValueKey('open-activity'),
+            icon: AppIcons.localFireDepartmentRounded,
+            colour: AppColours.activityBurned,
+            title: 'Activity',
+            subtitle: health.enabled
+                ? 'Steps, workouts and calories burned'
+                : health.platform == HealthPlatform.none
+                ? 'Log workouts and calories burned'
+                : 'Log workouts, or connect ${health.platform.label}',
+            onTap: () => _push(const ActivityPage()),
+          ),
         ],
       ),
     );

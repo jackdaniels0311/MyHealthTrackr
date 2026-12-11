@@ -238,57 +238,80 @@ class _CompactStat extends StatelessWidget {
   }
 }
 
-/// Home's card when health sync is off: one line and a way to turn it on.
+/// Home's card when health sync is off: one line and a way to turn it on,
+/// and optionally a way to log a workout by hand instead.
 class ActivityConnectCard extends StatelessWidget {
   const ActivityConnectCard({
     super.key,
     required this.platformLabel,
     required this.onTap,
+    this.onLogWorkout,
   });
 
   final String platformLabel;
   final VoidCallback onTap;
+  final VoidCallback? onLogWorkout;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       key: const ValueKey('home-activity-connect'),
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      child: Row(
+      padding: EdgeInsets.fromLTRB(14, 14, 14, onLogWorkout == null ? 14 : 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppIconTile(
-            icon: AppIcons.localFireDepartmentRounded,
-            colour: burnedColour,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Connect $platformLabel',
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+          _buildConnectRow(),
+          if (onLogWorkout != null) ...[
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(left: 50),
+              child: TextButton(
+                key: const ValueKey('home-activity-log-workout'),
+                onPressed: onLogWorkout,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColours.primary,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                Text(
-                  'See steps, workouts and calories burned next to what '
-                  'you\'ve eaten.',
-                  style: AppTextStyles.bodyMuted.copyWith(
-                    color: AppColours.textSubtle,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+                child: const Text('Or log a workout yourself'),
+              ),
             ),
-          ),
-          const Icon(
-            AppIcons.chevronRightRounded,
-            color: AppColours.textSubtle,
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildConnectRow() {
+    return Row(
+      children: [
+        const AppIconTile(
+          icon: AppIcons.localFireDepartmentRounded,
+          colour: burnedColour,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Connect $platformLabel',
+                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                'See steps, workouts and calories burned next to what '
+                'you\'ve eaten.',
+                style: AppTextStyles.bodyMuted.copyWith(
+                  color: AppColours.textSubtle,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
+      ],
     );
   }
 }

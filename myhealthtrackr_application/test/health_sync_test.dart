@@ -4,6 +4,7 @@ import 'package:myhealthtrackr/pages/health_sync_page.dart';
 import 'package:myhealthtrackr/services/health/activity_goals.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:myhealthtrackr/services/health/manual_workouts.dart';
 import 'package:myhealthtrackr/pages/activity_page.dart';
 import 'package:myhealthtrackr/widgets/activity_card.dart';
 import 'package:myhealthtrackr/widgets/health_workouts_card.dart';
@@ -124,6 +125,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     ActivityGoalsService.instance = ActivityGoalsService();
+    ManualWorkoutsService.instance = ManualWorkoutsService();
     store = FakeHealthStore();
     service = HealthSyncService(store: store, clock: () => now);
     known = [];
@@ -505,8 +507,12 @@ void main() {
       expect(year.right, lessThanOrEqualTo(393 - 20));
     });
 
-    test('fetchRecentActivity is empty while sync is off', () async {
-      expect(await service.fetchRecentActivity(), isEmpty);
+    test('with sync off, activity has only workouts logged by hand', () async {
+      final days = await service.fetchRecentActivity();
+      expect(days, hasLength(7));
+      expect(days.every((day) => day.activeKcal == null), isTrue);
+      expect(days.every((day) => day.steps == null), isTrue);
+      expect(days.every((day) => day.workouts.isEmpty), isTrue);
     });
 
     testWidgets('Home card shows burned, steps and workout time', (
