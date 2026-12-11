@@ -421,9 +421,8 @@ class _ProfilePageState extends State<ProfilePage>
           onOpen: () => _push(const AchievementsPage()),
           onChoose: () => _push(const AchievementsPage(startChoosing: true)),
         ),
-        const SizedBox(height: 24),
-        const AppSectionHeader(title: 'Goals'),
-        _buildGoalsGroup(),
+        // What you've done first, then the settings, most used first, with
+        // account and sign out at the bottom.
         const SizedBox(height: 24),
         const AppSectionHeader(title: 'Progress'),
         ListenableBuilder(
@@ -445,20 +444,35 @@ class _ProfilePageState extends State<ProfilePage>
         ),
         const SizedBox(height: 12),
         _buildInsightsGroup(),
-        const SizedBox(height: 24),
-        const AppSectionHeader(title: 'Notifications'),
-        _buildNotificationsGroup(),
-        const SizedBox(height: 24),
-        const AppSectionHeader(title: 'Connected apps'),
+        const SizedBox(height: 32),
+        const AppSectionHeader(title: 'Settings'),
+        const _SettingsHeader('Goals and targets'),
+        _buildGoalsGroup(),
+        const _SettingsFooter(
+          'Your targets set the calories, macros and steps on Home.',
+        ),
+        const SizedBox(height: 22),
+        const _SettingsHeader('Preferences'),
+        _buildPreferencesGroup(),
+        const SizedBox(height: 28),
+        const _SettingsHeader('Connected apps'),
         _buildConnectedAppsGroup(),
-        const SizedBox(height: 24),
-        const AppSectionHeader(title: 'Appearance'),
-        _buildAppearanceGroup(),
-        const SizedBox(height: 24),
-        const AppSectionHeader(title: 'Account'),
-        _buildAccountGroup(),
+        const SizedBox(height: 28),
+        const _SettingsHeader('Account'),
+        _buildAccountGroup(profile),
         const SizedBox(height: 28),
         _buildSignOutAction(),
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            'MyHealthTrackr',
+            style: AppTextStyles.label.copyWith(
+              color: AppColours.textSubtle,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0,
+            ),
+          ),
+        ),
       ];
     }
 
@@ -530,7 +544,7 @@ class _ProfilePageState extends State<ProfilePage>
         _SettingsRow(
           key: const ValueKey('open-goal'),
           icon: AppIcons.flagRounded,
-          colour: AppColours.primary,
+          colour: AppColours.accentProtein,
           title: 'Weight goal',
           subtitle: goal == null
               ? 'Set a target weight and date'
@@ -545,7 +559,7 @@ class _ProfilePageState extends State<ProfilePage>
           colour: AppColours.accentMeal,
           title: 'Nutrition targets',
           subtitle: targets == null
-              ? 'Daily calories and macros'
+              ? 'Daily calories, macros and smart goals'
               : '${CalorieBreakdownCard.formatCalories(targets.recommendedCaloriesKcal)} kcal · '
                     '${targets.recommendedProteinG.round()}P / '
                     '${targets.recommendedCarbsG.round()}C / '
@@ -559,7 +573,7 @@ class _ProfilePageState extends State<ProfilePage>
             return _SettingsRow(
               key: const ValueKey('edit-activity-goals'),
               icon: AppIcons.directionsWalkRounded,
-              colour: AppColours.activitySteps,
+              colour: AppColours.accentHydration,
               title: 'Activity goals',
               subtitle:
                   '${_thousands(goals.steps)} steps · '
@@ -582,7 +596,7 @@ class _ProfilePageState extends State<ProfilePage>
           _SettingsRow(
             key: const ValueKey('open-trends'),
             icon: AppIcons.queryStatsRounded,
-            colour: AppColours.primary,
+            colour: AppColours.accentSleep,
             title: 'Trends',
             subtitle: 'Calories, macros and water over time',
             onTap: () => _push(const TrendsPage()),
@@ -590,9 +604,9 @@ class _ProfilePageState extends State<ProfilePage>
           _SettingsRow(
             key: const ValueKey('open-weekly-summary'),
             icon: AppIcons.insightsRounded,
-            colour: AppColours.accentLime,
+            colour: AppColours.accentFat,
             title: 'Weekly summary',
-            subtitle: 'Your week: days logged, averages and weight',
+            subtitle: 'Days logged, averages and weight',
             onTap: () => _push(const WeeklySummaryPage()),
           ),
           _SettingsRow(
@@ -612,7 +626,9 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _buildNotificationsGroup() {
+  /// Look, reminders and the inbox: how the app behaves on this phone.
+  Widget _buildPreferencesGroup() {
+    final theme = ThemeController.instance;
     final reminders = ReminderService.instance;
     return ListenableBuilder(
       listenable: reminders,
@@ -621,9 +637,19 @@ class _ProfilePageState extends State<ProfilePage>
         return _SettingsGroup(
           children: [
             _SettingsRow(
+              key: const ValueKey('open-appearance'),
+              icon: AppIcons.paletteOutlined,
+              colour: AppColours.primary,
+              title: 'Appearance',
+              subtitle:
+                  '${theme.mode.label} mode · '
+                  '${theme.accent.label} accent',
+              onTap: () => _push(const AppearancePage()),
+            ),
+            _SettingsRow(
               key: const ValueKey('open-reminders'),
               icon: AppIcons.notificationsActiveRounded,
-              colour: AppColours.primary,
+              colour: AppColours.activityBurned,
               title: 'Notification reminders',
               subtitle: 'Meals, water, weigh-in and weekly summary',
               onTap: () => _push(const RemindersPage()),
@@ -666,11 +692,11 @@ class _ProfilePageState extends State<ProfilePage>
             _SettingsRow(
               key: const ValueKey('open-health-sync'),
               icon: AppIcons.favoriteRounded,
-              colour: AppColours.activityBurned,
+              colour: AppColours.accentPink,
               title: health.platform.label,
               subtitle: subtitle,
               trailing: _StatusPill(
-                label: health.enabled ? 'Active' : 'Off',
+                label: health.enabled ? 'On' : 'Off',
                 on: health.enabled,
               ),
               onTap: () => _push(const HealthSyncPage()),
@@ -681,40 +707,23 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
-  Widget _buildAppearanceGroup() {
-    final theme = ThemeController.instance;
+  Widget _buildAccountGroup(UserProfile profile) {
     return _SettingsGroup(
       children: [
         _SettingsRow(
-          key: const ValueKey('open-appearance'),
-          icon: AppIcons.paletteOutlined,
-          colour: AppColours.primary,
-          title: 'Theme and accent colour',
-          subtitle:
-              '${theme.mode.label} mode, ${theme.accent.label.toLowerCase()} accent',
-          trailing: Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              color: AppColours.primary,
-              shape: BoxShape.circle,
-            ),
-          ),
-          onTap: () => _push(const AppearancePage()),
+          key: const ValueKey('open-personal-details'),
+          icon: AppIcons.personRounded,
+          colour: AppColours.textSubtle,
+          title: 'Personal details',
+          subtitle: 'Name, age, height and activity level',
+          onTap: () => _openFullProfile(profile),
         ),
-      ],
-    );
-  }
-
-  Widget _buildAccountGroup() {
-    return _SettingsGroup(
-      children: [
         _SettingsRow(
           key: const ValueKey('open-account-data'),
-          icon: AppIcons.manageAccountsRounded,
+          icon: AppIcons.downloadRounded,
           colour: AppColours.textSubtle,
-          title: 'Your data and account',
-          subtitle: 'Export your data or delete your account',
+          title: 'Your data',
+          subtitle: 'Export a copy, or delete your account',
           onTap: () => _push(const AccountDataPage()),
         ),
       ],
@@ -773,51 +782,25 @@ class _ProfilePageState extends State<ProfilePage>
   }
 
   Widget _buildSignOutAction() {
-    const borderRadius = BorderRadius.all(Radius.circular(18));
-
-    return Material(
-      color: AppColours.secondary,
-      borderRadius: borderRadius,
-      child: InkWell(
-        onTap: _logout,
-        borderRadius: borderRadius,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(
-              color: AppColours.danger.withValues(alpha: 0.46),
+    return _SettingsGroup(
+      children: [
+        InkWell(
+          key: const ValueKey('sign-out'),
+          onTap: _logout,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            child: Center(
+              child: Text(
+                'Sign out',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColours.danger,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColours.danger.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  AppIcons.logoutRounded,
-                  size: 21,
-                  color: AppColours.danger,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Sign out',
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -898,31 +881,36 @@ class _ProfilePageState extends State<ProfilePage>
               _buildEditableAvatar(profile),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      profile.displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                child: GestureDetector(
+                  key: const ValueKey('open-full-profile'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openFullProfile(profile),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        profile.displayName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.title.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      profile.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyMuted.copyWith(
-                        color: _mutedText,
-                        fontSize: 15,
+                      const SizedBox(height: 2),
+                      Text(
+                        profile.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodyMuted.copyWith(
+                          color: _mutedText,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -978,30 +966,6 @@ class _ProfilePageState extends State<ProfilePage>
           ],
           const SizedBox(height: 16),
           _buildStatsStrip(profile),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: ElevatedButton(
-              key: const ValueKey('open-full-profile'),
-              onPressed: () => _openFullProfile(profile),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColours.surfaceRaised,
-                foregroundColor: AppColours.onDark,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.inner),
-                ),
-              ),
-              child: Text(
-                'Edit profile',
-                style: AppTextStyles.button.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -1162,7 +1126,54 @@ class _HeroStat extends StatelessWidget {
   }
 }
 
-/// A card holding a list of [_SettingsRow]s separated by hairlines.
+/// A small caption above a settings group, as in iOS Settings.
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
+      child: Text(
+        text.toUpperCase(),
+        style: AppTextStyles.label.copyWith(
+          color: AppColours.textSubtle,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+/// A short explanation under a settings group.
+class _SettingsFooter extends StatelessWidget {
+  const _SettingsFooter(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+      child: Text(
+        text,
+        style: AppTextStyles.label.copyWith(
+          color: AppColours.textSubtle,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+  }
+}
+
+/// A card holding a list of rows separated by hairlines that start after
+/// the icon, as in iOS Settings.
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.children});
 
@@ -1173,7 +1184,11 @@ class _SettingsGroup extends StatelessWidget {
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
-      decoration: AppCard.decoration,
+      decoration: BoxDecoration(
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(AppRadii.inner + 2),
+        border: Border.all(color: AppColours.panelBorder),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -1183,9 +1198,8 @@ class _SettingsGroup extends StatelessWidget {
                 Divider(
                   height: 1,
                   thickness: 1,
-                  indent: 66,
-                  endIndent: 16,
-                  color: AppColours.panelBorder,
+                  indent: 58,
+                  color: AppColours.dividerLightSubtle,
                 ),
               children[i],
             ],
@@ -1196,8 +1210,8 @@ class _SettingsGroup extends StatelessWidget {
   }
 }
 
-/// One tappable line in a [_SettingsGroup]: icon, title, a short summary,
-/// an optional status and a chevron.
+/// One tappable line in a [_SettingsGroup]: a solid icon tile, title, a
+/// short summary, an optional status and a chevron.
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
     super.key,
@@ -1221,10 +1235,18 @@ class _SettingsRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+        padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
         child: Row(
           children: [
-            AppIconTile(icon: icon, colour: colour, size: 38),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: colour,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 19, color: AppColours.onPrimary),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1232,8 +1254,10 @@ class _SettingsRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 1),
@@ -1244,14 +1268,19 @@ class _SettingsRow extends StatelessWidget {
                     style: AppTextStyles.label.copyWith(
                       color: AppColours.textSubtle,
                       fontWeight: FontWeight.w500,
+                      letterSpacing: 0,
                     ),
                   ),
                 ],
               ),
             ),
             if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-            const SizedBox(width: 4),
-            Icon(AppIcons.chevronRightRounded, color: AppColours.textSubtle),
+            const SizedBox(width: 2),
+            Icon(
+              AppIcons.chevronRightRounded,
+              size: 22,
+              color: AppColours.textSubtle,
+            ),
           ],
         ),
       ),
@@ -1259,6 +1288,7 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
+/// "On" / "Off" / "4 on": green when something is switched on.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.label, required this.on});
 
@@ -1279,7 +1309,7 @@ class _StatusPill extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0,
-          color: on ? AppColours.primary : AppColours.textSubtle,
+          color: on ? AppColours.success : AppColours.textSubtle,
         ),
       ),
     );
