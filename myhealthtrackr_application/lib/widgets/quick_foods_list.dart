@@ -6,6 +6,7 @@ import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/themes/meal_visuals.dart';
 
 /// A short list of the user's favourite and recent foods for one meal, each
 /// with a + button that logs it straight away with its last portion.
@@ -141,6 +142,8 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
     final key = food.sourceId;
     final isLogging = _logging.contains(key);
     final timesAdded = _added[key] ?? 0;
+    // Same colour as the + in food search for this meal.
+    final accent = MealVisuals.forType(widget.mealType).accent;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 6, 14, 6),
@@ -203,9 +206,9 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
               padding: EdgeInsets.zero,
               onPressed: isLogging ? null : () => _log(food),
               style: IconButton.styleFrom(
-                backgroundColor: AppColours.primary,
+                backgroundColor: accent,
                 foregroundColor: AppColours.onDark,
-                disabledBackgroundColor: AppColours.primary.withValues(
+                disabledBackgroundColor: accent.withValues(
                   alpha: 0.45,
                 ),
               ),
