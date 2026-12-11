@@ -6,6 +6,7 @@ import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/goal_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
@@ -23,6 +24,8 @@ class GoalsSetupPage extends StatefulWidget {
     this.closeOnSave = false,
     this.isOnboarding = false,
     this.initialStartingWeightKg,
+    this.resume,
+    this.progressStore,
   });
 
   final UserGoal? existingGoal;
@@ -33,6 +36,13 @@ class GoalsSetupPage extends StatefulWidget {
   /// skipping go on to [OnboardingFinishPage].
   final bool isOnboarding;
   final double? initialStartingWeightKg;
+
+  /// Answers and step saved when the app was closed part way through
+  /// first-run setup.
+  final OnboardingProgress? resume;
+
+  /// Defaults to [OnboardingProgressStore.instance].
+  final OnboardingProgressStore? progressStore;
 
   @override
   State<GoalsSetupPage> createState() => _GoalsSetupPageState();
@@ -91,6 +101,79 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
       final initialWeight = widget.initialStartingWeightKg;
       if (initialWeight != null && initialWeight > 0) {
         _startingWeightController.text = _formatDecimal(initialWeight);
+      }
+      _applyResume();
+    }
+    if (widget.isOnboarding) {
+      _targetWeightController.addListener(_rememberTyping);
+      _startingWeightController.addListener(_rememberTyping);
+    }
+  }
+
+  OnboardingProgressStore get _progressStore =>
+      widget.progressStore ?? OnboardingProgressStore.instance;
+
+  /// Keeps the answers so far during first-run setup, so closing the app
+  /// doesn't lose them.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rememberProgress();
+  }
+
+  void _rememberTyping() {
+    if (mounted) _rememberProgress();
+  }
+
+  void _rememberProgress() {
+    if (!widget.isOnboarding || _isSubmitting) return;
+    // Gone on to the last part of setup, which keeps its own progress.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _progressStore.save(
+      AuthScope.of(context).session?.userId,
+      OnboardingProgress(
+        stage: OnboardingStage.goal,
+        step: _step.name,
+        answers: {
+          'profileWeightKg': widget.initialStartingWeightKg,
+          'goalType': _goalType,
+          'target': _targetWeightController.text,
+          'start': _startingWeightController.text,
+          'weeklyGoal': _weeklyGoal,
+          'goalDate': _goalDate?.toIso8601String(),
+          'datePicked': _datePicked,
+        },
+      ),
+    );
+  }
+
+  /// Puts back what was answered before the app was closed.
+  void _applyResume() {
+    final resume = widget.resume;
+    if (resume == null || resume.stage != OnboardingStage.goal) return;
+    final a = resume.answers;
+    String? text(String key) => a[key] is String ? a[key] as String : null;
+
+    if (_typeDetails.containsKey(text('goalType'))) {
+      _goalType = text('goalType');
+    }
+    final target = text('target');
+    if (target != null) _targetWeightController.text = target;
+    final start = text('start');
+    if (start != null) _startingWeightController.text = start;
+    final pace = a['weeklyGoal'];
+    if (pace is num && _paces.contains(pace.toDouble())) {
+      _weeklyGoal = pace.toDouble();
+    }
+    _goalDate = DateTime.tryParse(text('goalDate') ?? '');
+    _datePicked = a['datePicked'] == true && _goalDate != null;
+    final step = _GoalStep.values
+        .where((s) => s.name == resume.step)
+        .firstOrNull;
+    if (step != null) {
+      // Never past a step whose answer is missing.
+      while (_stepIndex < step.index && _canContinue) {
+        _stepIndex += 1;
       }
     }
   }
@@ -215,7 +298,13 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
     });
   }
 
-  void _finishOnboarding({String? message}) {
+  Future<void> _finishOnboarding({String? message}) async {
+    _isSubmitting = true;
+    await _progressStore.save(
+      AuthScope.of(context).session?.userId,
+      const OnboardingProgress(stage: OnboardingStage.finish),
+    );
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => OnboardingFinishPage(goalMessage: message),
@@ -281,7 +370,7 @@ class _GoalsSetupPageState extends State<GoalsSetupPage> {
       }
 
       if (widget.isOnboarding) {
-        _finishOnboarding(message: 'Goal saved');
+        await _finishOnboarding(message: 'Goal saved');
         return;
       }
 

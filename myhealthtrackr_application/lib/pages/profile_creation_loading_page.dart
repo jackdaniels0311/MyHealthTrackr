@@ -4,6 +4,7 @@ import 'package:myhealthtrackr/pages/start_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/services/profile_service.dart';
 import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
@@ -58,6 +59,15 @@ class _ProfileCreationLoadingPageState
         Navigator.of(context).pop<UserProfile>(savedProfile);
         return;
       }
+
+      await OnboardingProgressStore.instance.save(
+        authController.session?.userId,
+        OnboardingProgress(
+          stage: OnboardingStage.goal,
+          answers: {'profileWeightKg': savedProfile.weightKg},
+        ),
+      );
+      if (!mounted) return;
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(

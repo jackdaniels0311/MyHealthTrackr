@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/account_created_page.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/widgets/onboarding_kit.dart';
 
 class AccountCreationLoadingPage extends StatefulWidget {
@@ -35,10 +36,15 @@ class _AccountCreationLoadingPageState
 
   Future<void> _createAccount() async {
     try {
-      await AuthScope.of(context).createAccount(
+      final session = await AuthScope.of(context).createAccount(
         name: widget.name,
         email: widget.email,
         password: widget.password,
+      );
+      // Until setup is finished, opening the app comes back to it.
+      await OnboardingProgressStore.instance.save(
+        session.userId,
+        const OnboardingProgress(stage: OnboardingStage.profile),
       );
 
       if (!mounted) return;

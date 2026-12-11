@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/account_created_page.dart';
-import 'package:myhealthtrackr/pages/home_page.dart';
+import 'package:myhealthtrackr/pages/setup_gate.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
@@ -34,6 +35,12 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
       if (!mounted || session == null) return;
 
       if (session.isNewUser) {
+        // Until setup is finished, opening the app comes back to it.
+        await OnboardingProgressStore.instance.save(
+          session.userId,
+          const OnboardingProgress(stage: OnboardingStage.profile),
+        );
+        if (!mounted) return;
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => AccountCreatedPage(
@@ -44,11 +51,7 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
           (_) => false,
         );
       } else {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          HomePage.routeName,
-          (_) => false,
-        );
+        await openHomeOrSetup(context);
       }
     } on AuthFailure catch (error) {
       if (!mounted) return;

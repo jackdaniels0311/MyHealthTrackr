@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/create_account_page.dart';
-import 'package:myhealthtrackr/pages/home_page.dart';
+import 'package:myhealthtrackr/pages/setup_gate.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
@@ -95,12 +95,9 @@ class _SignInPageState extends State<SignInPage> {
 
       if (!mounted) return;
 
-      // Navigate to Home and remove everything else from the stack.
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        HomePage.routeName,
-        (_) => false,
-      );
+      // Home, or back into setup if it wasn't finished, with nothing
+      // else on the stack.
+      await openHomeOrSetup(context);
     } on AuthFailure catch (e) {
       if (!mounted) return;
       AppSnack.error(context, e.message);

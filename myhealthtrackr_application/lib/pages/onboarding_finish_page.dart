@@ -5,6 +5,7 @@ import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/health/health_store.dart';
 import 'package:myhealthtrackr/services/health/health_sync_runner.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
+import 'package:myhealthtrackr/services/onboarding_progress.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_models.dart';
 import 'package:myhealthtrackr/services/reminders/reminder_service.dart';
 import 'package:myhealthtrackr/services/theme_controller.dart';
@@ -28,6 +29,8 @@ class OnboardingFinishPage extends StatefulWidget {
     this.reminders,
     this.health,
     this.theme,
+    this.resume,
+    this.progressStore,
   });
 
   /// Shown once, such as "Goal saved".
@@ -37,6 +40,12 @@ class OnboardingFinishPage extends StatefulWidget {
   final ReminderService? reminders;
   final HealthSyncService? health;
   final ThemeController? theme;
+
+  /// The step and choices saved when the app was closed part way through.
+  final OnboardingProgress? resume;
+
+  /// Defaults to [OnboardingProgressStore.instance].
+  final OnboardingProgressStore? progressStore;
 
   @override
   State<OnboardingFinishPage> createState() => _OnboardingFinishPageState();
@@ -109,9 +118,66 @@ class _OnboardingFinishPageState extends State<OnboardingFinishPage> {
 
   FinishStep get _step => _steps[_stepIndex];
 
+  OnboardingProgressStore get _progressStore =>
+      widget.progressStore ?? OnboardingProgressStore.instance;
+
+  /// The step to go back to once the health check says whether that step
+  /// is shown.
+  FinishStep? _resumeStep;
+
+  /// Keeps the step and choices, so closing the app doesn't lose them.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rememberProgress();
+  }
+
+  void _rememberProgress() {
+    if (_leaving || _resumeStep != null) return;
+    _progressStore.save(
+      AuthScope.of(context).session?.userId,
+      OnboardingProgress(
+        stage: OnboardingStage.finish,
+        step: _step.name,
+        answers: {'reminders': (_chosenReminders.toList()..sort())},
+      ),
+    );
+  }
+
+  bool _leaving = false;
+
+  void _applyResume() {
+    final resume = widget.resume;
+    if (resume == null || resume.stage != OnboardingStage.finish) return;
+    final chosen = resume.answers['reminders'];
+    if (chosen is List) {
+      _chosenReminders
+        ..clear()
+        ..addAll(
+          chosen.whereType<int>().where((i) => i >= 0 && i < _choices.length),
+        );
+    }
+    _resumeStep = FinishStep.values
+        .where((s) => s.name == resume.step)
+        .firstOrNull;
+    if (_resumeStep == FinishStep.appearance) _resumeStep = null;
+  }
+
+  /// Goes to the saved step once the steps are known. A health step that
+  /// is no longer offered falls through to the one after it.
+  void _goToResumeStep() {
+    final target = _resumeStep;
+    if (target == null) return;
+    var index = _steps.indexOf(target);
+    if (index < 0) index = _steps.indexOf(FinishStep.done);
+    _resumeStep = null;
+    setState(() => _stepIndex = index);
+  }
+
   @override
   void initState() {
     super.initState();
+    _applyResume();
     _checkHealth();
     final message = widget.goalMessage;
     if (message != null) {
@@ -124,13 +190,15 @@ class _OnboardingFinishPageState extends State<OnboardingFinishPage> {
   Future<void> _checkHealth() async {
     try {
       await _health.initialize();
-      if (_health.enabled) return;
-      final availability = await _health.checkAvailability();
-      if (!mounted) return;
-      setState(
-        () => _healthAvailable = availability == HealthAvailability.available,
-      );
+      if (!_health.enabled) {
+        final availability = await _health.checkAvailability();
+        if (!mounted) return;
+        setState(
+          () => _healthAvailable = availability == HealthAvailability.available,
+        );
+      }
     } catch (_) {}
+    if (mounted) _goToResumeStep();
   }
 
   void _next() {
@@ -145,7 +213,11 @@ class _OnboardingFinishPageState extends State<OnboardingFinishPage> {
     if (_stepIndex > 0 && !_busy) setState(() => _stepIndex -= 1);
   }
 
-  void _goHome() {
+  Future<void> _goHome() async {
+    if (_leaving) return;
+    _leaving = true;
+    await _progressStore.clear(AuthScope.of(context).session?.userId);
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
       HomePage.routeName,
