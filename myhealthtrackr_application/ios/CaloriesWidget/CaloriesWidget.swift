@@ -46,7 +46,8 @@ struct CaloriesProvider: TimelineProvider {
     let defaults = UserDefaults(suiteName: appGroupId)
     let signedIn = defaults?.bool(forKey: "signed_in") ?? false
     let savedDay = defaults?.string(forKey: "day")
-    let goal = defaults?.object(forKey: "goal_kcal") as? Int
+    // The app writes 0 when there is no goal.
+    let goal = (defaults?.object(forKey: "goal_kcal") as? Int).flatMap { $0 > 0 ? $0 : nil }
     let sameDay = savedDay == dayKey(date)
     // On a new day nothing has been eaten yet, whatever was saved.
     let eaten = sameDay ? (defaults?.integer(forKey: "eaten_kcal") ?? 0) : 0
