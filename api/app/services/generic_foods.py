@@ -20,9 +20,18 @@ from ..schemas import FoodNutrients, FoodSearchResult
 _DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "cofid_generic_foods.csv"
 _WORD_PATTERN = re.compile(r"[a-z0-9]+")
 
-# Preparation words that make a plain search ("chicken breast") prefer the
-# everyday form over, say, "chicken breast, casseroled".
-_PREFERRED_WORDS = {"raw", "flesh", "only", "average", "boiled", "fresh", "whole"}
+# Everyday forms and plain cooking methods cost little, so a plain search
+# ("chicken breast") prefers them over, say, "chicken breast, coated, baked".
+_PREFERRED_WORDS = {
+    "raw", "flesh", "only", "average", "boiled", "fresh", "whole", "plain",
+    "grilled", "steamed", "baked", "roasted", "pasteurised", "meat", "skin",
+    "white", "peeled", "eating", "chicken", "semi", "skimmed",
+}
+# Joining words that say nothing about the food.
+_IGNORED_WORDS = {"in", "with", "without", "and", "of", "unsalted", "water"}
+# CoFID also lists some foods per 100 g weighed with their skin, stones or
+# bones. Those figures would be wrong for anyone weighing the edible part.
+_EXCLUDED_PHRASES = ("weighed with",)
 
 
 @dataclass(frozen=True)
@@ -30,6 +39,8 @@ class _GenericFood:
     code: str
     name: str
     words: tuple[str, ...]
+    # The words before the first comma: "Eggs" in "Eggs, chicken, whole, raw".
+    head_words: frozenset[str]
     nutrients: FoodNutrients
 
 
@@ -74,11 +85,11 @@ class GenericFoodService:
             name_words = set(food.words)
             if not query_words <= name_words:
                 continue
-            extra = name_words - query_words
-            # Fewer unrelated words first; the leading word ("Chicken, ...")
-            # matching what was typed helps too.
-            score = len(extra - _PREFERRED_WORDS) + 0.5 * len(extra & _PREFERRED_WORDS)
-            if food.words and food.words[0] not in query_words:
+            extra = name_words - query_words - _IGNORED_WORDS
+            # Fewer unrelated words first. A name that starts with exactly
+            # what was typed ("Eggs, ..." for "egg", not "Egg fu yung") wins.
+            score = len(extra - _PREFERRED_WORDS) + 0.3 * len(extra & _PREFERRED_WORDS)
+            if not food.head_words <= query_words:
                 score += 2
             scored.append((score, len(food.name), food))
 
@@ -107,11 +118,14 @@ class GenericFoodService:
                 calories = _float(row.get("calories"))
                 if not code or not name or calories is None:
                     continue
+                if any(phrase in name.lower() for phrase in _EXCLUDED_PHRASES):
+                    continue
                 foods.append(
                     _GenericFood(
                         code=code,
                         name=name[:255],
                         words=tuple(_words(name)),
+                        head_words=frozenset(_words(name.split(",")[0])),
                         nutrients=FoodNutrients(
                             calories_per_100g=calories,
                             protein_per_100g=_float(row.get("protein")),

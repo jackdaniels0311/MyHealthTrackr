@@ -12,6 +12,9 @@ ROWS = """food_code,name,group,calories,protein,carbs,fat,fibre,sugar
 18-002,"Chicken, breast, grilled without skin, meat only",MCA,148,32,0,2.2,0,0
 18-003,"Chicken, light meat, raw",MCA,106,24,0,1.1,0,0
 11-001,"Banana bread, homemade",AN,330,5,55,10,,30
+13-002,"Bananas, raw, flesh only, weighed with skin",FA,51,0.8,12.9,0.1,,
+16-001,"Egg fu yung",DI,229,9,3,20,,
+16-002,"Eggs, chicken, whole, raw",CA,131,12.6,0,9,,
 14-001,"Rice, white, basmati, boiled",AA,124,2.8,27,0.4,0.6,0
 15-001,"Broken row",AA,,1,1,1,,
 """
@@ -42,11 +45,20 @@ class GenericFoodServiceTests(unittest.TestCase):
         self.assertEqual(
             names,
             [
-                "Chicken, breast, casseroled, meat only",
                 "Chicken, breast, grilled without skin, meat only",
+                "Chicken, breast, casseroled, meat only",
             ],
         )
         self.assertEqual(self.service.search("chicken nuggets"), [])
+
+    def test_names_starting_with_the_search_come_first(self):
+        self.assertEqual(
+            [r.name for r in self.service.search("egg")],
+            ["Eggs, chicken, whole, raw", "Egg fu yung"],
+        )
+
+    def test_weighed_with_skin_rows_are_left_out(self):
+        self.assertNotIn("13-002", [r.source_id for r in self.service.search("banana raw")])
 
     def test_limit_and_empty_queries(self):
         self.assertEqual(len(self.service.search("chicken", limit=1)), 1)
