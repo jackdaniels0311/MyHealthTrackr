@@ -733,7 +733,7 @@ class _ProfilePageState extends State<ProfilePage>
           icon: AppIcons.privacyTipRounded,
           colour: AppColours.textSubtle,
           title: 'Privacy policy',
-          subtitle: 'What we collect and how it's used',
+          subtitle: "What we collect and how it's used",
           onTap: () => _openWebPage(AppConfig.privacyPolicyUri),
         ),
         _SettingsRow(
