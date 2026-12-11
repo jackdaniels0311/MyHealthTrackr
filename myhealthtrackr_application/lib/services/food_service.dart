@@ -98,6 +98,8 @@ class FoodProduct {
     this.imageUrl,
     this.timesLogged,
     this.lastLoggedAt,
+    this.isFavourite = false,
+    this.historyMealType,
     this.nutrients = const FoodProductNutrients(),
   });
 
@@ -113,6 +115,12 @@ class FoodProduct {
   final String? imageUrl;
   final int? timesLogged;
   final DateTime? lastLoggedAt;
+
+  /// Starred by the user. Only foods from their history can be starred.
+  final bool isFavourite;
+
+  /// The meal a history food was last logged in.
+  final String? historyMealType;
   final FoodProductNutrients nutrients;
 
   factory FoodProduct.fromApi(Map<String, dynamic> json) {
@@ -139,6 +147,8 @@ class FoodProduct {
       imageUrl: _readNullableString(json['image_url']),
       timesLogged: _readNullableInt(json['times_logged']),
       lastLoggedAt: _readNullableDateTime(json['last_logged_at']),
+      isFavourite: json['is_favourite'] == true,
+      historyMealType: _readNullableString(json['meal_type']),
       nutrients: nutrientsJson is Map<String, dynamic>
           ? FoodProductNutrients.fromApi(nutrientsJson)
           : const FoodProductNutrients(),
@@ -146,6 +156,44 @@ class FoodProduct {
   }
 
   bool get isQuickAdd => source == 'user_history';
+
+  /// Splits a logged name such as "Yoghurt (Brand)" into the food's name
+  /// and its brand, if it has one.
+  static ({String name, String? brand}) splitLoggedName(String value) =>
+      _splitNameAndBrandFromLoggedName(value);
+
+  FoodProduct withFavourite(bool value) {
+    return FoodProduct(
+      barcode: barcode,
+      name: name,
+      sourceId: sourceId,
+      source: source,
+      brand: brand,
+      quantity: quantity,
+      servingSize: servingSize,
+      servingQuantity: servingQuantity,
+      servingUnit: servingUnit,
+      imageUrl: imageUrl,
+      timesLogged: timesLogged,
+      lastLoggedAt: lastLoggedAt,
+      isFavourite: value,
+      historyMealType: historyMealType,
+      nutrients: nutrients,
+    );
+  }
+
+  /// "105 kcal", with the remembered portion in front when there is one,
+  /// such as "120g • 105 kcal" or "2 × 40g • 300 kcal".
+  String get lastPortionLabel {
+    final calories = FoodService.formatCalories(nutrients.caloriesPerServing);
+    final size = servingSize;
+    if (size == null) return calories;
+    final count = servingQuantity;
+    final portion = count == null || count == 1
+        ? size
+        : '${count == count.roundToDouble() ? count.toStringAsFixed(0) : count.toStringAsFixed(1)} × $size';
+    return '$portion • $calories';
+  }
 
   String get displayName {
     if (!isQuickAdd) return name;
@@ -247,13 +295,18 @@ class FoodService {
 
   final ApiClient _apiClient;
 
+  /// How many favourites and recent foods the empty search asks for.
+  static const int quickFoodsPageSize = 20;
+
   Future<List<FoodProduct>> searchFoods(
     String query, {
-    int pageSize = 10,
+    int? pageSize,
     AuthSession? session,
     String? mealType,
   }) async {
     final normalizedQuery = query.trim();
+    final size =
+        pageSize ?? (normalizedQuery.isEmpty ? quickFoodsPageSize : 10);
     if (session == null && normalizedQuery.length < 2) {
       throw const ApiFailure(
         'Search terms must be at least 2 characters long.',
@@ -262,10 +315,10 @@ class FoodService {
 
     final responseJson = await _apiClient.getJsonList(
       session == null
-          ? AppConfig.foodSearchUri(normalizedQuery, pageSize: pageSize)
+          ? AppConfig.foodSearchUri(normalizedQuery, pageSize: size)
           : AppConfig.userFoodSearchUri(
               normalizedQuery,
-              pageSize: pageSize,
+              pageSize: size,
               mealType: mealType,
             ),
       session: session,
@@ -273,6 +326,106 @@ class FoodService {
 
     return responseJson.map(FoodProduct.fromApi).toList(growable: false);
   }
+
+  /// Stars or unstars [product]. A food from the user's history is starred
+  /// in every meal. A food from search that hasn't been logged yet is saved
+  /// with its default portion (one serving, or 100 g), so it can be logged in
+  /// one tap from then on; [mealType] is the meal it was starred from.
+  /// Returns the food as the user's history now has it.
+  Future<FoodProduct> setFavourite({
+    required AuthSession session,
+    required FoodProduct product,
+    required bool isFavourite,
+    String? mealType,
+  }) async {
+    final userId = await _currentUserId(session);
+    final historyItemId = int.tryParse(product.sourceId);
+
+    if (!product.isQuickAdd || historyItemId == null) {
+      if (!isFavourite) return product;
+      final response = await _apiClient.postJson(
+        AppConfig.userFavouriteFoodsUri(userId),
+        session: session,
+        body: _favouriteBodyFor(product, mealType),
+      );
+      if (response == null) {
+        throw const ApiFailure('The server returned an empty food response.');
+      }
+      return FoodProduct.fromApi(response);
+    }
+
+    final response = await _apiClient.putJson(
+      AppConfig.userRecentFoodFavouriteUri(userId, historyItemId),
+      session: session,
+      body: {'is_favourite': isFavourite},
+    );
+    if (response == null) return product.withFavourite(isFavourite);
+    return FoodProduct.fromApi(response);
+  }
+
+  /// Every food the user has starred, by name.
+  Future<List<FoodProduct>> fetchFavourites({
+    required AuthSession session,
+  }) async {
+    final userId = await _currentUserId(session);
+    final responseJson = await _apiClient.getJsonList(
+      AppConfig.userFavouriteFoodsUri(userId),
+      session: session,
+    );
+    return responseJson.map(FoodProduct.fromApi).toList(growable: false);
+  }
+
+  Map<String, dynamic> _favouriteBodyFor(
+    FoodProduct product,
+    String? mealType,
+  ) {
+    final servingGrams = product.servingSize == null
+        ? null
+        : product.parseServingSizeGrams(product.servingSize!);
+    final grams = servingGrams != null && servingGrams > 0
+        ? servingGrams
+        : 100.0;
+    final nutrients = product.resolveNutrientsForServingSize(
+      '${_trimNumber(grams)}g',
+      1,
+    );
+    final brand = product.brand?.trim();
+    final type = mealType?.trim();
+    return {
+      // Named the same way as when the food is logged, so logging it later
+      // updates this favourite instead of adding a second entry.
+      'meal_name': brand != null && brand.isNotEmpty
+          ? '${product.name} ($brand)'
+          : product.name,
+      'meal_type': type != null && type.isNotEmpty ? type : 'Snacks',
+      'serving_size': grams.round(),
+      'quantity': 1,
+      'calories': nutrients.calories,
+      'protein': nutrients.protein,
+      'carbs': nutrients.carbs,
+      'fat': nutrients.fat,
+      'fibre': nutrients.fibre,
+      'sugar': nutrients.sugar,
+    };
+  }
+
+  Future<int> _currentUserId(AuthSession session) async {
+    final known = session.userId;
+    if (known != null) return known;
+    final me = await _apiClient.getJson(
+      AppConfig.userMeUri(),
+      session: session,
+    );
+    final userId = _readNullableInt(me?['id']);
+    if (userId == null || userId <= 0) {
+      throw const ApiFailure('The server returned an invalid user id.');
+    }
+    return userId;
+  }
+
+  static String _trimNumber(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
 
   Future<FoodProduct> lookupFoodByBarcode(String barcode) async {
     final responseJson = await _apiClient.getJson(

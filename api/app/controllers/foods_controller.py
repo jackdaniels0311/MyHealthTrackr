@@ -58,6 +58,15 @@ def search_my_foods(
     current_user: User = Depends(get_current_user),
 ):
     query = q.strip()
+    if not query:
+        # Nothing typed yet: favourites, then recent foods.
+        return _food_history_service.quick_foods_for_user(
+            db,
+            user_id=current_user.id,
+            limit=page_size,
+            meal_type=meal_type,
+        )
+
     history_results = _food_history_service.search_for_user(
         db,
         user_id=current_user.id,

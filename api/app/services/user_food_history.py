@@ -55,7 +55,9 @@ class UserFoodHistoryService:
         matching_count = db.scalar(count_statement) or 0
 
         if matching_count == 0:
-            if history_item is not None:
+            # A favourite stays listed (with its last portion) even when every
+            # diary entry it came from has been deleted.
+            if history_item is not None and not history_item.is_favourite:
                 db.delete(history_item)
             return
 
@@ -77,6 +79,9 @@ class UserFoodHistoryService:
                 user_id=user_id,
                 normalized_name=normalized_name,
                 meal_type=normalized_meal_type,
+                is_favourite=self._is_favourite_name(
+                    db, user_id=user_id, normalized_name=normalized_name
+                ),
             )
             db.add(history_item)
 
@@ -120,6 +125,175 @@ class UserFoodHistoryService:
                 normalized_name=normalized_name,
                 meal_type=normalized_meal_type,
             )
+
+    def quick_foods_for_user(
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        limit: int,
+        meal_type: str | None = None,
+    ) -> list[FoodSearchResult]:
+        """The list shown before the user types anything.
+
+        Favourites come first, from any meal (one entry per food, preferring
+        the one logged in [meal_type]). Then the most recent foods for
+        [meal_type], topped up with recent foods from other meals when that
+        meal has few of its own.
+        """
+        normalized_meal_type = self.normalize_meal_type(meal_type)
+        items = db.execute(
+            select(UserFoodItem)
+            .where(UserFoodItem.user_id == user_id)
+            .order_by(
+                UserFoodItem.last_logged_at.desc(),
+                UserFoodItem.user_food_item_id.desc(),
+            )
+        ).scalars().all()
+
+        def prefer_this_meal(item: UserFoodItem) -> int:
+            return 0 if item.meal_type == normalized_meal_type else 1
+
+        favourites: dict[str, UserFoodItem] = {}
+        for item in sorted(
+            (item for item in items if item.is_favourite), key=prefer_this_meal
+        ):
+            favourites.setdefault(item.normalized_name, item)
+        ordered_favourites = sorted(
+            favourites.values(),
+            key=lambda item: (item.meal_name.lower(), item.user_food_item_id),
+        )
+
+        seen = set(favourites)
+        recents: list[UserFoodItem] = []
+        # This meal's own foods first, then other meals' to fill the list.
+        for item in sorted(items, key=prefer_this_meal):
+            if item.normalized_name in seen:
+                continue
+            seen.add(item.normalized_name)
+            recents.append(item)
+
+        results = [*ordered_favourites, *recents][:limit]
+        return [self.to_search_result(item) for item in results]
+
+    def favourites_for_user(
+        self, db: Session, *, user_id: int
+    ) -> list[FoodSearchResult]:
+        """Every starred food, once each (its most recent meal), by name."""
+        items = db.execute(
+            select(UserFoodItem)
+            .where(
+                UserFoodItem.user_id == user_id,
+                UserFoodItem.is_favourite.is_(True),
+            )
+            .order_by(
+                UserFoodItem.last_logged_at.desc(),
+                UserFoodItem.user_food_item_id.desc(),
+            )
+        ).scalars().all()
+        favourites: dict[str, UserFoodItem] = {}
+        for item in items:
+            favourites.setdefault(item.normalized_name, item)
+        ordered = sorted(
+            favourites.values(),
+            key=lambda item: (item.meal_name.lower(), item.user_food_item_id),
+        )
+        return [self.to_search_result(item) for item in ordered]
+
+    def add_favourite(
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        meal_name: str,
+        meal_type: str,
+        serving_size: int | None,
+        quantity: float,
+        nutrients: dict[str, float | None],
+    ) -> UserFoodItem | None:
+        """Star a food from search. If the user has logged it before, that
+        history entry is starred; otherwise a new one is kept with the given
+        portion so it can be logged in one tap."""
+        display_name = " ".join(meal_name.split())
+        normalized_name = self.normalize_name(display_name)
+        normalized_meal_type = self.normalize_meal_type(meal_type)
+        if (
+            not normalized_name
+            or normalized_name in EXCLUDED_HISTORY_NAMES
+            or not normalized_meal_type
+        ):
+            return None
+
+        existing = db.execute(
+            select(UserFoodItem).where(
+                UserFoodItem.user_id == user_id,
+                UserFoodItem.normalized_name == normalized_name,
+            )
+        ).scalars().all()
+        if existing:
+            for item in existing:
+                item.is_favourite = True
+            db.flush()
+            return next(
+                (item for item in existing if item.meal_type == normalized_meal_type),
+                existing[0],
+            )
+
+        item = UserFoodItem(
+            user_id=user_id,
+            meal_name=display_name,
+            normalized_name=normalized_name,
+            meal_type=normalized_meal_type,
+            serving_size=serving_size,
+            quantity=quantity,
+            times_logged=0,
+            is_favourite=True,
+            last_logged_at=datetime.now(timezone.utc),
+            **nutrients,
+        )
+        db.add(item)
+        db.flush()
+        return item
+
+    def set_favourite(
+        self,
+        db: Session,
+        *,
+        user_id: int,
+        user_food_item_id: int,
+        is_favourite: bool,
+    ) -> UserFoodItem | None:
+        """Star or unstar a food. Applies to every meal row with its name."""
+        history_item = db.scalar(
+            select(UserFoodItem).where(
+                UserFoodItem.user_id == user_id,
+                UserFoodItem.user_food_item_id == user_food_item_id,
+            )
+        )
+        if history_item is None:
+            return None
+
+        same_name_items = db.execute(
+            select(UserFoodItem).where(
+                UserFoodItem.user_id == user_id,
+                UserFoodItem.normalized_name == history_item.normalized_name,
+            )
+        ).scalars().all()
+        for item in same_name_items:
+            item.is_favourite = is_favourite
+        db.flush()
+
+        if not is_favourite:
+            # Unstarring a food whose diary entries are all gone removes it.
+            for item in same_name_items:
+                self.sync_history_entry(
+                    db,
+                    user_id=user_id,
+                    normalized_name=item.normalized_name,
+                    meal_type=item.meal_type,
+                )
+            db.flush()
+        return history_item
 
     def search_for_user(
         self,
@@ -182,6 +356,8 @@ class UserFoodHistoryService:
             serving_unit="g" if serving_size is not None else None,
             times_logged=item.times_logged,
             last_logged_at=item.last_logged_at,
+            is_favourite=bool(item.is_favourite),
+            meal_type=item.meal_type,
             nutrients=FoodNutrients(
                 calories_per_100g=self._per_100g(item.calories, serving_size, quantity),
                 protein_per_100g=self._per_100g(item.protein, serving_size, quantity),
@@ -197,6 +373,21 @@ class UserFoodHistoryService:
                 sugar_per_serving=self._as_float(item.sugar),
             ),
         )
+
+    @staticmethod
+    def _is_favourite_name(
+        db: Session, *, user_id: int, normalized_name: str
+    ) -> bool:
+        return (
+            db.scalar(
+                select(func.count(UserFoodItem.user_food_item_id)).where(
+                    UserFoodItem.user_id == user_id,
+                    UserFoodItem.normalized_name == normalized_name,
+                    UserFoodItem.is_favourite.is_(True),
+                )
+            )
+            or 0
+        ) > 0
 
     @staticmethod
     def normalize_name(value: str | None) -> str:

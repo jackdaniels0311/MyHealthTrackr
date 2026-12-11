@@ -427,8 +427,13 @@ class FoodSearchResult(BaseModel):
     serving_quantity: float | None = Field(default=None, ge=0, le=100000)
     serving_unit: str | None = Field(default=None, max_length=50)
     image_url: str | None = Field(default=None, max_length=2048)
-    times_logged: int | None = Field(default=None, ge=1, le=100000)
+    # 0 for a food starred from search that hasn't been logged yet.
+    times_logged: int | None = Field(default=None, ge=0, le=100000)
     last_logged_at: datetime | None = None
+    # Only set for foods from the user's own history.
+    is_favourite: bool | None = None
+    # The meal this history entry was last logged in.
+    meal_type: str | None = Field(default=None, max_length=100)
     nutrients: FoodNutrients = Field(default_factory=FoodNutrients)
 
 
@@ -507,6 +512,27 @@ class RecentFoodLogRequest(BaseModel):
     meal_type: str | None = Field(default=None, min_length=1, max_length=100)
     # Multiplies the remembered portion, e.g. 2 for a double helping.
     servings: float = Field(default=1, gt=0, le=100)
+
+
+class FavouriteFoodUpdate(BaseModel):
+    is_favourite: bool
+
+
+class FavouriteFoodCreate(BaseModel):
+    """A food starred from search before it has been logged, with the
+    portion that a one-tap log should use."""
+
+    meal_name: str = Field(min_length=1, max_length=255)
+    # The meal the food was starred from. Logging it can pick any meal.
+    meal_type: str = Field(min_length=1, max_length=100)
+    serving_size: int | None = Field(default=None, gt=0, le=100000)
+    quantity: float = Field(default=1, gt=0, le=1000)
+    calories: float | None = Field(default=None, ge=0, le=20000)
+    protein: float | None = Field(default=None, ge=0, le=2000)
+    carbs: float | None = Field(default=None, ge=0, le=2000)
+    fat: float | None = Field(default=None, ge=0, le=1000)
+    fibre: float | None = Field(default=None, ge=0, le=1000)
+    sugar: float | None = Field(default=None, ge=0, le=2000)
 
 
 class DiaryCopyRequest(BaseModel):

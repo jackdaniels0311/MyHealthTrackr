@@ -16,6 +16,9 @@ from ..models import MealItem, User, UserFoodItem
 from ..schemas import (
     DiaryCopyRequest,
     DiaryCopyResult,
+    FavouriteFoodCreate,
+    FavouriteFoodUpdate,
+    FoodSearchResult,
     MealItemOut,
     QuickAddRequest,
     RecentFoodLogRequest,
@@ -100,6 +103,76 @@ def log_recent_food(
     db.commit()
     db.refresh(meal_item)
     return meal_item
+
+
+@router.get(
+    "/users/{user_id}/favourite-foods",
+    response_model=list[FoodSearchResult],
+)
+def list_favourite_foods(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Every food the user has starred, by name."""
+    enforce_user_scope(user_id, current_user)
+    return _food_history_service.favourites_for_user(db, user_id=user_id)
+
+
+@router.post(
+    "/users/{user_id}/favourite-foods",
+    response_model=FoodSearchResult,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_favourite_food(
+    user_id: int,
+    payload: FavouriteFoodCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Star a food from search, even one that hasn't been logged yet."""
+    enforce_user_scope(user_id, current_user)
+    meal_type = _require_calorie_meal_type(payload.meal_type)
+    history_item = _food_history_service.add_favourite(
+        db,
+        user_id=user_id,
+        meal_name=payload.meal_name,
+        meal_type=meal_type,
+        serving_size=payload.serving_size,
+        quantity=payload.quantity,
+        nutrients={field: getattr(payload, field) for field in NUTRIENT_FIELDS},
+    )
+    if history_item is None:
+        raise HTTPException(status_code=400, detail="That food can't be a favourite")
+    result = _food_history_service.to_search_result(history_item)
+    db.commit()
+    return result
+
+
+@router.put(
+    "/users/{user_id}/recent-foods/{user_food_item_id}/favourite",
+    response_model=FoodSearchResult,
+)
+def set_favourite_food(
+    user_id: int,
+    user_food_item_id: int,
+    payload: FavouriteFoodUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Star or unstar a food from the recent foods list."""
+    enforce_user_scope(user_id, current_user)
+    history_item = _food_history_service.set_favourite(
+        db,
+        user_id=user_id,
+        user_food_item_id=user_food_item_id,
+        is_favourite=payload.is_favourite,
+    )
+    if history_item is None:
+        raise HTTPException(status_code=404, detail="Recent food not found")
+    result = _food_history_service.to_search_result(history_item)
+    db.commit()
+    return result
 
 
 @router.post(
