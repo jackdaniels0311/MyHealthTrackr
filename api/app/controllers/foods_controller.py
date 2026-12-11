@@ -88,8 +88,9 @@ def _search_all_sources(
     page_size: int,
     first_results: list[FoodSearchResult],
 ) -> list[FoodSearchResult]:
-    """first_results (the user's own foods), then UK generic foods, then
-    Open Food Facts products, without repeating a name."""
+    """first_results (the user's own foods), then UK generic foods that match
+    closely, then Open Food Facts products, then looser generic matches,
+    without repeating a name."""
     combined_results = list(first_results)
     seen_names = {
         _food_history_service.normalize_name(result.name) for result in combined_results
@@ -105,13 +106,15 @@ def _search_all_sources(
             combined_results.append(result)
             seen_names.add(normalized_name)
 
-    add(GenericFoodService().search(query, limit=_GENERIC_RESULTS_LIMIT))
+    generic_foods = GenericFoodService()
+    add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT, close_matches_only=True))
     if len(combined_results) >= page_size:
         return combined_results
 
     try:
         add(OpenFoodFactsService().search_products(query, page_size=page_size))
     except OpenFoodFactsError as exc:
+        add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
         if combined_results:
             # The user's own foods and generic foods still help while Open
             # Food Facts is down.
@@ -122,6 +125,8 @@ def _search_all_sources(
             detail=_SEARCH_UNAVAILABLE,
         ) from exc
 
+    # "Banana split" for "banana": useful, but after the bananas.
+    add(generic_foods.search(query, limit=_GENERIC_RESULTS_LIMIT))
     return combined_results
 
 

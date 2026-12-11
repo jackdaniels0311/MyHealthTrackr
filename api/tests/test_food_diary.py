@@ -292,7 +292,26 @@ class FoodSearchTests(ApiTestCase):
             [(r["name"], r["source"]) for r in response.json()],
             [("Bananas, flesh only", "uk_generic"), ("Banana chips", "open_food_facts")],
         )
-        self.generic.search.assert_called_once_with("banana", limit=3)
+        self.assertEqual(
+            self.generic.search.call_args_list,
+            [
+                mock.call("banana", limit=3, close_matches_only=True),
+                mock.call("banana", limit=3),
+            ],
+        )
+
+    def test_loose_generic_matches_come_after_products(self):
+        def generic_search(query, limit, close_matches_only=False):
+            close = [_result("Bananas, flesh only", source="uk_generic")]
+            loose = [_result("Banana split, homemade", source="uk_generic")]
+            return close if close_matches_only else close + loose
+
+        self.generic.search.side_effect = generic_search
+        self.off.search_products.return_value = [_result("Organic bananas")]
+
+        names = [r["name"] for r in self.client.get("/foods/search", params={"q": "banana"}).json()]
+
+        self.assertEqual(names, ["Bananas, flesh only", "Organic bananas", "Banana split, homemade"])
 
     def test_my_search_order_is_history_generic_then_products(self):
         meal = self.create_meal_log(self.create_food_log()["food_log_id"])

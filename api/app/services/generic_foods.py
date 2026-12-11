@@ -75,7 +75,11 @@ class GenericFoodService:
     def __init__(self, data_file: Path | None = None):
         self._data_file = data_file
 
-    def search(self, query: str, limit: int = 3) -> list[FoodSearchResult]:
+    def search(
+        self, query: str, limit: int = 3, *, close_matches_only: bool = False
+    ) -> list[FoodSearchResult]:
+        """close_matches_only keeps foods whose name starts with what was
+        typed: "Bananas, flesh only" for "banana", not "Banana split"."""
         query_words = set(_words(query))
         if not query_words or limit <= 0:
             return []
@@ -90,6 +94,8 @@ class GenericFoodService:
             # what was typed ("Eggs, ..." for "egg", not "Egg fu yung") wins.
             score = len(extra - _PREFERRED_WORDS) + 0.3 * len(extra & _PREFERRED_WORDS)
             if not food.head_words <= query_words:
+                if close_matches_only:
+                    continue
                 score += 2
             scored.append((score, len(food.name), food))
 

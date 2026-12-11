@@ -57,6 +57,12 @@ class GenericFoodServiceTests(unittest.TestCase):
             ["Eggs, chicken, whole, raw", "Egg fu yung"],
         )
 
+    def test_close_matches_only(self):
+        self.assertEqual(
+            [r.name for r in self.service.search("banana", close_matches_only=True)],
+            ["Bananas, flesh only"],
+        )
+
     def test_weighed_with_skin_rows_are_left_out(self):
         self.assertNotIn("13-002", [r.source_id for r in self.service.search("banana raw")])
 
