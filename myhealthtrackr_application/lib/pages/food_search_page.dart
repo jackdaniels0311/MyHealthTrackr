@@ -312,8 +312,9 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     }
 
     if (_results.isEmpty) {
+      // The chain card already says what to do.
+      if (chain != null) return chainCard;
       return <Widget>[
-        ...chainCard,
         _buildInfoCard(
           title: 'No results found...',
           message:
