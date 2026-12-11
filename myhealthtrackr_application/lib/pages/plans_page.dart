@@ -37,6 +37,7 @@ class _PlansPageState extends State<PlansPage> {
   String? _errorMessage;
   List<SavedMealData> _meals = const [];
   String _selectedMealType = MealLoggingService.calorieMealTypes.first;
+  _PlansTab _selectedPlansTab = _PlansTab.savedMeals;
 
   @override
   void didChangeDependencies() {
@@ -77,37 +78,15 @@ class _PlansPageState extends State<PlansPage> {
                       const SizedBox(height: 24),
                       _buildMealPlanSection(),
                       const SizedBox(height: 28),
-                      AppSectionHeader(
-                        title: 'Saved meals',
-                        action: TextButton.icon(
-                          onPressed: _openCreateMeal,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColours.primary,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: Text(
-                            'New meal',
-                            style: AppTextStyles.button.copyWith(
-                              fontSize: 14,
-                              color: AppColours.primary,
-                            ),
-                          ),
+                      _buildPlansTabBar(),
+                      const SizedBox(height: 16),
+                      if (_selectedPlansTab == _PlansTab.savedMeals)
+                        ..._buildSavedMealsTab()
+                      else
+                        FavouriteFoodsSection(
+                          key: _favouritesKey,
+                          showHeader: false,
                         ),
-                      ),
-                      if (_isLoading)
-                        _buildLoadingState()
-                      else if (_errorMessage != null)
-                        _buildErrorState()
-                      else if (_meals.isEmpty)
-                        _buildEmptyState()
-                      else ...[
-                        _buildMealTypeTabs(),
-                        const SizedBox(height: 16),
-                        ..._buildMealCards(_filteredMeals),
-                      ],
-                      const SizedBox(height: 28),
-                      FavouriteFoodsSection(key: _favouritesKey),
                     ],
                   ),
                 ),
@@ -118,6 +97,122 @@ class _PlansPageState extends State<PlansPage> {
         bottomNavigationBar: const AppBottomNav(current: AppTab.plans),
       ),
     );
+  }
+
+  /// Saved meals and Favourite foods share the space below Meal ideas.
+  Widget _buildPlansTabBar() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColours.secondary,
+        borderRadius: BorderRadius.circular(AppRadii.inner),
+        border: Border.all(color: AppColours.panelBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildPlansTabButton(
+              tab: _PlansTab.savedMeals,
+              label: 'Saved meals',
+              icon: AppIcons.restaurantMenuRounded,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _buildPlansTabButton(
+              tab: _PlansTab.favouriteFoods,
+              label: 'Favourite foods',
+              icon: Icons.star_rounded,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlansTabButton({
+    required _PlansTab tab,
+    required String label,
+    required IconData icon,
+  }) {
+    final isSelected = _selectedPlansTab == tab;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedPlansTab = tab),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColours.surfaceRaised
+                : AppColours.transparent,
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: isSelected ? AppColours.primary : AppColours.textSubtle,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.label.copyWith(
+                    color: isSelected
+                        ? AppColours.onDark
+                        : AppColours.textSubtle,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildSavedMealsTab() {
+    return [
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          onPressed: _openCreateMeal,
+          style: TextButton.styleFrom(
+            foregroundColor: AppColours.primary,
+            visualDensity: VisualDensity.compact,
+          ),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(
+            'New meal',
+            style: AppTextStyles.button.copyWith(
+              fontSize: 14,
+              color: AppColours.primary,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      if (_isLoading)
+        _buildLoadingState()
+      else if (_errorMessage != null)
+        _buildErrorState()
+      else if (_meals.isEmpty)
+        _buildEmptyState()
+      else ...[
+        _buildMealTypeTabs(),
+        const SizedBox(height: 16),
+        ..._buildMealCards(_filteredMeals),
+      ],
+    ];
   }
 
   Widget _buildTopBar() {
@@ -509,3 +604,5 @@ class _PlansPageState extends State<PlansPage> {
     AppSnack.success(context, message);
   }
 }
+
+enum _PlansTab { savedMeals, favouriteFoods }

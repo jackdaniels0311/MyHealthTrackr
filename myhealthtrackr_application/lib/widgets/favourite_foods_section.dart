@@ -14,7 +14,10 @@ import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
 /// The Plans page's list of every food the user has starred. Each one can be
 /// added to a meal today in two taps, or unstarred.
 class FavouriteFoodsSection extends StatefulWidget {
-  const FavouriteFoodsSection({super.key});
+  const FavouriteFoodsSection({super.key, this.showHeader = true});
+
+  /// Shows the "Favourite foods" title. Off when a tab already names it.
+  final bool showHeader;
 
   @override
   State<FavouriteFoodsSection> createState() => FavouriteFoodsSectionState();
@@ -73,7 +76,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppSectionHeader(title: 'Favourite foods'),
+        if (widget.showHeader) const AppSectionHeader(title: 'Favourite foods'),
         if (_isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
