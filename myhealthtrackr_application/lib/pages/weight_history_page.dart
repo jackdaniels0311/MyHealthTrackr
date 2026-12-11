@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/pages/log_weight_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/services/weight_history_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
@@ -46,6 +47,9 @@ class _WeightHistoryPageState extends State<WeightHistoryPage>
       );
       if (!mounted) return;
       setState(() => _entries = entries);
+      // With no weigh-ins Home falls back to the profile weight, so leave
+      // the widget to Home rather than blanking it here.
+      if (entries.isNotEmpty) HomeWidgetSync.instance.updateWeight(entries);
     } on ApiFailure catch (error) {
       if (!mounted) return;
       AppSnack.error(context, error.message);
