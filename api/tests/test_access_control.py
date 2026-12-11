@@ -96,6 +96,9 @@ USER_SCOPED_REQUESTS = {
     ("DELETE", "/users/{user_id}/water-entries/{water_entry_id}"): None,
     ("GET", "/users/{user_id}/trends"): None,
     ("GET", "/users/{user_id}/streak"): None,
+    ("GET", "/users/{user_id}/smart-goals"): None,
+    ("PUT", "/users/{user_id}/smart-goals"): {"enabled": False},
+    ("POST", "/users/{user_id}/smart-goals/reset"): None,
 }
 
 QUERY_PARAMS = {

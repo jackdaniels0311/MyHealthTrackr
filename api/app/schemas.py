@@ -245,6 +245,7 @@ class NutritionTargetsOut(BaseModel):
     weekly_goal_kg: float = Field(ge=-2.0, le=2.0)
     bmr_kcal: float = Field(ge=0, le=10000)
     tdee_kcal: float = Field(ge=0, le=20000)
+    tdee_correction_kcal: float = Field(default=0, ge=-10000, le=10000)
     calorie_adjustment_kcal: float = Field(ge=-5000, le=5000)
     recommended_calories_kcal: float = Field(ge=0, le=20000)
     recommended_protein_g: float = Field(ge=0, le=2000)
@@ -620,3 +621,49 @@ class StreakOut(BaseModel):
     longest_days: int
     logged_today: bool
     last_logged_day: date | None
+
+
+class GoalAdjustmentOut(BaseModel):
+    """One weekly smart-goals check."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    goal_adjustment_id: int
+    created_at: datetime
+    outcome: Literal["adjusted", "on_track", "reset"]
+    window_start: date
+    window_end: date
+    logged_days: int
+    weigh_in_days: int
+    average_intake_kcal: float
+    weekly_weight_change_kg: float
+    planned_weekly_change_kg: float
+    measured_tdee_kcal: float
+    formula_tdee_kcal: float
+    previous_correction_kcal: float
+    correction_kcal: float
+    previous_calories_kcal: float
+    new_calories_kcal: float
+
+
+class SmartGoalsOut(BaseModel):
+    """Whether smart goals are on, what they need, and what they've changed."""
+
+    enabled: bool
+    state: Literal["off", "needs_profile", "collecting", "active"]
+    correction_kcal: float
+    last_checked_at: datetime | None = None
+    next_check_at: datetime | None = None
+    weigh_in_days: int = 0
+    weigh_in_days_needed: int = 0
+    tracking_days: int = 0
+    tracking_days_needed: int = 0
+    logged_days: int = 0
+    logged_days_needed: int = 0
+    history: list[GoalAdjustmentOut] = Field(default_factory=list)
+
+
+class SmartGoalsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool

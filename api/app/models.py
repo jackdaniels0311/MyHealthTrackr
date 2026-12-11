@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -127,6 +128,10 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    goal_adjustments: Mapped[list["GoalAdjustment"]] = relationship(
+        "GoalAdjustment",
+        cascade="all, delete-orphan",
+    )
 
 
 class UserAvatar(Base):
@@ -185,6 +190,16 @@ class UserProfile(Base):
     activity_level: Mapped[str | None] = mapped_column(String(30), nullable=True)
     dietary_preferences: Mapped[str | None] = mapped_column(String(255), nullable=True)
     allergies: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    # Smart goals: nudge the calorie target each week from the user's real
+    # weight trend and logged intake. On unless the user turns it off.
+    adaptive_goals_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    # When smart goals last had enough data to make a decision.
+    adaptive_goals_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -303,6 +318,14 @@ class UserNutritionTarget(Base):
         Numeric(10, 2),
         nullable=False,
     )
+    # Smart goals' correction to the formula TDEE, already included in the
+    # recommended calories. 0 when smart goals are off or haven't run yet.
+    tdee_correction_kcal: Mapped[float] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -384,6 +407,44 @@ class WeightEntry(Base):
     )
 
     user: Mapped[User] = relationship("User", back_populates="weight_entries")
+
+
+class GoalAdjustment(Base):
+    """One weekly smart-goals check: what the data showed and what changed."""
+
+    __tablename__ = "goal_adjustments"
+
+    goal_adjustment_id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    window_start: Mapped[date] = mapped_column(Date, nullable=False)
+    window_end: Mapped[date] = mapped_column(Date, nullable=False)
+    logged_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    weigh_in_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    average_intake_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    weekly_weight_change_kg: Mapped[float] = mapped_column(Numeric(6, 3), nullable=False)
+    planned_weekly_change_kg: Mapped[float] = mapped_column(Numeric(4, 2), nullable=False)
+    measured_tdee_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    formula_tdee_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    previous_correction_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    correction_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    previous_calories_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    new_calories_kcal: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    # "adjusted", "on_track" or "reset".
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+        index=True,
+    )
 
 
 class WaterEntry(Base):
