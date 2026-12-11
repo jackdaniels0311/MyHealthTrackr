@@ -462,6 +462,16 @@ class FoodLookupResult(FoodSearchResult):
     pass
 
 
+class RestaurantChainInfo(BaseModel):
+    name: str
+    nutrition_url: str
+
+
+class RestaurantChainMatch(BaseModel):
+    # The chain the search names, or null.
+    chain: RestaurantChainInfo | None = None
+
+
 class MealPlanIngredient(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     quantity: float = Field(ge=0, le=100000)

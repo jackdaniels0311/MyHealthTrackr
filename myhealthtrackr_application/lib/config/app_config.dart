@@ -52,6 +52,9 @@ class AppConfig {
   static Uri foodSearchUri(String query, {int pageSize = 10}) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/foods/search',
   ).replace(queryParameters: {'q': query, 'page_size': '$pageSize'});
+  static Uri restaurantChainUri(String query) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/foods/restaurant-chain',
+  ).replace(queryParameters: {'q': query});
   static Uri userFoodSearchUri(
     String query, {
     int pageSize = 10,

@@ -191,4 +191,37 @@ void main() {
       expect(product.barcode, '5000000000001');
     });
   });
+
+  group('restaurant chains and generic foods', () {
+    test('reads the chain a search names', () {
+      final chain = RestaurantChain.fromApi({
+        'chain': {'name': 'KFC', 'nutrition_url': 'https://www.kfc.co.uk/'},
+      });
+      expect(chain?.name, 'KFC');
+      expect(chain?.nutritionUrl.host, 'www.kfc.co.uk');
+    });
+
+    test('no chain, or an unsafe link, means no chain', () {
+      expect(RestaurantChain.fromApi({'chain': null}), isNull);
+      expect(RestaurantChain.fromApi(null), isNull);
+      expect(
+        RestaurantChain.fromApi({
+          'chain': {'name': 'KFC', 'nutrition_url': 'http://www.kfc.co.uk/'},
+        }),
+        isNull,
+      );
+    });
+
+    test('generic UK foods are labelled as such', () {
+      final product = FoodProduct.fromApi(
+        productJson(
+          source: 'uk_generic',
+          name: 'Bananas, flesh only',
+          brand: null,
+        ),
+      );
+      expect(product.isGenericFood, isTrue);
+      expect(product.subtitle, 'Generic food (UK)');
+    });
+  });
 }

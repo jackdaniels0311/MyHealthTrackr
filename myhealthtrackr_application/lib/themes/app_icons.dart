@@ -5,6 +5,7 @@ final class AppIcons {
 
   static const IconData alternateEmailRounded = Icons.alternate_email_rounded;
   static const IconData addRounded = Icons.add_rounded;
+  static const IconData openInNewRounded = Icons.open_in_new_rounded;
   static const IconData arrowBack = Icons.arrow_back;
   static const IconData arrowBackRounded = Icons.arrow_back_rounded;
   static const IconData badgeOutlined = Icons.badge_outlined;
