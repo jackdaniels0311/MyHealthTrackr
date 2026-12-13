@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
+import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 
 const _oats = FoodProduct(
@@ -25,6 +26,55 @@ const _noServing = FoodProduct(
   source: 'open_food_facts',
   nutrients: FoodProductNutrients(caloriesPer100g: 130),
 );
+
+const _cola = FoodProduct(
+  barcode: '789',
+  name: 'Cola',
+  sourceId: '789',
+  source: 'open_food_facts',
+  quantity: '330 ml',
+  servingSize: '1 can (330 ml)',
+  servingQuantity: 330,
+  servingUnit: 'ml',
+  nutrients: FoodProductNutrients(caloriesPer100g: 42, carbsPer100g: 10.6),
+);
+
+const _juice = FoodProduct(
+  barcode: '790',
+  name: 'Orange juice',
+  sourceId: '790',
+  source: 'open_food_facts',
+  quantity: '1 l',
+  nutrients: FoodProductNutrients(caloriesPer100g: 44),
+);
+
+Future<void> _pumpEdit(WidgetTester tester, DiaryMealItem item) async {
+  tester.view.physicalSize = const Size(1179, 2556);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final split = FoodProduct.splitLoggedName(item.name);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: AddFoodSheet(
+          product: FoodProduct(
+            barcode: 'diary-1',
+            name: split.name,
+            brand: split.brand,
+            sourceId: '1',
+            source: 'diary',
+            servingSize: item.servingSize == null
+                ? null
+                : '${item.servingSize}',
+            apiUnit: item.unit.suffix,
+          ),
+          initialMealType: item.mealType,
+          editing: item,
+        ),
+      ),
+    ),
+  );
+}
 
 Future<void> _pump(WidgetTester tester, FoodProduct product) async {
   tester.view.physicalSize = const Size(1179, 2556);
@@ -102,5 +152,82 @@ void main() {
       ),
     );
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('drinks use their serving in ml', (tester) async {
+    await _pump(tester, _cola);
+
+    expect(find.text('Servings of 330ml'), findsOneWidget);
+    expect(find.text('Millilitres'), findsOneWidget);
+    expect(find.text('330ml'), findsOneWidget);
+    expect(find.text('139'), findsOneWidget); // 330ml of 42 kcal/100ml
+    expect(find.text('1 serving: 1 can (330 ml)'), findsOneWidget);
+
+    await tester.tap(find.text('Millilitres'));
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '330'), findsOneWidget);
+    expect(find.text('500ml'), findsOneWidget);
+  });
+
+  testWidgets('a drink without a serving starts at a 250ml glass', (
+    tester,
+  ) async {
+    await _pump(tester, _juice);
+
+    expect(find.text('Millilitres'), findsNothing);
+    expect(find.widgetWithText(TextField, '250'), findsOneWidget);
+    expect(find.text('110'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '275'), findsOneWidget);
+  });
+
+  testWidgets('a diary item opens at its logged portion', (tester) async {
+    await _pumpEdit(
+      tester,
+      const DiaryMealItem(
+        id: 1,
+        mealLogId: 1,
+        mealType: 'Lunch',
+        name: 'Cola (Brand)',
+        servingSize: 330,
+        unit: FoodUnit.millilitres,
+        quantity: 2,
+        calories: 278,
+      ),
+    );
+
+    expect(find.text('Cola'), findsOneWidget);
+    expect(find.text('Brand • In Lunch'), findsOneWidget);
+    expect(find.text('Servings of 330ml'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '2'), findsOneWidget);
+    expect(find.text('278'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('Remove from diary'), findsOneWidget);
+
+    await tester.tap(find.text('1'));
+    await tester.pump();
+    expect(find.text('139'), findsOneWidget);
+  });
+
+  testWidgets('a calories-only diary item scales by servings', (tester) async {
+    await _pumpEdit(
+      tester,
+      const DiaryMealItem(
+        id: 2,
+        mealLogId: 1,
+        mealType: 'Snacks',
+        name: 'Quick add',
+        quantity: 1,
+        calories: 200,
+      ),
+    );
+
+    expect(find.text('Grams'), findsNothing);
+    expect(find.text('200'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pump();
+    expect(find.text('300'), findsOneWidget);
   });
 }

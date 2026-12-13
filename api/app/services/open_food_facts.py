@@ -10,6 +10,7 @@ from typing import Any
 from urllib import error, parse, request
 
 from ..schemas import FoodLookupResult, FoodNutrients, FoodSearchResult
+from .food_units import measure_unit, pack_size, parse_amount
 
 _OPEN_FOOD_FACTS_API_BASE = "https://world.openfoodfacts.org"
 # Search-a-licious, the full-text search Open Food Facts recommends for new
@@ -29,6 +30,9 @@ _PRODUCT_FIELDS = ",".join(
         "serving_size",
         "serving_quantity",
         "serving_quantity_unit",
+        "product_quantity",
+        "product_quantity_unit",
+        "categories_tags",
         "image_front_small_url",
         "image_small_url",
         "nutriments",
@@ -318,6 +322,7 @@ class OpenFoodFactsService:
         image_url = self._read_str(product.get("image_front_small_url")) or self._read_str(
             product.get("image_small_url")
         )
+        unit = measure_unit(product)
 
         return {
             "source": "open_food_facts",
@@ -327,8 +332,10 @@ class OpenFoodFactsService:
             "brand": self._read_brands(product.get("brands")),
             "quantity": self._read_str(product.get("quantity")),
             "serving_size": self._read_str(product.get("serving_size")),
-            "serving_quantity": self._read_float(product.get("serving_quantity")),
-            "serving_unit": self._read_str(product.get("serving_quantity_unit")),
+            "serving_quantity": self._serving_quantity(product, unit),
+            "serving_unit": unit,
+            "unit": unit,
+            "pack_size": pack_size(product, unit),
             "image_url": image_url,
             "nutrients": FoodNutrients(
                 calories_per_100g=self._read_float(
@@ -379,6 +386,22 @@ class OpenFoodFactsService:
                 continue
 
         return results
+
+    def _serving_quantity(self, product: dict[str, Any], unit: str) -> float | None:
+        """One serving in [unit], from the numeric field or else the label
+        text, such as 330 for "1 can (330 ml)". Implausible values, such as 0
+        for "1 portion", are dropped so the app falls back to a default."""
+        value = self._read_float(product.get("serving_quantity"))
+        own_unit = self._read_str(product.get("serving_quantity_unit"))
+        if value is not None and own_unit is not None:
+            parsed = parse_amount(f"{value} {own_unit}")
+            value = parsed[0] if parsed and parsed[1] == unit else None
+        if value is None or value <= 0:
+            parsed = parse_amount(self._read_str(product.get("serving_size")))
+            value = parsed[0] if parsed and parsed[1] == unit else None
+        if value is None or value < 1 or value > 2000:
+            return None
+        return round(value, 1)
 
     def _read_brands(self, value: Any) -> str | None:
         if isinstance(value, list):

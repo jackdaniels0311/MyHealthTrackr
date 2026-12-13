@@ -43,9 +43,11 @@ class MealLoggingService {
     required String mealType,
     required String servingSize,
     required double servingQuantity,
+    FoodUnit? servingUnit,
     DateTime? logDate,
   }) async {
     final normalizedMealType = normalizeMealTypeOrThrow(mealType);
+    final unitValue = (servingUnit ?? product.unit).apiValue;
     // The selected diary date controls which FoodLog bucket owns the meal.
     // That is what lets the app support logging against previous days.
     final targetDate = logDate ?? DateTime.now();
@@ -60,6 +62,7 @@ class MealLoggingService {
           ? '${product.name} (${product.brand!.trim()})'
           : product.name,
       'serving_size': servingSizeValue,
+      'serving_unit': ?unitValue,
       'quantity': servingQuantity,
       'calories': nutrients.calories,
       'protein': nutrients.protein,
@@ -95,6 +98,7 @@ class MealLoggingService {
           'meal_type': normalizedMealType,
           'name': itemBody['meal_name'],
           'serving_size': servingSizeValue,
+          'serving_unit': unitValue,
           'quantity': servingQuantity,
           'calories': nutrients.calories,
           'protein': nutrients.protein,
@@ -141,11 +145,14 @@ class MealLoggingService {
     }
   }
 
+  /// Saves a new portion or meal for [item]. A null [servingSize] keeps an
+  /// item that was logged without one (a quick-add of calories) unsized, and
+  /// scales its totals by the change in [servingQuantity].
   Future<void> updateMealItem({
     required AuthSession session,
     required DiaryMealItem item,
     required String mealType,
-    required String servingSize,
+    required String? servingSize,
     required double servingQuantity,
     DateTime? logDate,
   }) async {
@@ -165,11 +172,12 @@ class MealLoggingService {
       mealLoggedAt: targetDate,
     );
 
-    final nutrients = item.resolveNutrientsForServingSize(
-      servingSize,
-      servingQuantity,
-    );
-    final servingSizeValue = _parseServingSizeToInt(servingSize);
+    final nutrients = servingSize == null
+        ? item.scaledTo(servingQuantity)
+        : item.resolveNutrientsForServingSize(servingSize, servingQuantity);
+    final servingSizeValue = servingSize == null
+        ? item.servingSize
+        : _parseServingSizeToInt(servingSize);
 
     final response = await _apiClient.putJson(
       AppConfig.userMealItemUri(userId, item.id),
@@ -178,6 +186,7 @@ class MealLoggingService {
         'meal_log_id': mealLogId,
         'meal_name': item.name,
         'serving_size': servingSizeValue,
+        'serving_unit': item.unit.apiValue,
         'quantity': servingQuantity,
         'calories': nutrients.calories,
         'protein': nutrients.protein,
@@ -238,6 +247,7 @@ class MealLoggingService {
           'serving_size': servingSize == null
               ? null
               : DiaryMealItem.parseServingSizeGrams(servingSize)?.round(),
+          'serving_unit': product.unit.apiValue,
           'quantity': product.servingQuantity,
           'calories': nutrients.caloriesPerServing,
           'protein': nutrients.proteinPerServing,
@@ -781,6 +791,7 @@ class DiaryMealItem {
     this.mealGroupId,
     this.mealGroupName,
     Object? servingSize,
+    this.unit = FoodUnit.grams,
     this.quantity,
     this.calories,
     this.protein,
@@ -791,6 +802,9 @@ class DiaryMealItem {
     this.loggedAt,
     this.isPending = false,
   }) : _servingSize = servingSize;
+
+  /// What [servingSize] is measured in: ml for a drink.
+  final FoodUnit unit;
 
   /// An item logged offline that has not reached the server yet. It has no
   /// server id (its [id] is negative), so it can't be edited until it syncs.
@@ -809,6 +823,7 @@ class DiaryMealItem {
       mealType: mealType,
       name: name,
       servingSize: display['serving_size'],
+      unit: FoodUnit.fromApi(display['serving_unit']),
       quantity: _parseNullableDouble(display['quantity']),
       calories: _parseNullableDouble(display['calories']),
       protein: _parseNullableDouble(display['protein']),
@@ -869,6 +884,7 @@ class DiaryMealItem {
       mealGroupId: _parseNullableString(json['meal_group_id']),
       mealGroupName: _parseNullableString(json['meal_group_name']),
       servingSize: json['serving_size'],
+      unit: FoodUnit.fromApi(json['serving_unit']),
       quantity: _parseNullableDouble(json['quantity']),
       calories: _parseNullableDouble(json['calories']),
       protein: _parseNullableDouble(json['protein']),
@@ -880,28 +896,30 @@ class DiaryMealItem {
     );
   }
 
-  static double? parseServingSizeGrams(String servingSize) {
-    final normalized = servingSize.trim().toLowerCase();
-    if (normalized.isEmpty) return null;
-
-    final gramMatch = RegExp(r'(\d+(?:\.\d+)?)\s*g\b').firstMatch(normalized);
-    if (gramMatch != null) {
-      return double.tryParse(gramMatch.group(1)!);
-    }
-
-    if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(normalized)) {
-      return double.tryParse(normalized);
-    }
-
-    return null;
-  }
+  /// The amount in [servingSize], in g or ml (1 ml counts as 1 g).
+  static double? parseServingSizeGrams(String servingSize) =>
+      parseFoodAmount(servingSize)?.amount;
 
   String get defaultServingSize {
     final value = servingSize;
     if (value == null || value <= 0) {
       return '';
     }
-    return '${value}g';
+    return '$value${unit.suffix}';
+  }
+
+  /// The logged totals for [servingQuantity] servings instead of [quantity].
+  ResolvedFoodNutrients scaledTo(double servingQuantity) {
+    final logged = quantity == null || quantity! <= 0 ? 1.0 : quantity!;
+    final factor = servingQuantity / logged;
+    return ResolvedFoodNutrients(
+      calories: _scaleNullable(calories, factor),
+      protein: _scaleNullable(protein, factor),
+      carbs: _scaleNullable(carbs, factor),
+      fat: _scaleNullable(fat, factor),
+      fibre: _scaleNullable(fibre, factor),
+      sugar: _scaleNullable(sugar, factor),
+    );
   }
 
   ResolvedFoodNutrients get nutrientsPer100g {
@@ -985,7 +1003,7 @@ int _parseServingSizeToInt(String servingSize) {
   final grams = DiaryMealItem.parseServingSizeGrams(servingSize);
   if (grams == null || grams <= 0) {
     throw const ApiFailure(
-      'Please enter the serving size in grams, for example 30g.',
+      'Please enter the serving size as a number, for example 30.',
     );
   }
 

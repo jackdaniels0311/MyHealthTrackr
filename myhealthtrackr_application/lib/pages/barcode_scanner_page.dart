@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
@@ -309,15 +310,8 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -408,7 +402,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
               width: 260,
               height: 260,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadii.card),
                 border: Border.all(color: AppColours.primary, width: 3),
               ),
             ),
@@ -559,7 +553,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: AppColours.secondary,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           border: Border.all(color: AppColours.panelBorder),
         ),
         child: Column(

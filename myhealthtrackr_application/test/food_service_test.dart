@@ -224,4 +224,87 @@ void main() {
       expect(product.subtitle, 'Generic food (UK)');
     });
   });
+
+  group('units and default servings', () {
+    FoodProduct food({
+      String? servingSize,
+      double? servingQuantity,
+      String? servingUnit,
+      String? quantity,
+      String? unit,
+      double? packSize,
+      String source = 'open_food_facts',
+    }) => FoodProduct(
+      barcode: '1',
+      name: 'x',
+      sourceId: '1',
+      source: source,
+      servingSize: servingSize,
+      servingQuantity: servingQuantity,
+      servingUnit: servingUnit,
+      quantity: quantity,
+      apiUnit: unit,
+      packSize: packSize,
+    );
+
+    test('parses g, ml, cl and litres from label text', () {
+      expect(parseFoodAmount('1 can (330 ml)'), (
+        amount: 330.0,
+        unit: FoodUnit.millilitres,
+      ));
+      expect(parseFoodAmount('6 x 33cl')?.amount, 330);
+      expect(parseFoodAmount('1,5 L')?.amount, 1500);
+      expect(parseFoodAmount('1 bar (42.5 g)')?.unit, FoodUnit.grams);
+      expect(parseFoodAmount('75'), (amount: 75.0, unit: null));
+      expect(parseFoodAmount('1 portion'), isNull);
+    });
+
+    test('drinks are measured in ml', () {
+      expect(food(unit: 'ml').unit, FoodUnit.millilitres);
+      expect(food(servingUnit: 'ml').unit, FoodUnit.millilitres);
+      expect(food(servingSize: '250 ml').unit, FoodUnit.millilitres);
+      expect(food(quantity: '2 l').unit, FoodUnit.millilitres);
+      expect(food(quantity: '500 g').unit, FoodUnit.grams);
+      expect(food().unit, FoodUnit.grams);
+    });
+
+    test('the serving comes from the label, else a single drink', () {
+      expect(food(servingSize: '1 bar (45 g)').servingAmount, 45);
+      expect(food(servingSize: '1 bar (45 g)').servingLabel, '1 bar (45 g)');
+      expect(food(servingSize: '30g').servingLabel, isNull);
+      expect(
+        food(servingSize: '1 portion', servingQuantity: 30).servingAmount,
+        30,
+      );
+      // Open Food Facts uses 0 for a serving it couldn't measure.
+      expect(
+        food(servingSize: '1 portion', servingQuantity: 0).servingAmount,
+        isNull,
+      );
+      final can = food(quantity: '330 ml');
+      expect(can.servingAmount, 330);
+      expect(can.servingLabel, 'The whole bottle or can');
+      expect(food(quantity: '6 x 330ml').servingAmount, 330);
+      expect(food(quantity: '2 l').servingAmount, isNull);
+      // A small food pack could as well be a jar of spice.
+      expect(food(quantity: '45 g').servingAmount, isNull);
+    });
+
+    test('foods without a serving start at a glass or 100 g', () {
+      expect(food(unit: 'ml').fallbackAmount, 250);
+      expect(food().fallbackAmount, 100);
+    });
+
+    test('history foods keep the unit they were logged in', () {
+      final cola = FoodProduct.fromApi({
+        ...productJson(source: 'user_history', name: 'Cola'),
+        'serving_size': '330ml',
+        'serving_quantity': 2,
+        'serving_unit': 'ml',
+        'unit': 'ml',
+      });
+      expect(cola.unit, FoodUnit.millilitres);
+      expect(cola.servingAmount, 330);
+    });
+  });
 }

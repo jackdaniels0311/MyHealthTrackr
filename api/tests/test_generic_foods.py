@@ -17,6 +17,10 @@ ROWS = """food_code,name,group,calories,protein,carbs,fat,fibre,sugar
 16-002,"Eggs, chicken, whole, raw",CA,131,12.6,0,9,,
 14-001,"Rice, white, basmati, boiled",AA,124,2.8,27,0.4,0.6,0
 15-001,"Broken row",AA,,1,1,1,,
+17-001,"Milk, semi-skimmed, pasteurised, average",BAH,46,3.5,4.7,1.7,0,4.7
+17-002,"Drinking chocolate, powder",PAA,365,5.5,77,6,,73
+17-003,"Blackcurrant juice drink/squash, undiluted",PCC,90,0,23,0,,23
+17-004,"Lager, standard",QA,29,0.3,1.4,0,,0
 """
 
 
@@ -73,6 +77,28 @@ class GenericFoodServiceTests(unittest.TestCase):
 
     def test_rows_without_calories_are_skipped(self):
         self.assertEqual(self.service.search("broken row"), [])
+
+    def test_everyday_foods_get_a_typical_portion_in_grams(self):
+        banana = self.service.search("banana", limit=1)[0]
+        self.assertEqual(banana.unit, "g")
+        self.assertEqual(banana.serving_quantity, 100)
+        self.assertEqual(banana.serving_size, "1 medium banana (100 g)")
+        rice = self.service.search("rice", limit=1)[0]
+        self.assertIsNone(rice.serving_quantity)
+        self.assertEqual(rice.unit, "g")
+
+    def test_drinks_are_measured_in_ml(self):
+        milk = self.service.search("semi skimmed milk", limit=1)[0]
+        self.assertEqual((milk.unit, milk.serving_quantity), ("ml", 200))
+        lager = self.service.search("lager", limit=1)[0]
+        self.assertEqual((lager.unit, lager.serving_quantity), ("ml", 568))
+        squash = self.service.search("blackcurrant squash", limit=1)[0]
+        self.assertEqual((squash.unit, squash.serving_quantity), ("ml", 50))
+
+    def test_drink_powders_stay_in_grams(self):
+        powder = self.service.search("drinking chocolate powder", limit=1)[0]
+        self.assertEqual(powder.unit, "g")
+        self.assertIsNone(powder.serving_quantity)
 
     def test_missing_data_file_means_no_results(self):
         service = GenericFoodService(data_file=Path("/nonexistent/foods.csv"))

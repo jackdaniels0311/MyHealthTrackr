@@ -13,6 +13,9 @@ from app.core.auth import get_current_user
 from app.database.session import Base, get_db
 from app.main import app
 from app.models import FoodLog, MealItem, MealLog, User, UserFoodItem
+from app.services.user_food_history import UserFoodHistoryService
+
+_food_history_service = UserFoodHistoryService()
 
 
 YESTERDAY = date(2026, 12, 8)
@@ -154,6 +157,38 @@ class QuickLoggingTests(unittest.TestCase):
         self.assertEqual(response.json()["calories"], 210)
         self.assertEqual(response.json()["quantity"], 2)
         self.assertEqual(self._items_for(TODAY)[0][1], "Lunch")
+
+    def test_drinks_keep_ml_in_history_relogs_and_copies(self):
+        logged = self._log_item(
+            YESTERDAY, "Lunch", "Cola", serving_size=330, serving_unit="ml",
+            quantity=1, calories=139,
+        )
+        self.assertEqual(logged["serving_unit"], "ml")
+        history = self._history_item("Cola", "Lunch")
+        self.assertEqual(history.serving_unit, "ml")
+
+        cola = _food_history_service.to_search_result(history)
+        self.assertEqual((cola.serving_size, cola.unit), ("330ml", "ml"))
+
+        relog = self.client.post(
+            f"/users/1/recent-foods/{history.user_food_item_id}/log",
+            json={"log_date": f"{TODAY}T12:00:00"},
+        )
+        self.assertEqual(relog.json()["serving_unit"], "ml")
+
+        copied = self.client.post(
+            "/users/1/diary/copy",
+            json={"source_day": str(YESTERDAY), "target_day": "2026-12-10"},
+        )
+        self.assertEqual(copied.status_code, 201, copied.text)
+        self.assertEqual(self._items_for(date(2026, 12, 10))[0][0].serving_unit, "ml")
+
+    def test_grams_are_stored_as_no_unit(self):
+        logged = self._log_item(
+            YESTERDAY, "Lunch", "Toast", serving_size=36, serving_unit="g", calories=90,
+        )
+        self.assertIsNone(logged["serving_unit"])
+        self.assertIsNone(self._history_item("Toast", "Lunch").serving_unit)
 
     def test_recent_food_of_another_user_is_not_found(self):
         self._log_item(YESTERDAY, "Lunch", "Soup", calories=200)

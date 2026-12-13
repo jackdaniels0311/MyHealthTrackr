@@ -64,6 +64,8 @@ def create_meal_item(
     )
     data["serving_size"] = serving_size
     data["quantity"] = quantity
+    # Grams are the default, so only ml is stored.
+    data["serving_unit"] = "ml" if payload.serving_unit == "ml" else None
 
     meal_item = MealItem(**data)
     db.add(meal_item)
@@ -115,6 +117,8 @@ def update_meal_item(
             data["serving_size"] = serving_size
         if "quantity" in data:
             data["quantity"] = quantity
+    if "serving_unit" in data:
+        data["serving_unit"] = "ml" if data["serving_unit"] == "ml" else None
     new_meal_log_id = data.get("meal_log_id")
     new_meal_log = None
     if new_meal_log_id is not None:

@@ -2,6 +2,61 @@ import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
 
+/// What a food is measured in. Drinks are labelled per 100 ml and logged in
+/// ml; everything else in grams. 1 ml counts as 1 g in the maths, as it does
+/// on Open Food Facts, so only the label changes.
+enum FoodUnit {
+  grams('g', 'Grams'),
+  millilitres('ml', 'Millilitres');
+
+  const FoodUnit(this.suffix, this.label);
+
+  /// "g" or "ml", as shown after an amount.
+  final String suffix;
+  final String label;
+
+  bool get isLiquid => this == FoodUnit.millilitres;
+
+  /// The unit the API names, such as "ml". Anything else is grams.
+  static FoodUnit fromApi(Object? value) {
+    final text = value?.toString().trim().toLowerCase();
+    return text == 'ml' || text == 'cl' || text == 'l'
+        ? FoodUnit.millilitres
+        : FoodUnit.grams;
+  }
+
+  /// The value the API stores: "ml" for drinks, null for grams.
+  String? get apiValue => isLiquid ? 'ml' : null;
+}
+
+/// An amount read from label text such as "1 can (330 ml)", "6 x 33cl",
+/// "45g" or a bare "75", in g or ml. A bare number has no unit of its own.
+({double amount, FoodUnit? unit})? parseFoodAmount(String? text) {
+  final normalized = text?.trim().toLowerCase().replaceAll(',', '.');
+  if (normalized == null || normalized.isEmpty) return null;
+  final match = RegExp(
+    r'(\d+(?:\.\d+)?)\s*(ml|cl|dl|l|litres?|liters?|kg|mg|g)\b',
+  ).firstMatch(normalized);
+  if (match != null) {
+    final value = double.tryParse(match.group(1)!);
+    if (value == null) return null;
+    return switch (match.group(2)!) {
+      'ml' => (amount: value, unit: FoodUnit.millilitres),
+      'cl' => (amount: value * 10, unit: FoodUnit.millilitres),
+      'dl' => (amount: value * 100, unit: FoodUnit.millilitres),
+      'kg' => (amount: value * 1000, unit: FoodUnit.grams),
+      'mg' => (amount: value / 1000, unit: FoodUnit.grams),
+      'g' => (amount: value, unit: FoodUnit.grams),
+      _ => (amount: value * 1000, unit: FoodUnit.millilitres),
+    };
+  }
+  if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(normalized)) {
+    final value = double.tryParse(normalized);
+    return value == null ? null : (amount: value, unit: null);
+  }
+  return null;
+}
+
 class FoodProductNutrients {
   const FoodProductNutrients({
     this.caloriesPer100g,
@@ -95,6 +150,8 @@ class FoodProduct {
     this.servingSize,
     this.servingQuantity,
     this.servingUnit,
+    this.apiUnit,
+    this.packSize,
     this.imageUrl,
     this.timesLogged,
     this.lastLoggedAt,
@@ -112,6 +169,12 @@ class FoodProduct {
   final String? servingSize;
   final double? servingQuantity;
   final String? servingUnit;
+
+  /// "ml" or "g" as the API worked it out, or null from an older API.
+  final String? apiUnit;
+
+  /// One item of the pack in [unit], such as 330 for a can.
+  final double? packSize;
   final String? imageUrl;
   final int? timesLogged;
   final DateTime? lastLoggedAt;
@@ -144,6 +207,8 @@ class FoodProduct {
       servingSize: _readNullableString(json['serving_size']),
       servingQuantity: _readNullableDouble(json['serving_quantity']),
       servingUnit: _readNullableString(json['serving_unit']),
+      apiUnit: _readNullableString(json['unit']),
+      packSize: _readNullableDouble(json['pack_size']),
       imageUrl: _readNullableString(json['image_url']),
       timesLogged: _readNullableInt(json['times_logged']),
       lastLoggedAt: _readNullableDateTime(json['last_logged_at']),
@@ -156,6 +221,90 @@ class FoodProduct {
   }
 
   bool get isQuickAdd => source == 'user_history';
+
+  /// A single drink rarely comes bigger than this; a bigger bottle holds
+  /// several glasses. Food packs aren't used as a portion, since a small
+  /// pack can as well be a jar of spice as a bag of crisps.
+  static const double maxSingleDrinkMl = 750;
+
+  /// What this food is measured in: ml for drinks, g for everything else.
+  /// Taken from the API when it says, else from the serving and pack text.
+  FoodUnit get unit {
+    if (apiUnit != null) return FoodUnit.fromApi(apiUnit);
+    final ownUnit = servingUnit?.trim().toLowerCase();
+    if (ownUnit == 'ml' || ownUnit == 'cl' || ownUnit == 'l') {
+      return FoodUnit.millilitres;
+    }
+    if (ownUnit == 'g') return FoodUnit.grams;
+    return parseFoodAmount(servingSize)?.unit ??
+        parseFoodAmount(quantity)?.unit ??
+        FoodUnit.grams;
+  }
+
+  /// One serving in [unit], or null when the food has none. Comes from the
+  /// label's serving size, else for a drink a single can or bottle (330 ml
+  /// from "6 x 330ml"). A food from the history uses the portion
+  /// it was logged with.
+  double? get servingAmount => _serving()?.amount;
+
+  /// What one serving is on the label, such as "1 can (330 ml)", or "The
+  /// whole bottle or can" for a drink with no serving size. Null when the label just gives
+  /// an amount, such as "30g", or for a food from the history.
+  String? get servingLabel => _serving()?.label;
+
+  ({double amount, String? label})? _serving() {
+    final measure = unit;
+    bool plausible(double? value) =>
+        value != null && value >= 1 && value <= 2000;
+
+    if (isQuickAdd) {
+      final logged = parseFoodAmount(servingSize)?.amount;
+      return logged != null && logged > 0
+          ? (amount: logged, label: null)
+          : null;
+    }
+
+    final text = servingSize?.trim();
+    // "1 can (330 ml)" says more than "330 ml" does.
+    final descriptive =
+        text != null &&
+        RegExp(r'[a-z]{2,}', caseSensitive: false).hasMatch(
+          text.replaceAll(
+            RegExp(
+              r'\b(ml|cl|dl|g|kg|litres?|liters?)\b',
+              caseSensitive: false,
+            ),
+            '',
+          ),
+        );
+    final label = descriptive ? text : null;
+    final fromText = parseFoodAmount(text);
+    if (fromText != null &&
+        (fromText.unit == null || fromText.unit == measure) &&
+        plausible(fromText.amount)) {
+      return (amount: fromText.amount, label: label);
+    }
+    if (plausible(servingQuantity)) {
+      return (amount: servingQuantity!, label: label);
+    }
+
+    if (!measure.isLiquid) return null;
+    final pack = packSize ?? _packSizeFromQuantity(measure);
+    if (pack != null && pack >= 1 && pack <= maxSingleDrinkMl) {
+      return (amount: pack, label: 'The whole bottle or can');
+    }
+    return null;
+  }
+
+  /// Logged without a serving size, this much is a sensible start: a glass
+  /// for a drink, 100 g for anything else.
+  double get fallbackAmount => unit.isLiquid ? 250 : 100;
+
+  double? _packSizeFromQuantity(FoodUnit measure) {
+    final parsed = parseFoodAmount(quantity);
+    if (parsed == null || parsed.unit != measure) return null;
+    return parsed.amount;
+  }
 
   /// A plain food from the UK's CoFID list, such as "Bananas, flesh only".
   bool get isGenericFood => source == 'uk_generic';
@@ -176,6 +325,8 @@ class FoodProduct {
       servingSize: servingSize,
       servingQuantity: servingQuantity,
       servingUnit: servingUnit,
+      apiUnit: apiUnit,
+      packSize: packSize,
       imageUrl: imageUrl,
       timesLogged: timesLogged,
       lastLoggedAt: lastLoggedAt,
@@ -209,7 +360,9 @@ class FoodProduct {
       final splitName = _splitNameAndBrandFromLoggedName(name);
       return splitName.brand ?? '';
     }
-    if (isGenericFood) return 'Generic food (UK)';
+    if (isGenericFood) {
+      return unit.isLiquid ? 'Generic drink (UK)' : 'Generic food (UK)';
+    }
     if (brand != null && quantity != null) {
       return '$brand • $quantity';
     }
@@ -276,21 +429,9 @@ class FoodProduct {
     return resolveNutrientsForQuantity(servingQuantity);
   }
 
-  double? parseServingSizeGrams(String servingSize) {
-    final normalized = servingSize.trim().toLowerCase();
-    if (normalized.isEmpty) return null;
-
-    final gramMatch = RegExp(r'(\d+(?:\.\d+)?)\s*g\b').firstMatch(normalized);
-    if (gramMatch != null) {
-      return double.tryParse(gramMatch.group(1)!);
-    }
-
-    if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(normalized)) {
-      return double.tryParse(normalized);
-    }
-
-    return null;
-  }
+  /// The amount in [servingSize], in g or ml (1 ml counts as 1 g).
+  double? parseServingSizeGrams(String servingSize) =>
+      parseFoodAmount(servingSize)?.amount;
 }
 
 /// A UK restaurant chain named in a search, such as KFC for "kfc zinger".
@@ -367,7 +508,7 @@ class FoodService {
 
   /// Stars or unstars [product]. A food from the user's history is starred
   /// in every meal. A food from search that hasn't been logged yet is saved
-  /// with its default portion (one serving, or 100 g), so it can be logged in
+  /// with its default portion (one serving, else 100 g or a 250 ml glass), so it can be logged in
   /// one tap from then on; [mealType] is the meal it was starred from.
   /// Returns the food as the user's history now has it.
   Future<FoodProduct> setFavourite({
@@ -417,14 +558,9 @@ class FoodService {
     FoodProduct product,
     String? mealType,
   ) {
-    final servingGrams = product.servingSize == null
-        ? null
-        : product.parseServingSizeGrams(product.servingSize!);
-    final grams = servingGrams != null && servingGrams > 0
-        ? servingGrams
-        : 100.0;
+    final grams = product.servingAmount ?? product.fallbackAmount;
     final nutrients = product.resolveNutrientsForServingSize(
-      '${_trimNumber(grams)}g',
+      _trimNumber(grams),
       1,
     );
     final brand = product.brand?.trim();
@@ -437,6 +573,7 @@ class FoodService {
           : product.name,
       'meal_type': type != null && type.isNotEmpty ? type : 'Snacks',
       'serving_size': grams.round(),
+      'serving_unit': ?product.unit.apiValue,
       'quantity': 1,
       'calories': nutrients.calories,
       'protein': nutrients.protein,

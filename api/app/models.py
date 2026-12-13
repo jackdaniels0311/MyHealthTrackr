@@ -655,6 +655,8 @@ class UserFoodItem(Base):
     normalized_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     meal_type: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     serving_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # "ml" for drinks, else null for grams. serving_size is in this unit.
+    serving_unit: Mapped[str | None] = mapped_column(String(8), nullable=True)
     quantity: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     calories: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     protein: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
@@ -711,6 +713,8 @@ class MealItem(Base):
     )
     meal_group_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     serving_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # "ml" for drinks, else null for grams. serving_size is in this unit.
+    serving_unit: Mapped[str | None] = mapped_column(String(8), nullable=True)
     quantity: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     calories: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
     protein: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)

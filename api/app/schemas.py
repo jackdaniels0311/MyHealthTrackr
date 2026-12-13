@@ -40,6 +40,7 @@ WeeklyGoal = Literal[
 ]
 
 FoodSource = Literal["open_food_facts", "user_history", "uk_generic"]
+ServingUnit = Literal["g", "ml"]
 
 
 class AuthToken(BaseModel):
@@ -328,6 +329,8 @@ class MealItemBase(BaseModel):
     meal_log_id: int
     meal_name: str = Field(min_length=1, max_length=255)
     serving_size: int | None = Field(default=None, ge=0, le=100000)
+    # "ml" for drinks; null means grams.
+    serving_unit: ServingUnit | None = None
     quantity: float | None = Field(default=None, ge=0, le=100000)
     calories: float | None = Field(default=None, ge=0, le=100000)
     protein: float | None = Field(default=None, ge=0, le=100000)
@@ -346,6 +349,7 @@ class MealItemUpdate(BaseModel):
     meal_log_id: int | None = None
     meal_name: str | None = Field(default=None, min_length=1, max_length=255)
     serving_size: int | None = Field(default=None, ge=0, le=100000)
+    serving_unit: ServingUnit | None = None
     quantity: float | None = Field(default=None, ge=0, le=100000)
     calories: float | None = Field(default=None, ge=0, le=100000)
     protein: float | None = Field(default=None, ge=0, le=100000)
@@ -447,6 +451,12 @@ class FoodSearchResult(BaseModel):
     serving_size: str | None = Field(default=None, max_length=100)
     serving_quantity: float | None = Field(default=None, ge=0, le=100000)
     serving_unit: str | None = Field(default=None, max_length=50)
+    # What the food is measured in: "ml" for drinks, "g" for everything else.
+    unit: ServingUnit | None = None
+    # One item of the pack in [unit], such as 330 for a can or for each can
+    # of "6 x 330 ml". Used as the portion when the food has no serving size
+    # and the pack is a single portion.
+    pack_size: float | None = Field(default=None, ge=0, le=100000)
     image_url: str | None = Field(default=None, max_length=2048)
     # 0 for a food starred from search that hasn't been logged yet.
     times_logged: int | None = Field(default=None, ge=0, le=100000)
@@ -557,6 +567,7 @@ class FavouriteFoodCreate(BaseModel):
     # The meal the food was starred from. Logging it can pick any meal.
     meal_type: str = Field(min_length=1, max_length=100)
     serving_size: int | None = Field(default=None, gt=0, le=100000)
+    serving_unit: ServingUnit | None = None
     quantity: float = Field(default=1, gt=0, le=1000)
     calories: float | None = Field(default=None, ge=0, le=20000)
     protein: float | None = Field(default=None, ge=0, le=2000)

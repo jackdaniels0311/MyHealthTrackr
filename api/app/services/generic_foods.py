@@ -34,6 +34,94 @@ _IGNORED_WORDS = {"in", "with", "without", "and", "of", "unsalted", "water"}
 _EXCLUDED_PHRASES = ("weighed with",)
 
 
+# CoFID food groups that are drunk, so they are logged in ml: milks (BA..),
+# fruit juices (FC), coffee and tea (P, PAC), soft drinks (PC..), juices (PE)
+# and alcohol (Q..).
+_DRINK_GROUP_PREFIXES = ("BA", "FC", "PAC", "PC", "PE", "Q")
+_DRINK_GROUPS = {"BC", "P"}
+# ...except these, which are measured by weight.
+_DRY_DRINK_WORDS = ("powder", "dried", "condensed", "evaporated", "concentrate", "milkshake, thick")
+
+# A typical portion for everyday foods, as (name start, amount, label). The
+# first match wins, so the more specific names come first. Amounts follow the
+# Food Standards Agency's typical portion sizes, rounded.
+_PORTIONS: tuple[tuple[str, float, str], ...] = (
+    ("bananas", 100, "1 medium banana"),
+    ("apples, eating", 110, "1 medium apple"),
+    ("pears", 150, "1 medium pear"),
+    ("oranges", 160, "1 medium orange"),
+    ("satsumas", 70, "1 satsuma"),
+    ("clementines", 60, "1 clementine"),
+    ("kiwi", 60, "1 kiwi fruit"),
+    ("peaches", 110, "1 peach"),
+    ("plums", 55, "1 plum"),
+    ("grapes", 80, "a handful"),
+    ("strawberries", 80, "a handful"),
+    ("blueberries", 80, "a handful"),
+    ("raspberries", 80, "a handful"),
+    ("avocado", 75, "half an avocado"),
+    ("tomatoes", 85, "1 medium tomato"),
+    ("carrots", 80, "1 portion"),
+    ("broccoli", 80, "1 portion"),
+    ("peas", 80, "1 portion"),
+    ("eggs, chicken, white", 33, "white of 1 egg"),
+    ("eggs, chicken, yolk", 17, "yolk of 1 egg"),
+    ("eggs, chicken", 50, "1 medium egg"),
+    ("bread, pitta", 60, "1 pitta"),
+    ("bread, naan", 130, "1 naan"),
+    ("bread,", 36, "1 slice"),
+    ("butter", 10, "for 1 slice"),
+    ("cheese, cheddar", 30, "1 portion"),
+    ("yogurt", 125, "1 pot"),
+    ("porridge oats", 40, "1 bowl"),
+    ("rice, white, boiled", 180, "1 portion"),
+    ("rice, brown, boiled", 180, "1 portion"),
+    ("pasta, ", 230, "1 portion, cooked"),
+    ("potatoes, new", 175, "1 portion"),
+    ("chicken, breast", 130, "1 breast"),
+    # Drinks, in ml.
+    ("milk", 200, "a glass"),
+    ("beer", 568, "a pint"),
+    ("lager", 568, "a pint"),
+    ("cider", 568, "a pint"),
+    ("wine", 175, "a medium glass"),
+    ("spirits", 25, "a single measure"),
+    ("port", 50, "a glass"),
+    ("sherry", 50, "a glass"),
+    ("cola", 330, "a can"),
+    ("lemonade", 330, "a can"),
+    ("energy drink", 250, "a can"),
+    ("coffee, infusion", 260, "a mug"),
+    ("coffee, cappuccino", 260, "a mug"),
+    ("tea, ", 260, "a mug"),
+)
+# Undiluted squash is drunk a little at a time.
+_UNDILUTED_PORTION = (50.0, "for 1 glass, diluted")
+_DEFAULT_DRINK_PORTION = (250.0, "a glass")
+
+
+def _is_drink(group: str, name: str) -> bool:
+    lowered = name.lower()
+    if any(word in lowered for word in _DRY_DRINK_WORDS):
+        return False
+    if group in _DRINK_GROUPS or group.startswith(_DRINK_GROUP_PREFIXES):
+        return True
+    # Tea and coffee made up as drinks, among the powders in PAA.
+    return group == "PAA" and "infusion" in lowered
+
+
+def _portion(name: str, is_drink: bool) -> tuple[float, str] | None:
+    lowered = name.lower()
+    if "dried" in lowered or "powder" in lowered:
+        return None
+    if is_drink and "undiluted" in lowered:
+        return _UNDILUTED_PORTION
+    for start, amount, label in _PORTIONS:
+        if lowered.startswith(start):
+            return amount, label
+    return _DEFAULT_DRINK_PORTION if is_drink else None
+
+
 @dataclass(frozen=True)
 class _GenericFood:
     code: str
@@ -42,6 +130,7 @@ class _GenericFood:
     # The words before the first comma: "Eggs" in "Eggs, chicken, whole, raw".
     head_words: frozenset[str]
     nutrients: FoodNutrients
+    is_drink: bool = False
 
 
 def _stem(word: str) -> str:
@@ -132,6 +221,7 @@ class GenericFoodService:
                         name=name[:255],
                         words=tuple(_words(name)),
                         head_words=frozenset(_words(name.split(",")[0])),
+                        is_drink=_is_drink((row.get("group") or "").strip().upper(), name),
                         nutrients=FoodNutrients(
                             calories_per_100g=calories,
                             protein_per_100g=_float(row.get("protein")),
@@ -146,10 +236,18 @@ class GenericFoodService:
 
     @staticmethod
     def _to_result(food: _GenericFood) -> FoodSearchResult:
+        unit = "ml" if food.is_drink else "g"
+        portion = _portion(food.name, food.is_drink)
         return FoodSearchResult(
             source="uk_generic",
             source_id=food.code,
             barcode=f"cofid-{food.code}",
             name=food.name,
+            serving_size=(
+                f"{portion[1]} ({portion[0]:g} {unit})" if portion else None
+            ),
+            serving_quantity=portion[0] if portion else None,
+            serving_unit=unit if portion else None,
+            unit=unit,
             nutrients=food.nutrients.model_copy(),
         )

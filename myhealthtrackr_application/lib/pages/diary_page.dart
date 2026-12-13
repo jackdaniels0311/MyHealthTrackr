@@ -3,7 +3,7 @@ import 'package:myhealthtrackr/services/home_widget_sync.dart';
 import 'package:myhealthtrackr/widgets/quick_add_dialog.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/pages/barcode_scanner_page.dart';
-import 'package:myhealthtrackr/pages/edit_meal_item_page.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
@@ -699,7 +699,8 @@ class _DiaryPageState extends State<DiaryPage>
     final details = <String>[
       if (quantity != null)
         '${quantity == quantity.roundToDouble() ? quantity.toStringAsFixed(0) : quantity.toStringAsFixed(1)} ×',
-      if (servingSize != null && servingSize > 0) '${servingSize}g',
+      if (servingSize != null && servingSize > 0)
+        '$servingSize${item.unit.suffix}',
       if (item.isPending) 'Waiting to sync',
     ].join(' ');
     // Show the whole name, with the brand on its own line, instead of
@@ -1050,11 +1051,10 @@ class _DiaryPageState extends State<DiaryPage>
       );
       return;
     }
-    final result = await Navigator.of(context).push<EditMealItemResult>(
-      MaterialPageRoute<EditMealItemResult>(
-        builder: (context) =>
-            EditMealItemPage(item: item, logDate: _selectedDate),
-      ),
+    final result = await showEditMealItemSheet(
+      context,
+      item: item,
+      logDate: _selectedDate,
     );
 
     if (result == null || !mounted) return;

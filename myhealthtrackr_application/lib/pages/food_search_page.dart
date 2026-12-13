@@ -767,9 +767,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                               product.isQuickAdd &&
                                   product.nutrients.caloriesPerServing != null
                               ? product.lastPortionLabel
-                              : _formatCaloriesPer100g(
-                                  product.nutrients.caloriesPer100g,
-                                ),
+                              : _caloriesLabel(product),
                         ),
                       ],
                     ),
@@ -1105,9 +1103,26 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
     Navigator.of(context).pop(const FoodSearchSelection.openScanner());
   }
 
-  String _formatCaloriesPer100g(double? value) {
-    final calories = FoodService.formatCalories(value);
-    return '$calories per 100 g/ml';
+  /// "139 kcal per 330ml" for a food with a serving size, else per 100 g
+  /// or 100 ml.
+  String _caloriesLabel(FoodProduct product) {
+    final suffix = product.unit.suffix;
+    final serving = product.servingAmount;
+    if (serving != null) {
+      final amount = serving == serving.roundToDouble()
+          ? serving.toStringAsFixed(0)
+          : serving.toStringAsFixed(1);
+      final calories = product
+          .resolveNutrientsForServingSize(amount, 1)
+          .calories;
+      if (calories != null) {
+        return '${FoodService.formatCalories(calories.roundToDouble())} per $amount$suffix';
+      }
+    }
+    final calories = FoodService.formatCalories(
+      product.nutrients.caloriesPer100g,
+    );
+    return '$calories per 100$suffix';
   }
 
   Future<void> _loadQuickAddItems() async {

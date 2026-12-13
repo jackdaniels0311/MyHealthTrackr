@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/health/health_sync_service.dart';
@@ -175,15 +176,8 @@ class _LogWeightPageState extends State<LogWeightPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +189,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadii.inner),
                   color: AppColours.primary.withValues(alpha: 0.16),
                 ),
                 child: Icon(
@@ -239,7 +233,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
@@ -288,11 +282,11 @@ class _LogWeightPageState extends State<LogWeightPage> {
                 fontWeight: FontWeight.w700,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
                 borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
                 borderSide: BorderSide(color: AppColours.primary, width: 1.5),
               ),
             ),
@@ -309,7 +303,7 @@ class _LogWeightPageState extends State<LogWeightPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
       ),
       child: Column(
@@ -333,13 +327,13 @@ class _LogWeightPageState extends State<LogWeightPage> {
           const SizedBox(height: 18),
           InkWell(
             onTap: (_isSaving || _isDeleting) ? null : _pickRecordedDate,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadii.inner),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
                 color: AppColours.inputFill,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.inner),
                 border: Border.all(
                   color: AppColours.borderLight.withValues(alpha: 0.35),
                 ),
