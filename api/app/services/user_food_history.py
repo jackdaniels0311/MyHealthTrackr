@@ -88,6 +88,7 @@ class UserFoodHistoryService:
         history_item.meal_name = latest_item.meal_name.strip()
         history_item.meal_type = normalized_meal_type
         history_item.serving_size = latest_item.serving_size
+        history_item.serving_unit = latest_item.serving_unit
         history_item.quantity = latest_item.quantity
         history_item.calories = latest_item.calories
         history_item.protein = latest_item.protein
@@ -210,6 +211,7 @@ class UserFoodHistoryService:
         serving_size: int | None,
         quantity: float,
         nutrients: dict[str, float | None],
+        serving_unit: str | None = None,
     ) -> UserFoodItem | None:
         """Star a food from search. If the user has logged it before, that
         history entry is starred; otherwise a new one is kept with the given
@@ -245,6 +247,7 @@ class UserFoodHistoryService:
             normalized_name=normalized_name,
             meal_type=normalized_meal_type,
             serving_size=serving_size,
+            serving_unit=_stored_unit(serving_unit),
             quantity=quantity,
             times_logged=0,
             is_favourite=True,
@@ -345,15 +348,17 @@ class UserFoodHistoryService:
     def to_search_result(self, item: UserFoodItem) -> FoodSearchResult:
         serving_size = item.serving_size
         quantity = self._as_float(item.quantity) or 1.0
+        unit = "ml" if item.serving_unit == "ml" else "g"
 
         return FoodSearchResult(
             source="user_history",
             source_id=str(item.user_food_item_id),
             barcode=f"history-{item.user_food_item_id}",
             name=item.meal_name,
-            serving_size=f"{serving_size}g" if serving_size is not None else None,
+            serving_size=f"{serving_size}{unit}" if serving_size is not None else None,
             serving_quantity=quantity,
-            serving_unit="g" if serving_size is not None else None,
+            serving_unit=unit if serving_size is not None else None,
+            unit=unit,
             times_logged=item.times_logged,
             last_logged_at=item.last_logged_at,
             is_favourite=bool(item.is_favourite),
@@ -421,3 +426,8 @@ class UserFoodHistoryService:
             return None
 
         return self._as_float(total_value) * 100 / total_grams
+
+
+def _stored_unit(unit: str | None) -> str | None:
+    """Grams are the default, so only ml is stored."""
+    return "ml" if unit == "ml" else None

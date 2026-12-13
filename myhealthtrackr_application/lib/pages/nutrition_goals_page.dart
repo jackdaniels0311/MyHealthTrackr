@@ -413,7 +413,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -467,7 +467,7 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: _panelBorder),
       ),
       child: Column(
@@ -513,15 +513,8 @@ class _NutritionGoalsPageState extends State<NutritionGoalsPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: _panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowStrong,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

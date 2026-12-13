@@ -73,18 +73,55 @@ class AddFoodResult {
   final LogOutcome outcome;
 }
 
-/// Whether [product] has enough to work out a portion in grams, which the
-/// sheet needs. Quick-add calorie entries in the history have no grams.
+/// What happened to a diary item edited with [showEditMealItemSheet].
+enum EditMealItemResult { updated, deleted }
+
+/// Opens the same sheet for a food already in the diary, to change its
+/// amount or meal, or remove it.
+Future<EditMealItemResult?> showEditMealItemSheet(
+  BuildContext context, {
+  required DiaryMealItem item,
+  required DateTime logDate,
+}) {
+  final split = FoodProduct.splitLoggedName(item.name);
+  final size = item.servingSize;
+  return showModalBottomSheet<EditMealItemResult>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColours.secondary,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card)),
+    ),
+    builder: (_) => AddFoodSheet(
+      product: FoodProduct(
+        barcode: 'diary-${item.id}',
+        name: split.name,
+        brand: split.brand,
+        sourceId: '${item.id}',
+        source: 'diary',
+        servingSize: size != null && size > 0 ? '$size' : null,
+        apiUnit: item.unit.suffix,
+      ),
+      initialMealType: item.mealType,
+      logDate: logDate,
+      editing: item,
+    ),
+  );
+}
+
+/// Whether [product] has enough to work out a portion, which the sheet
+/// needs. Quick-add calorie entries in the history have no grams.
 bool canPickPortion(FoodProduct product) {
-  final size = product.servingSize;
-  final grams = size == null ? null : product.parseServingSizeGrams(size);
   final hasPer100g =
       product.nutrients.caloriesPer100g != null ||
       product.nutrients.proteinPer100g != null;
-  return (grams != null && grams > 0) || hasPer100g;
+  return (product.servingAmount ?? 0) > 0 || hasPer100g;
 }
 
-enum _Unit { servings, grams }
+/// Servings of the food's serving size, or a plain amount in g or ml.
+enum _Unit { servings, amount }
 
 class AddFoodSheet extends StatefulWidget {
   const AddFoodSheet({
@@ -92,11 +129,15 @@ class AddFoodSheet extends StatefulWidget {
     required this.product,
     this.initialMealType,
     this.logDate,
+    this.editing,
   });
 
   final FoodProduct product;
   final String? initialMealType;
   final DateTime? logDate;
+
+  /// The diary item being changed. Null when adding [product].
+  final DiaryMealItem? editing;
 
   @override
   State<AddFoodSheet> createState() => _AddFoodSheetState();
@@ -107,30 +148,47 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   late final TextEditingController _amountController;
   final FocusNode _amountFocus = FocusNode();
 
-  /// Grams in one serving, when the food has a serving size.
-  double? _servingGrams;
+  /// One serving in [_measure], when the food has a serving size.
+  double? _servingAmount;
   late _Unit _unit;
   late String _mealType;
   bool _isSaving = false;
+  bool _isDeleting = false;
 
   FoodProduct get _product => widget.product;
+  DiaryMealItem? get _editing => widget.editing;
+  bool get _isBusy => _isSaving || _isDeleting;
+
+  /// g for food, ml for drinks.
+  FoodUnit get _measure => _editing?.unit ?? _product.unit;
+
+  /// A diary item logged as calories only, with no size: it can only be
+  /// scaled by servings.
+  bool get _isUnsized => _editing != null && _servingAmount == null;
 
   @override
   void initState() {
     super.initState();
-    final size = _product.servingSize;
-    final grams = size == null ? null : _product.parseServingSizeGrams(size);
-    _servingGrams = grams != null && grams > 0 ? grams : null;
-
-    double amount;
-    if (_servingGrams != null) {
+    final editing = _editing;
+    final double amount;
+    if (editing != null) {
+      final size = editing.servingSize;
+      _servingAmount = size != null && size > 0 ? size.toDouble() : null;
       _unit = _Unit.servings;
-      // A food from the history starts at the portion logged last time.
-      amount = _product.isQuickAdd ? (_product.servingQuantity ?? 1) : 1;
-      if (amount <= 0) amount = 1;
+      final logged = editing.quantity;
+      amount = logged != null && logged > 0 ? logged : 1;
     } else {
-      _unit = _Unit.grams;
-      amount = 100;
+      final serving = _product.servingAmount;
+      _servingAmount = serving != null && serving > 0 ? serving : null;
+      if (_servingAmount != null) {
+        _unit = _Unit.servings;
+        // A food from the history starts at the portion logged last time.
+        final count = _product.isQuickAdd ? (_product.servingQuantity ?? 1) : 1;
+        amount = count > 0 ? count.toDouble() : 1;
+      } else {
+        _unit = _Unit.amount;
+        amount = _product.fallbackAmount;
+      }
     }
     _amountController = TextEditingController(text: _format(amount));
 
@@ -155,23 +213,37 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     return value;
   }
 
-  /// Total grams being logged, or null when the amount is not valid.
-  double? get _totalGrams {
+  /// Total g or ml being logged, or null when it isn't known.
+  double? get _totalAmount {
     final amount = _amount;
     if (amount == null) return null;
-    return _unit == _Unit.servings ? amount * _servingGrams! : amount;
+    if (_unit == _Unit.amount) return amount;
+    final serving = _servingAmount;
+    return serving == null ? null : amount * serving;
   }
 
   ResolvedFoodNutrients get _nutrients {
     final amount = _amount;
     if (amount == null) return const ResolvedFoodNutrients();
+    final editing = _editing;
+    if (editing != null) {
+      if (_isUnsized) return editing.scaledTo(amount);
+      return _unit == _Unit.servings
+          ? editing.resolveNutrientsForServingSize(
+              _format(_servingAmount!),
+              amount,
+            )
+          : editing.resolveNutrientsForServingSize(_format(amount), 1);
+    }
     return _unit == _Unit.servings
         ? _product.resolveNutrientsForServingSize(
-            _format(_servingGrams!),
+            _format(_servingAmount!),
             amount,
           )
         : _product.resolveNutrientsForServingSize(_format(amount), 1);
   }
+
+  double get _amountStep => _measure.isLiquid ? 25 : 10;
 
   void _setAmount(double value) {
     _amountController.text = _format(value);
@@ -183,13 +255,13 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
 
   void _step(int direction) {
     final current = _amount ?? 0;
-    final step = _unit == _Unit.servings ? 0.5 : 10.0;
+    final step = _unit == _Unit.servings ? 0.5 : _amountStep;
     final minimum = _unit == _Unit.servings ? 0.5 : 1.0;
     var next = current + step * direction;
-    if (direction > 0 && _unit == _Unit.grams) {
+    if (direction > 0 && _unit == _Unit.amount) {
       // Snap 37g up to 40g rather than 47g.
       next = ((current / step).floor() + 1) * step;
-    } else if (direction < 0 && _unit == _Unit.grams) {
+    } else if (direction < 0 && _unit == _Unit.amount) {
       next = ((current / step).ceil() - 1) * step;
     }
     if (next < minimum) next = minimum;
@@ -199,16 +271,16 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
 
   void _switchUnit(_Unit unit) {
     if (unit == _unit) return;
-    final grams = _totalGrams;
+    final total = _totalAmount;
     setState(() => _unit = unit);
-    if (grams == null) {
-      _setAmount(unit == _Unit.servings ? 1 : 100);
+    if (total == null) {
+      _setAmount(unit == _Unit.servings ? 1 : _product.fallbackAmount);
       return;
     }
-    if (unit == _Unit.grams) {
-      _setAmount(grams.roundToDouble());
+    if (unit == _Unit.amount) {
+      _setAmount(total.roundToDouble());
     } else {
-      final servings = (grams / _servingGrams! * 10).round() / 10;
+      final servings = (total / _servingAmount! * 10).round() / 10;
       _setAmount(servings <= 0 ? 0.5 : servings);
     }
   }
@@ -218,6 +290,13 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final nutrients = _nutrients;
     final visual = MealVisuals.forType(_mealType);
+    final editing = _editing;
+    final String buttonLabel;
+    if (editing == null) {
+      buttonLabel = _isSaving ? 'Adding…' : 'Add to $_mealType';
+    } else {
+      buttonLabel = _isSaving ? 'Saving…' : 'Save changes';
+    }
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -237,14 +316,14 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
               const SizedBox(height: 10),
               _buildAmountPicker(),
               const SizedBox(height: 22),
-              _buildSectionLabel('Meal'),
+              _buildSectionLabel(editing == null ? 'Meal' : 'Move to meal'),
               const SizedBox(height: 10),
               _buildMealPicker(),
               const SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _isSaving || _amount == null ? null : _add,
+                  onPressed: _isBusy || _amount == null ? null : _save,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColours.primary,
                     foregroundColor: AppColours.onPrimary,
@@ -261,15 +340,48 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                             color: AppColours.textMuted,
                           ),
                         )
-                      : Icon(visual.icon, size: 20),
+                      : Icon(
+                          editing == null ? visual.icon : Icons.check_rounded,
+                          size: 20,
+                        ),
                   label: Text(
-                    _isSaving ? 'Adding…' : 'Add to $_mealType',
+                    buttonLabel,
                     style: AppTextStyles.button.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
+              if (editing != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: _isBusy ? null : _delete,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColours.danger,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    icon: _isDeleting
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: AppColours.danger,
+                            ),
+                          )
+                        : const Icon(Icons.delete_outline_rounded, size: 20),
+                    label: Text(
+                      _isDeleting ? 'Removing…' : 'Remove from diary',
+                      style: AppTextStyles.button.copyWith(
+                        color: AppColours.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -278,9 +390,15 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   }
 
   Widget _buildHeader() {
+    final editing = _editing;
     final details = <String>[
-      if (_product.subtitle.trim().isNotEmpty) _product.subtitle.trim(),
-      if (_product.isFavourite) 'Favourite',
+      if (editing != null) ...[
+        if (_product.brand != null) _product.brand!,
+        'In ${editing.mealType}',
+      ] else ...[
+        if (_product.subtitle.trim().isNotEmpty) _product.subtitle.trim(),
+        if (_product.isFavourite) 'Favourite',
+      ],
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,14 +435,14 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
         AppRoundIconButton(
           icon: Icons.close_rounded,
           tooltip: 'Close',
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
         ),
       ],
     );
   }
 
   Widget _buildPreview(ResolvedFoodNutrients nutrients) {
-    final grams = _totalGrams;
+    final total = _totalAmount;
     final calories = nutrients.calories;
     final macros = <_Macro>[
       _Macro('Protein', nutrients.protein, AppColours.accentProtein),
@@ -381,11 +499,11 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                 ),
               ),
               const Spacer(),
-              if (grams != null)
+              if (total != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
-                    '${_format(grams.roundToDouble())}g',
+                    '${_format(total.roundToDouble())}${_measure.suffix}',
                     style: AppTextStyles.body.copyWith(
                       color: AppColours.textMuted,
                       fontSize: 15,
@@ -490,25 +608,29 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   }
 
   Widget _buildAmountPicker() {
-    final servingGrams = _servingGrams;
+    final servingAmount = _servingAmount;
+    final suffix = _measure.suffix;
     final presets = _unit == _Unit.servings
         ? const <double>[0.5, 1, 1.5, 2]
+        : _measure.isLiquid
+        ? const <double>[100, 250, 330, 500]
         : const <double>[50, 100, 150, 200];
     final amount = _amount;
+    final servingLabel = _editing == null ? _product.servingLabel : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (servingGrams != null) ...[
+        if (servingAmount != null) ...[
           _Segmented<_Unit>(
             value: _unit,
-            onChanged: _isSaving ? null : _switchUnit,
+            onChanged: _isBusy ? null : _switchUnit,
             options: [
               (
                 _Unit.servings,
-                'Servings of ${_format(servingGrams.roundToDouble())}g',
+                'Servings of ${_format(servingAmount.roundToDouble())}$suffix',
               ),
-              (_Unit.grams, 'Grams'),
+              (_Unit.amount, _measure.label),
             ],
           ),
           const SizedBox(height: 12),
@@ -518,14 +640,14 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             _StepButton(
               icon: Icons.remove_rounded,
               tooltip: 'Less',
-              onPressed: _isSaving ? null : () => _step(-1),
+              onPressed: _isBusy ? null : () => _step(-1),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
                 controller: _amountController,
                 focusNode: _amountFocus,
-                enabled: !_isSaving,
+                enabled: !_isBusy,
                 textAlign: TextAlign.center,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -546,15 +668,20 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                   filled: true,
                   fillColor: AppColours.inputFill,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  // The unit control above names servings; grams-only
-                  // foods have no control, so their unit shows here.
-                  suffixText: _unit == _Unit.grams ? 'g' : null,
+                  // The unit control above names servings; foods measured
+                  // only by weight or volume have no control, so their unit
+                  // shows here.
+                  suffixText: _unit == _Unit.amount
+                      ? suffix
+                      : (_isUnsized ? '×' : null),
                   suffixStyle: AppTextStyles.bodyMuted.copyWith(
                     color: AppColours.textMuted,
                     fontSize: 17,
                   ),
                   // Balances the suffix so the number stays centred.
-                  prefixText: _unit == _Unit.grams ? ' ' : null,
+                  prefixText: _unit == _Unit.amount || _isUnsized
+                      ? ' ' * suffix.length
+                      : null,
                   prefixStyle: AppTextStyles.bodyMuted.copyWith(fontSize: 17),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadii.inner),
@@ -574,7 +701,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             _StepButton(
               icon: Icons.add_rounded,
               tooltip: 'More',
-              onPressed: _isSaving ? null : () => _step(1),
+              onPressed: _isBusy ? null : () => _step(1),
             ),
           ],
         ),
@@ -587,9 +714,9 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                 child: _PresetChip(
                   label: _unit == _Unit.servings
                       ? _servingsLabel(presets[index])
-                      : '${_format(presets[index])}g',
+                      : '${_format(presets[index])}$suffix',
                   selected: amount == presets[index],
-                  onTap: _isSaving
+                  onTap: _isBusy
                       ? null
                       : () {
                           _amountFocus.unfocus();
@@ -601,28 +728,25 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             ],
           ],
         ),
-      ],
-    );
-  }
-
-  Widget _buildMealPicker() {
-    return Row(
-      children: [
-        for (
-          var index = 0;
-          index < MealLoggingService.mealTypes.length;
-          index++
-        ) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(
-            child: _MealOption(
-              mealType: MealLoggingService.mealTypes[index],
-              selected: MealLoggingService.mealTypes[index] == _mealType,
-              onTap: _isSaving
-                  ? null
-                  : () => setState(
-                      () => _mealType = MealLoggingService.mealTypes[index],
-                    ),
+        if (servingLabel != null && servingAmount != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            '1 serving: $servingLabel',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 13,
+            ),
+          ),
+        ],
+        if (_isUnsized) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Logged as calories only, so it changes by servings.',
+            style: AppTextStyles.bodyMuted.copyWith(
+              color: AppColours.textSubtle,
+              fontSize: 13,
             ),
           ),
         ],
@@ -630,36 +754,62 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     );
   }
 
-  Future<void> _add() async {
+  Widget _buildMealPicker() {
+    return MealTilePicker(
+      value: _mealType,
+      onChanged: _isBusy ? null : (meal) => setState(() => _mealType = meal),
+    );
+  }
+
+  /// The serving size and count to save, or null after telling the user
+  /// the amount is too small. A null size keeps an unsized item unsized.
+  ({String? size, double quantity})? _portionToSave() {
     final amount = _amount;
-    if (amount == null) return;
-    final String servingSize;
-    final double quantity;
+    if (amount == null) return null;
+    if (_isUnsized) return (size: null, quantity: amount);
     if (_unit == _Unit.servings) {
-      servingSize = _format(_servingGrams!);
-      quantity = amount;
-    } else {
-      final grams = amount.round();
-      if (grams <= 0) {
-        AppSnack.show(context, 'Enter at least 1g.');
-        return;
-      }
-      servingSize = '$grams';
-      quantity = 1;
+      return (size: _format(_servingAmount!), quantity: amount);
     }
+    final whole = amount.round();
+    if (whole <= 0) {
+      AppSnack.show(context, 'Enter at least 1${_measure.suffix}.');
+      return null;
+    }
+    return (size: '$whole', quantity: 1);
+  }
+
+  Future<void> _save() async {
+    final portion = _portionToSave();
+    if (portion == null) return;
 
     _amountFocus.unfocus();
     setState(() => _isSaving = true);
+    final editing = _editing;
     try {
-      final outcome = await AuthScope.of(context).withAuthenticatedSession((
-        session,
-      ) {
+      final auth = AuthScope.of(context);
+      if (editing != null) {
+        await auth.withAuthenticatedSession((session) {
+          return _mealLoggingService.updateMealItem(
+            session: session,
+            item: editing,
+            mealType: _mealType,
+            servingSize: portion.size,
+            servingQuantity: portion.quantity,
+            logDate: widget.logDate,
+          );
+        });
+        if (!mounted) return;
+        Navigator.of(context).pop(EditMealItemResult.updated);
+        return;
+      }
+      final outcome = await auth.withAuthenticatedSession((session) {
         return _mealLoggingService.addFoodToMeal(
           session: session,
           product: _product,
           mealType: _mealType,
-          servingSize: servingSize,
-          servingQuantity: quantity,
+          servingSize: portion.size!,
+          servingQuantity: portion.quantity,
+          servingUnit: _measure,
           logDate: widget.logDate,
         );
       });
@@ -674,7 +824,37 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
       setState(() => _isSaving = false);
       AppSnack.error(
         context,
-        'Unable to add this item right now. Please try again.',
+        editing == null
+            ? 'Unable to add this item right now. Please try again.'
+            : 'Unable to update this item right now. Please try again.',
+      );
+    }
+  }
+
+  Future<void> _delete() async {
+    final editing = _editing;
+    if (editing == null) return;
+    _amountFocus.unfocus();
+    setState(() => _isDeleting = true);
+    try {
+      await AuthScope.of(context).withAuthenticatedSession((session) {
+        return _mealLoggingService.deleteMealItem(
+          session: session,
+          mealItemId: editing.id,
+        );
+      });
+      if (!mounted) return;
+      Navigator.of(context).pop(EditMealItemResult.deleted);
+    } on ApiFailure catch (error) {
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      AppSnack.error(context, error.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      AppSnack.error(
+        context,
+        'Unable to remove this item right now. Please try again.',
       );
     }
   }
@@ -833,6 +1013,39 @@ class _Segmented<T> extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The four meals as tiles with their icons, the selected one filled with
+/// the accent.
+class MealTilePicker extends StatelessWidget {
+  const MealTilePicker({super.key, required this.value, this.onChanged});
+
+  final String? value;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const meals = MealLoggingService.mealTypes;
+    return Row(
+      children: [
+        for (var index = 0; index < meals.length; index++) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _MealOption(
+              mealType: meals[index],
+              selected: meals[index] == value,
+              onTap: onChanged == null
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      onChanged!(meals[index]);
+                    },
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

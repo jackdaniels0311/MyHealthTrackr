@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/pages/saved_meal_item_editor_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
-import 'package:myhealthtrackr/services/meal_logging_service.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
@@ -206,32 +206,8 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           const SizedBox(height: 18),
           _buildFieldLabel('Meal type'),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue:
-                MealLoggingService.calorieMealTypes.contains(_selectedMealType)
-                ? _selectedMealType
-                : null,
-            dropdownColor: AppColours.secondary,
-            iconEnabledColor: AppColours.textMuted,
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-            decoration: _inputDecoration(
-              hintText: 'Choose a meal',
-              suffixText: null,
-            ),
-            items: MealLoggingService.calorieMealTypes
-                .map(
-                  (mealType) => DropdownMenuItem<String>(
-                    value: mealType,
-                    child: Text(mealType),
-                  ),
-                )
-                .toList(growable: false),
+          MealTilePicker(
+            value: _selectedMealType,
             onChanged: _isSaving
                 ? null
                 : (value) => setState(() => _selectedMealType = value),
@@ -326,7 +302,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: AppColours.background.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,15 +390,8 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,7 +399,7 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
           Text(
             title,
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -491,11 +460,11 @@ class _SavedMealEditorPageState extends State<SavedMealEditorPage> {
         fontWeight: FontWeight.w700,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
         borderSide: BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );

@@ -5,6 +5,7 @@ from unittest import mock
 from urllib import parse
 
 from app.services import open_food_facts
+from app.services.food_units import measure_unit, pack_size, parse_amount
 from app.services.open_food_facts import (
     OpenFoodFactsConfig,
     OpenFoodFactsError,
@@ -155,6 +156,69 @@ class OpenFoodFactsLookupTests(unittest.TestCase):
         with mock.patch.object(open_food_facts.request, "urlopen", return_value=response):
             with self.assertRaises(OpenFoodFactsError):
                 service._fetch_json("/cgi/search.pl", {"q": parse.quote("milk")})
+
+
+class FoodUnitTests(unittest.TestCase):
+    def test_parse_amount(self):
+        self.assertEqual(parse_amount("330 ml"), (330.0, "ml"))
+        self.assertEqual(parse_amount("6 x 33cl"), (330.0, "ml"))
+        self.assertEqual(parse_amount("1.5L"), (1500.0, "ml"))
+        self.assertEqual(parse_amount("1 bar (45 g)"), (45.0, "g"))
+        self.assertEqual(parse_amount("0,5 kg"), (500.0, "g"))
+        self.assertIsNone(parse_amount("1 portion"))
+        self.assertIsNone(parse_amount("12 large"))
+
+    def test_unit_comes_from_the_serving_then_the_pack_then_categories(self):
+        self.assertEqual(measure_unit({"serving_quantity_unit": "ml"}), "ml")
+        self.assertEqual(measure_unit({"serving_size": "1 can (330ml)"}), "ml")
+        self.assertEqual(measure_unit({"quantity": "2 l"}), "ml")
+        self.assertEqual(measure_unit({"quantity": "500 g"}), "g")
+        self.assertEqual(measure_unit({"categories_tags": ["en:beverages", "en:sodas"]}), "ml")
+        self.assertEqual(
+            measure_unit({"categories_tags": ["en:beverages", "en:instant-coffees-powder"]}), "g"
+        )
+        self.assertEqual(measure_unit({}), "g")
+
+    def test_pack_size_is_one_item_of_a_multipack(self):
+        self.assertEqual(pack_size({"quantity": "6 x 330 ml"}, "ml"), 330)
+        self.assertEqual(pack_size({"quantity": "45g"}, "g"), 45)
+        self.assertIsNone(pack_size({"quantity": "45g"}, "ml"))
+        self.assertIsNone(pack_size({}, "g"))
+
+
+class OpenFoodFactsServingTests(unittest.TestCase):
+    def setUp(self):
+        self.service = OpenFoodFactsService(OpenFoodFactsConfig(max_retries=0))
+
+    def _normalize(self, **fields):
+        product = {"product_name": "Thing", "nutriments": {"energy-kcal_100g": 42}}
+        product.update(fields)
+        return self.service._normalize_product(product, "123")
+
+    def test_drink_serving_in_ml(self):
+        result = self._normalize(
+            quantity="330 ml", serving_size="1 can (330 ml)",
+            serving_quantity="330", serving_quantity_unit="ml",
+        )
+        self.assertEqual(result["unit"], "ml")
+        self.assertEqual(result["serving_unit"], "ml")
+        self.assertEqual(result["serving_quantity"], 330)
+        self.assertEqual(result["pack_size"], 330)
+
+    def test_serving_read_from_label_text_when_number_is_missing(self):
+        result = self._normalize(quantity="6 x 25g", serving_size="1 bag (25g)")
+        self.assertEqual(result["unit"], "g")
+        self.assertEqual(result["serving_quantity"], 25)
+        self.assertEqual(result["pack_size"], 25)
+
+    def test_centilitre_serving_is_converted(self):
+        result = self._normalize(serving_quantity=25, serving_quantity_unit="cl")
+        self.assertEqual((result["unit"], result["serving_quantity"]), ("ml", 250))
+
+    def test_implausible_serving_is_dropped(self):
+        result = self._normalize(serving_size="1 portion", serving_quantity=0)
+        self.assertIsNone(result["serving_quantity"])
+        self.assertEqual(result["unit"], "g")
 
 
 if __name__ == "__main__":

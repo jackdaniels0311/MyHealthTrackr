@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/pages/saved_meal_item_editor_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_scope.dart';
@@ -151,15 +153,8 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +162,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
           Text(
             widget.meal.name,
             style: AppTextStyles.headline.copyWith(
-              fontSize: 30,
+              fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -186,41 +181,17 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
 
   Widget _buildLoggingOptionsCard() {
     return _buildSectionCard(
-      title: 'Diary Options',
+      title: 'Diary options',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildFieldLabel('Diary meal'),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: _selectedMealType,
-            dropdownColor: AppColours.secondary,
-            iconEnabledColor: AppColours.textMuted,
-            style: TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              color: AppColours.onDark,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-            items: MealLoggingService.calorieMealTypes
-                .map(
-                  (mealType) => DropdownMenuItem<String>(
-                    value: mealType,
-                    child: Text(mealType),
-                  ),
-                )
-                .toList(),
+          MealTilePicker(
+            value: _selectedMealType,
             onChanged: _isSaving
                 ? null
-                : (value) {
-                    if (value == null) return;
-                    setState(() => _selectedMealType = value);
-                  },
-            decoration: _inputDecoration(
-              hintText: 'Select a meal',
-              suffixText: null,
-            ),
+                : (value) => setState(() => _selectedMealType = value),
           ),
         ],
       ),
@@ -229,7 +200,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
 
   Widget _buildNutritionSummary(_MealLogTotals totals) {
     return _buildSectionCard(
-      title: 'Meal Overview',
+      title: 'Meal overview',
       child: Column(
         children: [
           NutritionBreakdownCard(
@@ -260,7 +231,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
 
   Widget _buildItemsSection() {
     return _buildSectionCard(
-      title: 'Items For This Diary Entry',
+      title: 'Items in this entry',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -305,7 +276,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: AppColours.background.withValues(alpha: 0.40),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,15 +342,8 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +351,7 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
           Text(
             title,
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -426,35 +390,6 @@ class _LogSavedMealPageState extends State<LogSavedMealPage> {
           style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
-    );
-  }
-
-  InputDecoration _inputDecoration({
-    required String hintText,
-    required String? suffixText,
-  }) {
-    return InputDecoration(
-      filled: true,
-      fillColor: AppColours.inputFill,
-      hintText: hintText,
-      hintStyle: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        color: AppColours.textFaint,
-      ),
-      suffixText: suffixText,
-      suffixStyle: TextStyle(
-        fontFamily: AppTextStyles.fontFamily,
-        color: AppColours.textMuted,
-        fontWeight: FontWeight.w700,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: AppColours.primary, width: 1.5),
-      ),
     );
   }
 

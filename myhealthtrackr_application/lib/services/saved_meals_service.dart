@@ -348,21 +348,9 @@ class SavedMealItemData {
     };
   }
 
-  static double? parseServingSizeGrams(String servingSize) {
-    final normalized = servingSize.trim().toLowerCase();
-    if (normalized.isEmpty) return null;
-
-    final gramMatch = RegExp(r'(\d+(?:\.\d+)?)\s*g\b').firstMatch(normalized);
-    if (gramMatch != null) {
-      return double.tryParse(gramMatch.group(1)!);
-    }
-
-    if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(normalized)) {
-      return double.tryParse(normalized);
-    }
-
-    return null;
-  }
+  /// The amount in [servingSize], in g or ml (1 ml counts as 1 g).
+  static double? parseServingSizeGrams(String servingSize) =>
+      parseFoodAmount(servingSize)?.amount;
 }
 
 double? _parseNullableDouble(Object? value) {
@@ -410,7 +398,7 @@ int _parseServingSizeToInt(String servingSize) {
   final grams = SavedMealItemData.parseServingSizeGrams(servingSize);
   if (grams == null || grams <= 0) {
     throw const ApiFailure(
-      'Please enter the serving size in grams, for example 30g.',
+      'Please enter the serving size as a number, for example 30.',
     );
   }
   return grams.round();

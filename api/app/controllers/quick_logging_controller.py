@@ -85,6 +85,7 @@ def log_recent_food(
         meal_log_id=meal_log.meal_log_id,
         meal_name=history_item.meal_name,
         serving_size=history_item.serving_size,
+        serving_unit=history_item.serving_unit,
         quantity=_scale(history_item.quantity if history_item.quantity is not None else 1, servings),
         meal_logged_at=payload.log_date,
         **{
@@ -139,6 +140,7 @@ def add_favourite_food(
         meal_name=payload.meal_name,
         meal_type=meal_type,
         serving_size=payload.serving_size,
+        serving_unit=payload.serving_unit,
         quantity=payload.quantity,
         nutrients={field: getattr(payload, field) for field in NUTRIENT_FIELDS},
     )
@@ -264,6 +266,7 @@ def copy_diary_entries(
                     meal_group_id=group_id,
                     meal_group_name=item.meal_group_name if group_id else None,
                     serving_size=item.serving_size,
+                    serving_unit=item.serving_unit,
                     quantity=item.quantity,
                     meal_logged_at=_shift(item.meal_logged_at, day_shift) or target_log_date,
                     **{field: getattr(item, field) for field in NUTRIENT_FIELDS},

@@ -30,9 +30,12 @@ void main() {
     expect(opened, AppConfig.supportUri);
   });
 
-  test('open returns false instead of throwing when the opener fails', () async {
-    ExternalLinks.opener = (_) async => throw Exception('no browser');
+  test(
+    'open returns false instead of throwing when the opener fails',
+    () async {
+      ExternalLinks.opener = (_) async => throw Exception('no browser');
 
-    expect(await ExternalLinks.open(AppConfig.privacyPolicyUri), isFalse);
-  });
+      expect(await ExternalLinks.open(AppConfig.privacyPolicyUri), isFalse);
+    },
+  );
 }

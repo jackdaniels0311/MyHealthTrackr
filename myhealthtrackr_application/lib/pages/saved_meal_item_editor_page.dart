@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
@@ -100,12 +101,12 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
                   _buildMeasurementsSection(),
                   const SizedBox(height: 18),
                   _buildNutritionSection(
-                    title: 'Nutrition For Selected Serving',
+                    title: 'Nutrition for this serving',
                     nutrients: nutrients,
                   ),
                   const SizedBox(height: 18),
                   _buildNutritionSection(
-                    title: 'Nutrition Per 100g/ml',
+                    title: 'Nutrition per 100g or 100ml',
                     nutrients: _nutrientsPer100g,
                   ),
                   const SizedBox(height: 28),
@@ -162,15 +163,8 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowHeavy,
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +172,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
           Text(
             _displayName,
             style: AppTextStyles.headline.copyWith(
-              fontSize: 30,
+              fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -319,15 +313,8 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
         color: AppColours.secondary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColours.panelBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColours.shadowSoft,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +322,7 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
           Text(
             title,
             style: AppTextStyles.title.copyWith(
-              fontSize: 20,
+              fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -401,11 +388,11 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
         fontWeight: FontWeight.w700,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadii.inner),
         borderSide: BorderSide(color: AppColours.primary, width: 1.5),
       ),
     );
