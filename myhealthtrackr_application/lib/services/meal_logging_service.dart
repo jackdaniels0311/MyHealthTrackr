@@ -145,7 +145,7 @@ class MealLoggingService {
     }
   }
 
-  /// Saves a new portion or meal for [item]. A null [servingSize] keeps an
+  /// Saves a new portion, unit or meal for [item]. A null [servingSize] keeps an
   /// item that was logged without one (a quick-add of calories) unsized, and
   /// scales its totals by the change in [servingQuantity].
   Future<void> updateMealItem({
@@ -154,6 +154,7 @@ class MealLoggingService {
     required String mealType,
     required String? servingSize,
     required double servingQuantity,
+    FoodUnit? servingUnit,
     DateTime? logDate,
   }) async {
     final normalizedMealType = normalizeMealTypeOrThrow(mealType);
@@ -186,7 +187,7 @@ class MealLoggingService {
         'meal_log_id': mealLogId,
         'meal_name': item.name,
         'serving_size': servingSizeValue,
-        'serving_unit': item.unit.apiValue,
+        'serving_unit': (servingUnit ?? item.unit).apiValue,
         'quantity': servingQuantity,
         'calories': nutrients.calories,
         'protein': nutrients.protein,

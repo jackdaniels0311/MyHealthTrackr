@@ -159,8 +159,9 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   DiaryMealItem? get _editing => widget.editing;
   bool get _isBusy => _isSaving || _isDeleting;
 
-  /// g for food, ml for drinks.
-  FoodUnit get _measure => _editing?.unit ?? _product.unit;
+  /// g for food, ml for drinks. The user can switch it with the unit menu
+  /// when the food was guessed wrong; 1 ml counts as 1 g either way.
+  late FoodUnit _measure;
 
   /// A diary item logged as calories only, with no size: it can only be
   /// scaled by servings.
@@ -170,6 +171,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   void initState() {
     super.initState();
     final editing = _editing;
+    _measure = editing?.unit ?? _product.unit;
     final double amount;
     if (editing != null) {
       final size = editing.servingSize;
@@ -245,6 +247,29 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
 
   double get _amountStep => _measure.isLiquid ? 25 : 10;
 
+  double get _fallbackAmount => _measure.isLiquid ? 250 : 100;
+
+  _UnitChoice get _unitChoice => _unit == _Unit.servings
+      ? _UnitChoice.servings
+      : _measure.isLiquid
+      ? _UnitChoice.millilitres
+      : _UnitChoice.grams;
+
+  void _selectUnit(_UnitChoice choice) {
+    if (choice == _unitChoice) return;
+    HapticFeedback.selectionClick();
+    if (choice == _UnitChoice.servings) {
+      _switchUnit(_Unit.servings);
+      return;
+    }
+    // The amount keeps its number: 330 g of cola is 330 ml.
+    final measure = choice == _UnitChoice.millilitres
+        ? FoodUnit.millilitres
+        : FoodUnit.grams;
+    setState(() => _measure = measure);
+    _switchUnit(_Unit.amount);
+  }
+
   void _setAmount(double value) {
     _amountController.text = _format(value);
     _amountController.selection = TextSelection.collapsed(
@@ -274,7 +299,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     final total = _totalAmount;
     setState(() => _unit = unit);
     if (total == null) {
-      _setAmount(unit == _Unit.servings ? 1 : _product.fallbackAmount);
+      _setAmount(unit == _Unit.servings ? 1 : _fallbackAmount);
       return;
     }
     if (unit == _Unit.amount) {
@@ -621,17 +646,13 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (servingAmount != null) ...[
-          _Segmented<_Unit>(
-            value: _unit,
-            onChanged: _isBusy ? null : _switchUnit,
-            options: [
-              (
-                _Unit.servings,
-                'Servings of ${_format(servingAmount.roundToDouble())}$suffix',
-              ),
-              (_Unit.amount, _measure.label),
-            ],
+        if (!_isUnsized) ...[
+          _UnitDropdown(
+            value: _unitChoice,
+            servingsLabel: servingAmount == null
+                ? null
+                : 'Servings of ${_format(servingAmount.roundToDouble())}$suffix',
+            onChanged: _isBusy ? null : _selectUnit,
           ),
           const SizedBox(height: 12),
         ],
@@ -795,6 +816,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             mealType: _mealType,
             servingSize: portion.size,
             servingQuantity: portion.quantity,
+            servingUnit: _measure,
             logDate: widget.logDate,
           );
         });
@@ -951,67 +973,76 @@ class _PresetChip extends StatelessWidget {
   }
 }
 
-class _Segmented<T> extends StatelessWidget {
-  const _Segmented({
+enum _UnitChoice { servings, grams, millilitres }
+
+/// The menu that picks servings, grams or millilitres.
+class _UnitDropdown extends StatelessWidget {
+  const _UnitDropdown({
     required this.value,
+    required this.servingsLabel,
     required this.onChanged,
-    required this.options,
   });
 
-  final T value;
-  final ValueChanged<T>? onChanged;
-  final List<(T, String)> options;
+  final _UnitChoice value;
+
+  /// "Servings of 330ml", or null when the food has no serving size.
+  final String? servingsLabel;
+  final ValueChanged<_UnitChoice>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColours.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadii.inner),
-      ),
-      child: Row(
-        children: [
-          for (final (option, label) in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: option == value,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onChanged == null ? null : () => onChanged!(option),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: option == value
-                          ? AppColours.secondary
-                          : AppColours.transparent,
-                      borderRadius: BorderRadius.circular(AppRadii.chip + 1),
-                      border: option == value
-                          ? Border.all(color: AppColours.panelBorder)
-                          : null,
-                    ),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 14,
-                        fontWeight: option == value
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: option == value
-                            ? AppColours.onDark
-                            : AppColours.textMuted,
-                      ),
-                    ),
+    final options = <(_UnitChoice, String)>[
+      if (servingsLabel != null) (_UnitChoice.servings, servingsLabel!),
+      (_UnitChoice.grams, 'Grams (g)'),
+      (_UnitChoice.millilitres, 'Millilitres (ml)'),
+    ];
+    final textStyle = AppTextStyles.body.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: AppColours.onDark,
+    );
+    return Semantics(
+      label: 'Unit',
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.only(left: 14, right: 8),
+        decoration: BoxDecoration(
+          color: AppColours.surfaceRaised,
+          borderRadius: BorderRadius.circular(AppRadii.inner),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<_UnitChoice>(
+            key: const ValueKey('unit-dropdown'),
+            value: value,
+            isExpanded: true,
+            borderRadius: BorderRadius.circular(AppRadii.inner),
+            dropdownColor: AppColours.secondary,
+            icon: Icon(
+              Icons.expand_more_rounded,
+              color: onChanged == null
+                  ? AppColours.textSubtle
+                  : AppColours.textMuted,
+            ),
+            style: textStyle,
+            onChanged: onChanged == null
+                ? null
+                : (choice) {
+                    if (choice != null) onChanged!(choice);
+                  },
+            items: [
+              for (final (choice, label) in options)
+                DropdownMenuItem<_UnitChoice>(
+                  value: choice,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textStyle,
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -179,6 +179,37 @@ class FoodUnitTests(unittest.TestCase):
         )
         self.assertEqual(measure_unit({}), "g")
 
+    def test_volume_wins_over_open_food_facts_default_grams(self):
+        self.assertEqual(
+            measure_unit({"quantity": "500ml", "serving_quantity_unit": "g", "serving_size": "100g"}),
+            "ml",
+        )
+        self.assertEqual(measure_unit({"product_quantity_unit": "ml"}), "ml")
+        self.assertEqual(
+            measure_unit({"serving_quantity_unit": "g", "categories_tags": ["en:carbonated-drinks", "en:colas"]}),
+            "ml",
+        )
+        self.assertEqual(measure_unit({"food_groups_tags": ["en:beverages", "en:sweetened-beverages"]}), "ml")
+        self.assertEqual(measure_unit({"pnns_groups_1": "Beverages"}), "ml")
+        self.assertEqual(
+            measure_unit({"categories_tags": ["en:dairies", "en:milks"], "food_groups_tags": ["en:milk-and-yogurt"]}),
+            "ml",
+        )
+
+    def test_dry_tags_and_weights_stay_grams(self):
+        self.assertEqual(measure_unit({"categories_tags": ["en:snacks", "en:milk-chocolates"]}), "g")
+        self.assertEqual(measure_unit({"categories_tags": ["en:beverages", "en:instant-coffees"]}), "g")
+        self.assertEqual(measure_unit({"categories_tags": ["en:coffees", "en:coffee-beans"]}), "g")
+        self.assertEqual(measure_unit({"quantity": "400 g", "categories_tags": ["en:biscuits"]}), "g")
+
+    def test_name_is_the_last_resort(self):
+        self.assertEqual(measure_unit({"product_name": "Tropical Fruit Juice"}), "ml")
+        self.assertEqual(measure_unit({"product_name": "Energy Drink Sugar Free"}), "ml")
+        self.assertEqual(measure_unit({"product_name": "Protein Shake Powder"}), "g")
+        self.assertEqual(measure_unit({"product_name": "Chocolate Bar"}), "g")
+        # A weight on the pack beats a drinky name.
+        self.assertEqual(measure_unit({"product_name": "Juice gums", "quantity": "150g"}), "g")
+
     def test_pack_size_is_one_item_of_a_multipack(self):
         self.assertEqual(pack_size({"quantity": "6 x 330 ml"}, "ml"), 330)
         self.assertEqual(pack_size({"quantity": "45g"}, "g"), 45)
@@ -213,6 +244,13 @@ class OpenFoodFactsServingTests(unittest.TestCase):
 
     def test_centilitre_serving_is_converted(self):
         result = self._normalize(serving_quantity=25, serving_quantity_unit="cl")
+        self.assertEqual((result["unit"], result["serving_quantity"]), ("ml", 250))
+
+    def test_drink_serving_labelled_in_grams_reads_as_ml(self):
+        result = self._normalize(
+            quantity="500ml", serving_size="250g",
+            serving_quantity=250, serving_quantity_unit="g",
+        )
         self.assertEqual((result["unit"], result["serving_quantity"]), ("ml", 250))
 
     def test_implausible_serving_is_dropped(self):
