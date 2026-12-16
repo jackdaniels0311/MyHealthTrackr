@@ -107,7 +107,9 @@ def _tag_has(tag: str, words: tuple[str, ...]) -> bool:
 def is_drink_category(categories: Any) -> bool:
     """Whether a list of tags, such as categories_tags, says the product is
     drunk. A dry tag anywhere, such as "instant-coffees", wins."""
-    tags = _tag_words(categories)
+    # Umbrella groups such as "plant-based-foods-and-beverages" hold crisps
+    # as much as juice, so they say nothing either way.
+    tags = [tag for tag in _tag_words(categories) if "foods" not in tag.split("-")]
     if any(_tag_has(tag, _DRY_FORM_WORDS) for tag in tags):
         return False
     return any(

@@ -325,6 +325,12 @@ class OpenFoodFactsService:
             product.get("image_small_url")
         )
         unit = measure_unit(product)
+        pack = pack_size(product, unit)
+        serving = self._serving_quantity(product, unit)
+        # Many drinks give "100 ml" as the serving only because the label
+        # is per 100 ml. A single can or bottle is the real portion.
+        if unit == "ml" and serving == 100 and pack is not None and 100 < pack <= 750:
+            serving = pack
 
         return {
             "source": "open_food_facts",
@@ -334,10 +340,10 @@ class OpenFoodFactsService:
             "brand": self._read_brands(product.get("brands")),
             "quantity": self._read_str(product.get("quantity")),
             "serving_size": self._read_str(product.get("serving_size")),
-            "serving_quantity": self._serving_quantity(product, unit),
+            "serving_quantity": serving,
             "serving_unit": unit,
             "unit": unit,
-            "pack_size": pack_size(product, unit),
+            "pack_size": pack,
             "image_url": image_url,
             "nutrients": FoodNutrients(
                 calories_per_100g=self._read_float(

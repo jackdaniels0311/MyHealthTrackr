@@ -202,6 +202,16 @@ class FoodUnitTests(unittest.TestCase):
         self.assertEqual(measure_unit({"categories_tags": ["en:coffees", "en:coffee-beans"]}), "g")
         self.assertEqual(measure_unit({"quantity": "400 g", "categories_tags": ["en:biscuits"]}), "g")
 
+    def test_umbrella_food_and_drink_groups_say_nothing(self):
+        # Nik Naks, filed under plant-based foods and beverages.
+        self.assertEqual(
+            measure_unit({
+                "quantity": "45g", "serving_quantity_unit": "g",
+                "categories_tags": ["en:plant-based-foods-and-beverages", "en:snacks"],
+            }),
+            "g",
+        )
+
     def test_name_is_the_last_resort(self):
         self.assertEqual(measure_unit({"product_name": "Tropical Fruit Juice"}), "ml")
         self.assertEqual(measure_unit({"product_name": "Energy Drink Sugar Free"}), "ml")
@@ -252,6 +262,18 @@ class OpenFoodFactsServingTests(unittest.TestCase):
             serving_quantity=250, serving_quantity_unit="g",
         )
         self.assertEqual((result["unit"], result["serving_quantity"]), ("ml", 250))
+
+    def test_per_100ml_serving_becomes_the_can(self):
+        result = self._normalize(
+            quantity="330 ml", serving_size="100 ml",
+            serving_quantity=100, serving_quantity_unit="ml",
+        )
+        self.assertEqual(result["serving_quantity"], 330)
+        milk = self._normalize(
+            quantity="2.272L", serving_size="1 serving (100 ml)",
+            serving_quantity=100, serving_quantity_unit="ml",
+        )
+        self.assertEqual(milk["serving_quantity"], 100)
 
     def test_implausible_serving_is_dropped(self):
         result = self._normalize(serving_size="1 portion", serving_quantity=0)

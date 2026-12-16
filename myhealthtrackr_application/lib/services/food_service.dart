@@ -278,6 +278,15 @@ class FoodProduct {
           ),
         );
     final label = descriptive ? text : null;
+    // The API has already worked the serving out in [unit] (a drink's
+    // "per 100 ml" serving becomes its can, say), so its number wins.
+    if (apiUnit != null && plausible(servingQuantity)) {
+      final fromLabel = parseFoodAmount(text)?.amount;
+      return (
+        amount: servingQuantity!,
+        label: fromLabel == null || fromLabel == servingQuantity ? label : null,
+      );
+    }
     final fromText = parseFoodAmount(text);
     if (fromText != null &&
         (fromText.unit == null || fromText.unit == measure) &&

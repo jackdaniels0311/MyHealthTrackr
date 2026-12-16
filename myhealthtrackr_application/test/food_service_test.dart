@@ -290,6 +290,17 @@ void main() {
       expect(food(quantity: '45 g').servingAmount, isNull);
     });
 
+    test("the API's serving wins over the label's per 100 ml", () {
+      final asahi = food(
+        unit: 'ml',
+        servingSize: '100 ml',
+        servingQuantity: 330,
+        quantity: '330 ml',
+      );
+      expect(asahi.servingAmount, 330);
+      expect(asahi.servingLabel, isNull);
+    });
+
     test('foods without a serving start at a glass or 100 g', () {
       expect(food(unit: 'ml').fallbackAmount, 250);
       expect(food().fallbackAmount, 100);
