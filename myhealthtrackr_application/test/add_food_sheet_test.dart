@@ -76,6 +76,14 @@ Future<void> _pumpEdit(WidgetTester tester, DiaryMealItem item) async {
   );
 }
 
+/// Opens the unit menu and picks [label].
+Future<void> _pickUnit(WidgetTester tester, String label) async {
+  await tester.tap(find.byKey(const ValueKey('unit-dropdown')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pump(WidgetTester tester, FoodProduct product) async {
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
@@ -95,7 +103,8 @@ void main() {
   ) async {
     await _pump(tester, _oats);
 
-    expect(find.text('Servings of 40g'), findsOneWidget);
+    expect(find.text('serving'), findsOneWidget);
+    expect(find.text('1 serving: 40g'), findsOneWidget);
     expect(find.text('150'), findsOneWidget); // 40g of 375 kcal/100g
     expect(find.text('40g'), findsOneWidget);
     expect(find.text('Add to Lunch'), findsOneWidget);
@@ -114,8 +123,7 @@ void main() {
     await tester.pump();
     expect(find.text('300'), findsOneWidget);
 
-    await tester.tap(find.text('Grams'));
-    await tester.pump();
+    await _pickUnit(tester, 'Grams (g)');
     expect(find.widgetWithText(TextField, '80'), findsOneWidget);
     expect(find.text('300'), findsOneWidget);
 
@@ -135,7 +143,7 @@ void main() {
   testWidgets('foods without a serving size start at 100g', (tester) async {
     await _pump(tester, _noServing);
 
-    expect(find.text('Grams'), findsNothing);
+    expect(find.text('g'), findsOneWidget);
     expect(find.widgetWithText(TextField, '100'), findsOneWidget);
     expect(find.text('130'), findsOneWidget);
   });
@@ -157,14 +165,13 @@ void main() {
   testWidgets('drinks use their serving in ml', (tester) async {
     await _pump(tester, _cola);
 
-    expect(find.text('Servings of 330ml'), findsOneWidget);
-    expect(find.text('Millilitres'), findsOneWidget);
+    expect(find.text('serving'), findsOneWidget);
     expect(find.text('330ml'), findsOneWidget);
     expect(find.text('139'), findsOneWidget); // 330ml of 42 kcal/100ml
     expect(find.text('1 serving: 1 can (330 ml)'), findsOneWidget);
 
-    await tester.tap(find.text('Millilitres'));
-    await tester.pump();
+    await _pickUnit(tester, 'Millilitres (ml)');
+    expect(find.text('ml'), findsOneWidget);
     expect(find.widgetWithText(TextField, '330'), findsOneWidget);
     expect(find.text('500ml'), findsOneWidget);
   });
@@ -174,7 +181,7 @@ void main() {
   ) async {
     await _pump(tester, _juice);
 
-    expect(find.text('Millilitres'), findsNothing);
+    expect(find.text('ml'), findsOneWidget);
     expect(find.widgetWithText(TextField, '250'), findsOneWidget);
     expect(find.text('110'), findsOneWidget);
 
@@ -200,7 +207,8 @@ void main() {
 
     expect(find.text('Cola'), findsOneWidget);
     expect(find.text('Brand • In Lunch'), findsOneWidget);
-    expect(find.text('Servings of 330ml'), findsOneWidget);
+    expect(find.text('servings'), findsOneWidget);
+    expect(find.text('1 serving: 330ml'), findsOneWidget);
     expect(find.widgetWithText(TextField, '2'), findsOneWidget);
     expect(find.text('278'), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
@@ -224,10 +232,38 @@ void main() {
       ),
     );
 
-    expect(find.text('Grams'), findsNothing);
+    expect(find.byKey(const ValueKey('unit-dropdown')), findsNothing);
     expect(find.text('200'), findsOneWidget);
     await tester.tap(find.byTooltip('More'));
     await tester.pump();
     expect(find.text('300'), findsOneWidget);
+  });
+
+  testWidgets('a food guessed as grams can be switched to ml', (tester) async {
+    await _pump(tester, _noServing);
+
+    await _pickUnit(tester, 'Millilitres (ml)');
+    // The number stays: 100 g is 100 ml.
+    expect(find.widgetWithText(TextField, '100'), findsOneWidget);
+    expect(find.text('100ml'), findsWidgets);
+    expect(find.text('250ml'), findsOneWidget); // ml presets
+    expect(find.text('130'), findsOneWidget);
+  });
+
+  testWidgets('the unit menu in the amount field lists every unit', (
+    tester,
+  ) async {
+    await _pump(tester, _cola);
+
+    final menu = find.byKey(const ValueKey('unit-dropdown'));
+    expect(
+      find.descendant(of: find.byType(TextField), matching: menu),
+      findsOneWidget,
+    );
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Servings of 330ml'), findsOneWidget);
+    expect(find.text('Grams (g)'), findsOneWidget);
+    expect(find.text('Millilitres (ml)'), findsOneWidget);
   });
 }

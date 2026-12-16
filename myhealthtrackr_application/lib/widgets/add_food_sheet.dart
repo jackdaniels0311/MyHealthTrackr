@@ -159,8 +159,9 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   DiaryMealItem? get _editing => widget.editing;
   bool get _isBusy => _isSaving || _isDeleting;
 
-  /// g for food, ml for drinks.
-  FoodUnit get _measure => _editing?.unit ?? _product.unit;
+  /// g for food, ml for drinks. The user can switch it with the unit menu
+  /// when the food was guessed wrong; 1 ml counts as 1 g either way.
+  late FoodUnit _measure;
 
   /// A diary item logged as calories only, with no size: it can only be
   /// scaled by servings.
@@ -170,6 +171,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   void initState() {
     super.initState();
     final editing = _editing;
+    _measure = editing?.unit ?? _product.unit;
     final double amount;
     if (editing != null) {
       final size = editing.servingSize;
@@ -245,6 +247,29 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
 
   double get _amountStep => _measure.isLiquid ? 25 : 10;
 
+  double get _fallbackAmount => _measure.isLiquid ? 250 : 100;
+
+  _UnitChoice get _unitChoice => _unit == _Unit.servings
+      ? _UnitChoice.servings
+      : _measure.isLiquid
+      ? _UnitChoice.millilitres
+      : _UnitChoice.grams;
+
+  void _selectUnit(_UnitChoice choice) {
+    if (choice == _unitChoice) return;
+    HapticFeedback.selectionClick();
+    if (choice == _UnitChoice.servings) {
+      _switchUnit(_Unit.servings);
+      return;
+    }
+    // The amount keeps its number: 330 g of cola is 330 ml.
+    final measure = choice == _UnitChoice.millilitres
+        ? FoodUnit.millilitres
+        : FoodUnit.grams;
+    setState(() => _measure = measure);
+    _switchUnit(_Unit.amount);
+  }
+
   void _setAmount(double value) {
     _amountController.text = _format(value);
     _amountController.selection = TextSelection.collapsed(
@@ -274,7 +299,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     final total = _totalAmount;
     setState(() => _unit = unit);
     if (total == null) {
-      _setAmount(unit == _Unit.servings ? 1 : _product.fallbackAmount);
+      _setAmount(unit == _Unit.servings ? 1 : _fallbackAmount);
       return;
     }
     if (unit == _Unit.amount) {
@@ -621,20 +646,6 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (servingAmount != null) ...[
-          _Segmented<_Unit>(
-            value: _unit,
-            onChanged: _isBusy ? null : _switchUnit,
-            options: [
-              (
-                _Unit.servings,
-                'Servings of ${_format(servingAmount.roundToDouble())}$suffix',
-              ),
-              (_Unit.amount, _measure.label),
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
         Row(
           children: [
             _StepButton(
@@ -668,20 +679,32 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                   filled: true,
                   fillColor: AppColours.inputFill,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  // The unit control above names servings; foods measured
-                  // only by weight or volume have no control, so their unit
-                  // shows here.
-                  suffixText: _unit == _Unit.amount
-                      ? suffix
-                      : (_isUnsized ? '×' : null),
+                  // The unit menu sits inside the field, where the unit
+                  // reads after the number. Calories-only items have no
+                  // unit, so they show × instead.
+                  suffixText: _isUnsized ? '×' : null,
                   suffixStyle: AppTextStyles.bodyMuted.copyWith(
                     color: AppColours.textMuted,
                     fontSize: 17,
                   ),
-                  // Balances the suffix so the number stays centred.
-                  prefixText: _unit == _Unit.amount || _isUnsized
-                      ? ' ' * suffix.length
-                      : null,
+                  suffixIcon: _isUnsized
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _UnitDropdown(
+                            value: _unitChoice,
+                            shortLabel: _unit == _Unit.servings
+                                ? (amount == 1 ? 'serving' : 'servings')
+                                : suffix,
+                            servingsLabel: servingAmount == null
+                                ? null
+                                : 'Servings of ${_format(servingAmount.roundToDouble())}$suffix',
+                            onChanged: _isBusy ? null : _selectUnit,
+                          ),
+                        ),
+                  suffixIconConstraints: const BoxConstraints(minHeight: 36),
+                  // Balances the × so the number stays centred.
+                  prefixText: _isUnsized ? ' ' : null,
                   prefixStyle: AppTextStyles.bodyMuted.copyWith(fontSize: 17),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadii.inner),
@@ -728,10 +751,11 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             ],
           ],
         ),
-        if (servingLabel != null && servingAmount != null) ...[
+        if (servingAmount != null &&
+            (servingLabel != null || _unit == _Unit.servings)) ...[
           const SizedBox(height: 10),
           Text(
-            '1 serving: $servingLabel',
+            '1 serving: ${servingLabel ?? '${_format(servingAmount.roundToDouble())}$suffix'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodyMuted.copyWith(
@@ -795,6 +819,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             mealType: _mealType,
             servingSize: portion.size,
             servingQuantity: portion.quantity,
+            servingUnit: _measure,
             logDate: widget.logDate,
           );
         });
@@ -951,67 +976,102 @@ class _PresetChip extends StatelessWidget {
   }
 }
 
-class _Segmented<T> extends StatelessWidget {
-  const _Segmented({
+enum _UnitChoice { servings, grams, millilitres }
+
+/// The menu that picks servings, grams or millilitres. It sits inside the
+/// amount field as a small pill naming the unit, such as "ml".
+class _UnitDropdown extends StatelessWidget {
+  const _UnitDropdown({
     required this.value,
+    required this.shortLabel,
+    required this.servingsLabel,
     required this.onChanged,
-    required this.options,
   });
 
-  final T value;
-  final ValueChanged<T>? onChanged;
-  final List<(T, String)> options;
+  final _UnitChoice value;
+
+  /// What the pill shows: "g", "ml" or "servings".
+  final String shortLabel;
+
+  /// "Servings of 330ml", or null when the food has no serving size.
+  final String? servingsLabel;
+  final ValueChanged<_UnitChoice>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColours.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadii.inner),
-      ),
-      child: Row(
-        children: [
-          for (final (option, label) in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: option == value,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onChanged == null ? null : () => onChanged!(option),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: option == value
-                          ? AppColours.secondary
-                          : AppColours.transparent,
-                      borderRadius: BorderRadius.circular(AppRadii.chip + 1),
-                      border: option == value
-                          ? Border.all(color: AppColours.panelBorder)
-                          : null,
-                    ),
+    final options = <(_UnitChoice, String)>[
+      if (servingsLabel != null) (_UnitChoice.servings, servingsLabel!),
+      (_UnitChoice.grams, 'Grams (g)'),
+      (_UnitChoice.millilitres, 'Millilitres (ml)'),
+    ];
+    final enabled = onChanged != null;
+    final colour = enabled ? AppColours.onDark : AppColours.textSubtle;
+    return Semantics(
+      label: 'Unit',
+      button: true,
+      child: PopupMenuButton<_UnitChoice>(
+        key: const ValueKey('unit-dropdown'),
+        enabled: enabled,
+        initialValue: value,
+        tooltip: 'Change unit',
+        position: PopupMenuPosition.under,
+        color: AppColours.secondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.inner),
+        ),
+        onSelected: (choice) => onChanged?.call(choice),
+        itemBuilder: (context) => [
+          for (final (choice, label) in options)
+            PopupMenuItem<_UnitChoice>(
+              value: choice,
+              child: Row(
+                children: [
+                  Expanded(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.body.copyWith(
-                        fontSize: 14,
-                        fontWeight: option == value
+                        fontSize: 15,
+                        fontWeight: choice == value
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: option == value
-                            ? AppColours.onDark
-                            : AppColours.textMuted,
+                        color: AppColours.onDark,
                       ),
                     ),
                   ),
-                ),
+                  if (choice == value)
+                    Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: AppColours.primary,
+                    ),
+                ],
               ),
             ),
         ],
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.only(left: 10, right: 4),
+          decoration: BoxDecoration(
+            color: AppColours.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadii.chip),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                shortLabel,
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: colour,
+                ),
+              ),
+              Icon(Icons.expand_more_rounded, size: 20, color: colour),
+            ],
+          ),
+        ),
       ),
     );
   }

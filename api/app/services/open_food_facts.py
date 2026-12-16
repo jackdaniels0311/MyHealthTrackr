@@ -33,6 +33,8 @@ _PRODUCT_FIELDS = ",".join(
         "product_quantity",
         "product_quantity_unit",
         "categories_tags",
+        "food_groups_tags",
+        "pnns_groups_1",
         "image_front_small_url",
         "image_small_url",
         "nutriments",
@@ -323,6 +325,12 @@ class OpenFoodFactsService:
             product.get("image_small_url")
         )
         unit = measure_unit(product)
+        pack = pack_size(product, unit)
+        serving = self._serving_quantity(product, unit)
+        # Many drinks give "100 ml" as the serving only because the label
+        # is per 100 ml. A single can or bottle is the real portion.
+        if unit == "ml" and serving == 100 and pack is not None and 100 < pack <= 750:
+            serving = pack
 
         return {
             "source": "open_food_facts",
@@ -332,10 +340,10 @@ class OpenFoodFactsService:
             "brand": self._read_brands(product.get("brands")),
             "quantity": self._read_str(product.get("quantity")),
             "serving_size": self._read_str(product.get("serving_size")),
-            "serving_quantity": self._serving_quantity(product, unit),
+            "serving_quantity": serving,
             "serving_unit": unit,
             "unit": unit,
-            "pack_size": pack_size(product, unit),
+            "pack_size": pack,
             "image_url": image_url,
             "nutrients": FoodNutrients(
                 calories_per_100g=self._read_float(
@@ -391,14 +399,16 @@ class OpenFoodFactsService:
         """One serving in [unit], from the numeric field or else the label
         text, such as 330 for "1 can (330 ml)". Implausible values, such as 0
         for "1 portion", are dropped so the app falls back to a default."""
+        # A drink labelled "250 g" means 250 ml: Open Food Facts often
+        # fills in g as the unit, and counts 1 ml as 1 g anyway.
         value = self._read_float(product.get("serving_quantity"))
         own_unit = self._read_str(product.get("serving_quantity_unit"))
         if value is not None and own_unit is not None:
             parsed = parse_amount(f"{value} {own_unit}")
-            value = parsed[0] if parsed and parsed[1] == unit else None
+            value = parsed[0] if parsed else None
         if value is None or value <= 0:
             parsed = parse_amount(self._read_str(product.get("serving_size")))
-            value = parsed[0] if parsed and parsed[1] == unit else None
+            value = parsed[0] if parsed else None
         if value is None or value < 1 or value > 2000:
             return None
         return round(value, 1)
