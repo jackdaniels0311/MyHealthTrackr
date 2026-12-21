@@ -1,6 +1,7 @@
 import 'package:myhealthtrackr/config/app_config.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
 import 'package:myhealthtrackr/services/auth_service.dart';
+import 'package:myhealthtrackr/services/food_allergy_check.dart';
 
 /// What a food is measured in. Drinks are labelled per 100 ml and logged in
 /// ml; everything else in grams. 1 ml counts as 1 g in the maths, as it does
@@ -158,6 +159,7 @@ class FoodProduct {
     this.isFavourite = false,
     this.historyMealType,
     this.nutrients = const FoodProductNutrients(),
+    this.allergyCheck,
   });
 
   final String barcode;
@@ -185,6 +187,9 @@ class FoodProduct {
   /// The meal a history food was last logged in.
   final String? historyMealType;
   final FoodProductNutrients nutrients;
+
+  /// Null when the user has no allergies in their profile.
+  final FoodAllergyCheck? allergyCheck;
 
   factory FoodProduct.fromApi(Map<String, dynamic> json) {
     final barcode = json['barcode']?.toString().trim() ?? '';
@@ -217,6 +222,7 @@ class FoodProduct {
       nutrients: nutrientsJson is Map<String, dynamic>
           ? FoodProductNutrients.fromApi(nutrientsJson)
           : const FoodProductNutrients(),
+      allergyCheck: FoodAllergyCheck.fromApi(json['allergy_check']),
     );
   }
 
@@ -342,6 +348,7 @@ class FoodProduct {
       isFavourite: value,
       historyMealType: historyMealType,
       nutrients: nutrients,
+      allergyCheck: allergyCheck,
     );
   }
 
@@ -611,9 +618,15 @@ class FoodService {
       ? value.toStringAsFixed(0)
       : value.toStringAsFixed(1);
 
-  Future<FoodProduct> lookupFoodByBarcode(String barcode) async {
+  /// With a [session], the food is also checked against the allergies in the
+  /// user's profile.
+  Future<FoodProduct> lookupFoodByBarcode(
+    String barcode, {
+    AuthSession? session,
+  }) async {
     final responseJson = await _apiClient.getJson(
       AppConfig.foodBarcodeUri(barcode),
+      session: session,
     );
 
     if (responseJson == null) {

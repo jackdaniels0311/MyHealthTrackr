@@ -19,10 +19,10 @@ DERIVED="${TMPDIR:-/tmp}/myhealthtrackr-iphone-build"
 BUNDLE_ID="com.jackdaniels.MyHealthTrackr"
 export LANG="${LANG:-en_US.UTF-8}"
 
-# First connected physical iPhone (simulators report Reality "simulated").
+# First physical iPhone, by cable or Wi-Fi (simulators report Fidelity "simulated").
 DEVICE="${IPHONE_UDID:-$(xcrun devicectl list devices --hide-default-columns \
-  --columns Identifier Model Reality 2>/dev/null \
-  | awk '/iPhone/ && !/simulated/ {print $1; exit}')}"
+  --columns Identifier Model Fidelity \
+  | awk '/iPhone/ && /physical/ {print $1; exit}')}"
 if [ -z "$DEVICE" ]; then
   echo "No iPhone found. Plug it in, unlock it and tap Trust if asked." >&2
   exit 1

@@ -6,6 +6,7 @@ import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
+import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/nutrition_breakdown_card.dart';
 
@@ -97,6 +98,11 @@ class _SavedMealItemEditorPageState extends State<SavedMealItemEditorPage> {
                   _buildTopBar(context),
                   const SizedBox(height: 24),
                   _buildHeroCard(),
+                  if (_product != null)
+                    AllergyNotice(
+                      product: _product!,
+                      padding: const EdgeInsets.only(top: 18),
+                    ),
                   const SizedBox(height: 18),
                   _buildMeasurementsSection(),
                   const SizedBox(height: 18),

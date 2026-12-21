@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
+import 'package:myhealthtrackr/services/auth_scope.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
@@ -206,7 +207,11 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
     await _scannerController.stop();
 
     try {
-      final product = await _foodService.lookupFoodByBarcode(barcode);
+      if (!mounted) return;
+      final product = await AuthScope.of(context).withAuthenticatedSession(
+        (session) =>
+            _foodService.lookupFoodByBarcode(barcode, session: session),
+      );
       if (!mounted) return;
       await _openProductDetails(product);
     } on ApiFailure catch (error) {

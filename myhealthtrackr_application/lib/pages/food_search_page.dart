@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/describe_meal_page.dart';
+import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/pages/log_saved_meal_page.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
@@ -774,6 +775,7 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
                         ),
                       ),
                     ],
+                    AllergyBadge(check: product.allergyCheck),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,

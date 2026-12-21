@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
+import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 
 /// A short list of the user's favourite and recent foods for one meal, each
@@ -258,6 +259,7 @@ class _QuickFoodsListState extends State<QuickFoodsList> {
                             : FontWeight.w700,
                       ),
                     ),
+                    AllergyBadge(check: food.allergyCheck),
                   ],
                 ),
               ),
