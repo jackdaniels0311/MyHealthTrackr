@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ..core.api_docs import EXTERNAL_FOOD_RESPONSES
-from ..core.auth import get_current_user
+from ..core.auth import get_current_user, get_optional_user
 from ..database.session import get_db
 from ..models import User
 from ..schemas import (
@@ -12,6 +12,7 @@ from ..schemas import (
     RestaurantChainMatch,
 )
 from ..services.generic_foods import GenericFoodService
+from ..services.nutrition_labels import find_label_food, label_food_out
 from ..services.open_food_facts import OpenFoodFactsError, OpenFoodFactsService
 from ..services.restaurant_chains import chain_in_query, filter_chain_products
 from ..services.user_food_history import UserFoodHistoryService
@@ -28,8 +29,17 @@ _SEARCH_UNAVAILABLE = (
 
 
 @router.get("/foods/barcode/{barcode}", response_model=FoodLookupResult)
-def lookup_food_by_barcode(barcode: str):
-    normalized_barcode = _normalize_barcode(barcode)
+def lookup_food_by_barcode(
+    barcode: str,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
+    """Signed-in users get the food they added from its label first, if any."""
+    normalized_barcode = normalize_barcode(barcode)
+    if current_user is not None:
+        saved = find_label_food(db, user_id=current_user.id, barcode=normalized_barcode)
+        if saved is not None:
+            return label_food_out(saved)
 
     try:
         return OpenFoodFactsService().lookup_product(normalized_barcode)
@@ -154,7 +164,7 @@ def _search_all_sources(
     return combined_results
 
 
-def _normalize_barcode(value: str) -> str:
+def normalize_barcode(value: str) -> str:
     normalized = "".join(character for character in value if character.isdigit())
     if len(normalized) < 8 or len(normalized) > 32:
         raise HTTPException(

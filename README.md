@@ -8,6 +8,7 @@ MyHealthTrackr is a full-stack health and nutrition tracking application built a
 - Personal health profiles, weight goals, calorie targets, macronutrients, and hydration recommendations
 - Daily food diary with meal and food-item logging
 - Food search and barcode scanning using the Open Food Facts API, plus UK generic foods from McCance and Widdowson's CoFID dataset (contains public sector information licensed under the Open Government Licence v3.0)
+- Nutrition label scanning with Google Gemini for products whose barcode isn't found, saved for the next scan
 - Saved meals that can be reused and logged quickly
 - Weight-history tracking with progress charts
 - Personalised AI-generated meal recommendations using Google Gemini

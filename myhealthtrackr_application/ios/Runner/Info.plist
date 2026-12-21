@@ -43,9 +43,9 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>MyHealthTrackr saves the weights you log to Apple Health.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>MyHealthTrackr uses the camera to scan food barcodes and to take a profile picture.</string>
+	<string>MyHealthTrackr uses the camera to scan food barcodes, to photograph food and food labels, and to take a profile picture.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MyHealthTrackr uses your photos so you can choose a profile picture.</string>
+	<string>MyHealthTrackr uses your photos so you can choose a picture of food, a food label or your profile.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

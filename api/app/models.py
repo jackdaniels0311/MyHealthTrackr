@@ -143,6 +143,10 @@ class User(Base):
         "GoalAdjustment",
         cascade="all, delete-orphan",
     )
+    label_foods: Mapped[list["UserLabelFood"]] = relationship(
+        "UserLabelFood",
+        cascade="all, delete-orphan",
+    )
 
 
 class UserAvatar(Base):
@@ -690,6 +694,50 @@ class UserFoodItem(Base):
     )
 
     user: Mapped[User] = relationship("User", back_populates="food_history_items")
+
+
+class UserLabelFood(Base):
+    """A food whose barcode wasn't found, added by the user from its nutrition
+    label. Only they see it, when they scan the same barcode again."""
+
+    __tablename__ = "user_label_foods"
+    __table_args__ = (
+        UniqueConstraint("user_id", "barcode", name="uq_user_label_foods_user_id_barcode"),
+    )
+
+    user_label_food_id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("User.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    barcode: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    brand: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # "ml" for drinks, else "g". serving_size and the values are in this unit.
+    unit: Mapped[str] = mapped_column(String(8), nullable=False)
+    serving_size: Mapped[float | None] = mapped_column(Numeric(8, 2), nullable=True)
+    calories_per_100g: Mapped[float] = mapped_column(Numeric(6, 2), nullable=False)
+    protein_per_100g: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    carbs_per_100g: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    fat_per_100g: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    fibre_per_100g: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    sugar_per_100g: Mapped[float | None] = mapped_column(Numeric(6, 2), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
 
 
 class MealItem(Base):

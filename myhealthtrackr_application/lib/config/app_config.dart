@@ -49,6 +49,11 @@ class AppConfig {
   );
   static Uri foodBarcodeUri(String barcode) =>
       Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/foods/barcode/$barcode');
+  static Uri userFoodBarcodeUri(String barcode) => Uri.parse(
+    '${_normalizeBaseUrl(apiBaseUrl)}/users/me/foods/barcode/$barcode',
+  );
+  static Uri userLabelScanUri() =>
+      Uri.parse('${_normalizeBaseUrl(apiBaseUrl)}/users/me/foods/label-scan');
   static Uri foodSearchUri(String query, {int pageSize = 10}) => Uri.parse(
     '${_normalizeBaseUrl(apiBaseUrl)}/foods/search',
   ).replace(queryParameters: {'q': query, 'page_size': '$pageSize'});

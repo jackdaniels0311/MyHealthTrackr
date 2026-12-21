@@ -19,7 +19,7 @@
 
   <main>
     <h1>Privacy Policy</h1>
-    <p class="lede">Last updated 11 December 2026</p>
+    <p class="lede">Last updated 21 December 2026</p>
 
     <div class="card">
       <strong>In short:</strong> MyHealthTrackr stores what you log (food, water, weight, goals and your profile) so the app can work across your devices. It doesn't show ads, doesn't sell your data, doesn't track you across other apps, and never uses your Apple Health data for advertising. You can download your data or delete your account at any time from inside the app.
@@ -48,6 +48,7 @@
     <h3>What you log</h3>
     <ul>
       <li>Food and drink: meal names, amounts and nutrition values, plus your saved meals, recent foods and favourites.</li>
+      <li>Foods you add from a nutrition label: the barcode, name, brand and nutrition values. Only you can see them.</li>
       <li>Water intake and weight entries, with the times you logged them.</li>
       <li>Achievements and streaks you earn.</li>
     </ul>
@@ -80,6 +81,7 @@
       <li>To run your account and keep your diary, goals and history in sync.</li>
       <li>To calculate your calorie, macro and water targets, and to adjust them based on your logged intake and weight.</li>
       <li>To look up foods by barcode or name.</li>
+      <li>To read a nutrition label when you photograph one (see "Nutrition label photos" below).</li>
       <li>To create meal plans when you ask for one (see "AI meal plans" below).</li>
       <li>To fix crashes and keep the service secure, for example by limiting how often requests can be made.</li>
     </ul>
@@ -91,6 +93,9 @@
       <li><strong>Explicit consent:</strong> details about your health (such as weight, height, allergies and what you eat) are a special category of data. We only process them because you choose to enter them or to connect Apple Health. You can withdraw consent at any time by deleting the data or your account.</li>
       <li><strong>Legitimate interests:</strong> crash reporting and security, so the app works reliably and safely.</li>
     </ul>
+
+    <h2>Nutrition label photos</h2>
+    <p>If a barcode isn't found, you can photograph the product's nutrition label. Our server sends that photo to Google's Gemini AI service, which reads the numbers. We do not send your name, email address, account ID, health profile or food diary with it. The photo isn't saved on our server: it is only used to read the label. Google may keep what it receives for a limited time to check for misuse of its service. Try to photograph only the label. You can type the numbers in instead, and then no photo is sent.</p>
 
     <h2>AI meal plans</h2>
     <p>When you ask the app to generate a meal plan, our server sends Google's Gemini AI service only what it needs to suggest suitable meals: your goal type, calorie and macro targets, age, activity level, dietary preferences, allergies, disliked foods and cuisine preferences. We do not send your name, email address, account ID, profile picture, weight history or food diary. Meal plans are only created when you ask for one.</p>
@@ -106,6 +111,7 @@
         <tr><td>Neon</td><td>Hosts our database</td><td>Your account, profile, goals and logs</td><td>London, UK (on Amazon Web Services)</td></tr>
         <tr><td>Google Firebase Authentication</td><td>Sign-in</td><td>Email address, name, sign-in method</td><td>United States and other countries</td></tr>
         <tr><td>Google Firebase Crashlytics</td><td>Crash reports</td><td>Device and crash details, account ID</td><td>United States</td></tr>
+        <tr><td>Google Gemini API</td><td>Reading a nutrition label, only when you photograph one</td><td>The photo of the label</td><td>United States and other countries</td></tr>
         <tr><td>Google Gemini API</td><td>AI meal plans, only when you ask</td><td>The preferences listed in "AI meal plans"</td><td>United States and other countries</td></tr>
         <tr><td>Open Food Facts</td><td>Food and barcode lookups</td><td>The barcode or search words only. Requests come from our server, not your phone, and nothing identifies you</td><td>France</td></tr>
       </tbody>

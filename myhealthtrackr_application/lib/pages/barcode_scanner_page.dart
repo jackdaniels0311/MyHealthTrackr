@@ -4,7 +4,10 @@ import 'package:myhealthtrackr/themes/app_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
 import 'package:myhealthtrackr/pages/food_search_page.dart';
+import 'package:myhealthtrackr/pages/nutrition_label_page.dart';
 import 'package:myhealthtrackr/services/api_client.dart';
+import 'package:myhealthtrackr/services/auth_scope.dart';
+import 'package:myhealthtrackr/services/auth_service.dart';
 import 'package:myhealthtrackr/services/food_service.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
@@ -18,6 +21,7 @@ class BarcodeScannerPage extends StatefulWidget {
     this.initialMealType,
     this.logDate,
     this.asTab = false,
+    this.foodService = const FoodService(),
   });
 
   static const routeName = '/scan-food';
@@ -27,6 +31,7 @@ class BarcodeScannerPage extends StatefulWidget {
   /// True when opened from the Scan tab. The page then keeps the tab bar,
   /// has no back button, and stays open to scan again after logging a food.
   final bool asTab;
+  final FoodService foodService;
 
   @override
   State<BarcodeScannerPage> createState() => _BarcodeScannerPageState();
@@ -45,7 +50,6 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
       BarcodeFormat.upcE,
     ],
   );
-  final FoodService _foodService = const FoodService();
 
   _CameraAccessState _cameraAccessState = _CameraAccessState.prompt;
   bool _isHandlingBarcode = false;
@@ -206,11 +210,22 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
     await _scannerController.stop();
 
     try {
-      final product = await _foodService.lookupFoodByBarcode(barcode);
+      if (!mounted) return;
+      final product = await AuthScope.of(context).withAuthenticatedSession(
+        (session) =>
+            widget.foodService.lookupFoodByBarcode(barcode, session: session),
+      );
       if (!mounted) return;
       await _openProductDetails(product);
+    } on AuthFailure catch (error) {
+      if (!mounted) return;
+      await _showErrorSheet(error.message);
     } on ApiFailure catch (error) {
       if (!mounted) return;
+      if (error.statusCode == 404) {
+        await _offerLabel(barcode);
+        return;
+      }
       await _showErrorSheet(
         error.isNetworkError
             ? "You're offline. Barcode lookup needs a connection. You can still log recent foods or use Quick add in the diary."
@@ -226,6 +241,38 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         setState(() => _isHandlingBarcode = false);
       }
     }
+  }
+
+  /// Nobody has added this product yet, so offer to add it from its label.
+  Future<void> _offerLabel(String barcode) async {
+    final addFromLabel = await _showChoiceSheet(
+      title: "We don't have this one yet",
+      message:
+          'Take a photo of the nutrition label and we’ll fill in the numbers. The food is saved for the next time you scan it.',
+      confirmLabel: 'Add from label',
+      cancelLabel: 'Scan again',
+    );
+    if (!mounted) return;
+    if (addFromLabel == true) {
+      await _openLabelPage(barcode);
+    } else {
+      await _scannerController.start();
+    }
+  }
+
+  Future<void> _openLabelPage(String barcode, {FoodProduct? saved}) async {
+    final product = await Navigator.of(context).push<FoodProduct>(
+      MaterialPageRoute<FoodProduct>(
+        builder: (_) => NutritionLabelPage(barcode: barcode, saved: saved),
+      ),
+    );
+    if (!mounted) return;
+    final next = product ?? saved;
+    if (next == null) {
+      await _scannerController.start();
+      return;
+    }
+    await _openProductDetails(next);
   }
 
   Widget _buildTopBar(BuildContext context) {
@@ -413,14 +460,20 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 
   Future<void> _openProductDetails(FoodProduct product) async {
+    var editLabel = false;
     final selectedMealType = await showAddFoodSheet(
       context,
       product: product,
       initialMealType: widget.initialMealType,
       logDate: widget.logDate,
+      onEditLabel: product.isFromMyLabel ? () => editLabel = true : null,
     );
 
     if (!mounted) return;
+    if (editLabel) {
+      await _openLabelPage(product.barcode, saved: product);
+      return;
+    }
     if (selectedMealType != null && selectedMealType.trim().isNotEmpty) {
       if (!widget.asTab) {
         Navigator.of(context).pop(selectedMealType);
@@ -463,7 +516,27 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 
   Future<void> _showErrorSheet(String message) async {
-    final shouldScanAgain = await showModalBottomSheet<bool>(
+    final close = await _showChoiceSheet(
+      title: 'We could not match that barcode',
+      message: message,
+      confirmLabel: 'Close',
+      cancelLabel: 'Try again',
+    );
+    if (!mounted) return;
+
+    if (close == false) {
+      await _scannerController.start();
+    }
+  }
+
+  /// True for the highlighted button, false for the other one.
+  Future<bool?> _showChoiceSheet({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required String cancelLabel,
+  }) {
+    return showModalBottomSheet<bool>(
       context: context,
       backgroundColor: AppColours.secondary,
       isDismissible: false,
@@ -481,7 +554,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'We could not match that barcode',
+                  title,
                   style: AppTextStyles.title.copyWith(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
@@ -500,26 +573,26 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(true),
+                        onPressed: () => Navigator.of(context).pop(false),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: AppColours.surfaceRaised,
                           foregroundColor: AppColours.onDark,
                           side: BorderSide.none,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
-                        child: const Text('Try again'),
+                        child: Text(cancelLabel),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => Navigator.of(context).pop(false),
+                        onPressed: () => Navigator.of(context).pop(true),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColours.primary,
                           foregroundColor: AppColours.onPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                         ),
-                        child: const Text('Close'),
+                        child: Text(confirmLabel),
                       ),
                     ),
                   ],
@@ -530,12 +603,6 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
         );
       },
     );
-
-    if (!mounted) return;
-
-    if (shouldScanAgain == true) {
-      await _scannerController.start();
-    }
   }
 
   Widget _buildScannerErrorState(MobileScannerException error) {

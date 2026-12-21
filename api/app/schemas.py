@@ -39,7 +39,7 @@ WeeklyGoal = Literal[
     1.0,
 ]
 
-FoodSource = Literal["open_food_facts", "user_history", "uk_generic"]
+FoodSource = Literal["open_food_facts", "user_history", "uk_generic", "my_label"]
 ServingUnit = Literal["g", "ml"]
 
 
@@ -470,6 +470,53 @@ class FoodSearchResult(BaseModel):
 
 class FoodLookupResult(FoodSearchResult):
     pass
+
+
+class LabelScanRequest(BaseModel):
+    # A JPEG, PNG or WebP. Its size and type are checked by decode_photo, which
+    # gives a clearer message than a validation error. It is never stored.
+    image_base64: str = Field(min_length=1)
+
+
+class LabelNutrients(BaseModel):
+    """What a nutrition label says per 100 g or 100 ml."""
+
+    # Pure fat, the most energy-dense food there is, has 900 kcal per 100 g.
+    calories_per_100g: float | None = Field(default=None, ge=0, le=950)
+    protein_per_100g: float | None = Field(default=None, ge=0, le=100)
+    carbs_per_100g: float | None = Field(default=None, ge=0, le=100)
+    fat_per_100g: float | None = Field(default=None, ge=0, le=100)
+    fibre_per_100g: float | None = Field(default=None, ge=0, le=100)
+    sugar_per_100g: float | None = Field(default=None, ge=0, le=100)
+
+
+class LabelScanResult(LabelNutrients):
+    """What was read from a photo of a label, for the user to check. Nothing
+    is saved until they send it back as a LabelFoodIn."""
+
+    name: str | None = Field(default=None, max_length=200)
+    brand: str | None = Field(default=None, max_length=50)
+    unit: ServingUnit = "g"
+    serving_size: float | None = Field(default=None, gt=0, le=2000)
+    # True when the numbers don't add up, so the app asks for a closer look.
+    needs_checking: bool = False
+
+
+class LabelFoodIn(LabelNutrients):
+    """A food the user added from its label, saved against its barcode."""
+
+    # Logged as "name (brand)", which has to fit in 255 characters.
+    name: str = Field(min_length=1, max_length=200)
+    brand: str | None = Field(default=None, max_length=50)
+    unit: ServingUnit = "g"
+    # One serving, in unit.
+    serving_size: float | None = Field(default=None, gt=0, le=2000)
+    calories_per_100g: float = Field(ge=0, le=950)
+
+    @field_validator("name", "brand", mode="before")
+    @classmethod
+    def _trim(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
 
 
 class RestaurantChainInfo(BaseModel):
