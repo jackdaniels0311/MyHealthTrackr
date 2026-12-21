@@ -641,6 +641,60 @@ class QuickAddRequest(BaseModel):
     name: str | None = Field(default=None, max_length=255)
 
 
+# Enough for a sentence or two about a meal.
+MEAL_DESCRIPTION_MAX_LENGTH = 500
+
+
+class MealEstimateRequest(BaseModel):
+    """A meal to estimate, as words, a photo, or a photo with words that add
+    to it ("the latte has oat milk"). The photo is a base64 encoded JPEG, PNG
+    or WebP. It is passed to Gemini and never stored."""
+
+    text: str | None = Field(default=None, max_length=MEAL_DESCRIPTION_MAX_LENGTH)
+    # Base64 of the largest photo the server takes (4 MB), with some room.
+    image_base64: str | None = Field(default=None, max_length=6 * 1024 * 1024)
+
+    @model_validator(mode="after")
+    def something_to_estimate(self) -> "MealEstimateRequest":
+        self.text = " ".join((self.text or "").split()) or None
+        self.image_base64 = (self.image_base64 or "").strip() or None
+        if self.text is None and self.image_base64 is None:
+            raise ValueError("Send text, image_base64 or both.")
+        return self
+
+
+class EstimatedMealItem(BaseModel):
+    """One food in a meal. The nutrition values are for the whole [amount]."""
+
+    name: str = Field(min_length=1, max_length=255)
+    # In [unit]: 120 for two eggs of 60 g each.
+    amount: int = Field(ge=1, le=10000)
+    unit: ServingUnit = "g"
+    calories: float = Field(ge=0, le=20000)
+    protein: float | None = Field(default=None, ge=0, le=2000)
+    carbs: float | None = Field(default=None, ge=0, le=2000)
+    fat: float | None = Field(default=None, ge=0, le=1000)
+    fibre: float | None = Field(default=None, ge=0, le=1000)
+    sugar: float | None = Field(default=None, ge=0, le=2000)
+
+
+class MealEstimateOut(BaseModel):
+    items: list[EstimatedMealItem] = Field(min_length=1)
+    estimate_notice: str
+
+
+class LogEstimatedMealRequest(BaseModel):
+    log_date: datetime
+    meal_type: str = Field(min_length=1, max_length=100)
+    items: list[EstimatedMealItem] = Field(min_length=1, max_length=20)
+
+
+class LogEstimatedMealResult(BaseModel):
+    food_log_id: int
+    meal_log_id: int
+    items_created: int
+
+
 class TrendTargets(BaseModel):
     """The user's current daily targets. Targets aren't versioned, so these
     apply to every day in the range."""
