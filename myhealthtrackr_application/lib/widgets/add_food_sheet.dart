@@ -8,6 +8,7 @@ import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
+import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -343,6 +344,10 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
+              AllergyNotice(
+                product: _product,
+                padding: const EdgeInsets.only(top: 14),
+              ),
               const SizedBox(height: 16),
               _buildPreview(nutrients),
               const SizedBox(height: 22),

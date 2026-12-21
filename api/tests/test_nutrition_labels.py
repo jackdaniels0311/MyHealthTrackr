@@ -201,6 +201,12 @@ class LabelFoodApiTests(ApiTestCase):
         self.assertStatus(self._save(), 401)
         self.assertStatus(self._scan(), 401)
 
+    def test_saved_foods_are_checked_for_allergies(self):
+        self.create_profile(allergies="milk, eggs")
+        for food in (self._save(name="Cheese crackers").json(), self._lookup().json()):
+            self.assertEqual(food["allergy_check"]["likely"], ["milk"])
+            self.assertEqual(food["allergy_check"]["unknown"], ["eggs"])
+
     def test_save_validation(self):
         for overrides in (
             {"name": "  "}, {"calories_per_100g": None}, {"calories_per_100g": 1974},

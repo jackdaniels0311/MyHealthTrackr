@@ -94,6 +94,7 @@ ALLERGEN_CATEGORIES: tuple[AllergenCategory, ...] = (
             "lettuce wrap", "rice cracker", "rice cake", "corn tortilla",
             "rice pasta", "lentil pasta", "chickpea pasta", "sweet potato noodle",
             "courgette noodle", "zucchini noodle", "cauliflower rice pizza",
+            "ginger beer", "root beer",
         ),
         free_from=("gluten",),
     ),
@@ -163,7 +164,7 @@ ALLERGEN_CATEGORIES: tuple[AllergenCategory, ...] = (
             "soya yogurt", "soy yoghurt", "soya yoghurt", "oat cream", "soy cream",
             "soya cream", "cream of tartar", "bean curd", "vegan cheese",
             "vegan butter", "vegan yogurt", "vegan yoghurt", "butter bean",
-            "butter lettuce",
+            "butter lettuce", "cream soda", "cream cracker",
         ),
         # Not "lactose": lactose-free milk still has milk protein.
         free_from=("dairy", "milk"),
@@ -214,6 +215,8 @@ ALLERGEN_CATEGORIES: tuple[AllergenCategory, ...] = (
             "praline", "marzipan", "frangipane", "nougat", "gianduja", "pesto",
             "amaretto",
         ),
+        # Kola and tiger nuts aren't nuts.
+        safe_phrases=("kola nut", "cola nut", "tiger nut"),
         free_from=("nut",),
     ),
     AllergenCategory(
@@ -287,6 +290,51 @@ def blocks_for_term(term: str) -> list[FoodBlock]:
     if names:
         return [_CATEGORY_BLOCKS[name] for name in names]
     return [FoodBlock(label=normalized, terms=frozenset({normalized}))]
+
+
+def split_user_food_terms(value: str | None) -> list[str]:
+    """The separate foods in free text such as "Peanuts, dairy and eggs"."""
+    if value is None or not value.strip():
+        return []
+    return [
+        normalized
+        for term in re.split(r"[,;/\n]|\band\b", value, flags=re.IGNORECASE)
+        if (normalized := _normalize_user_food_term(term))
+    ]
+
+
+def _normalize_user_food_term(value: str) -> str:
+    normalized = normalize_for_matching(value).strip()
+    if not normalized:
+        return ""
+
+    normalized = re.sub(r"^(i m|im|i am|i have|i ve got|i got)\s+(an?\s+)?", "", normalized)
+    normalized = re.sub(
+        r"^(allergic to|allergy to|intolerant to|intolerance to|avoid|no)\s+",
+        "",
+        normalized,
+    )
+    normalized = re.sub(
+        r"\s+(allergy|intolerance|product|food)$",
+        "",
+        normalized,
+    )
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    return normalized
+
+
+def categories_with_food(term: str) -> list[AllergenCategory]:
+    """The categories a single food belongs to, e.g. "almond" is a tree nut."""
+    normalized = _norm(term)
+    return [
+        category
+        for category in ALLERGEN_CATEGORIES
+        if normalized in _CATEGORY_BLOCKS[category.name].terms
+    ]
+
+
+def category_block(category: AllergenCategory) -> FoodBlock:
+    return _CATEGORY_BLOCKS[category.name]
 
 
 def describe_categories(terms: list[str]) -> str | None:

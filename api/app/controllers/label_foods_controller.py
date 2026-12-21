@@ -9,6 +9,7 @@ from ..core.rate_limit import limit_label_scan
 from ..database.session import get_db
 from ..models import User
 from ..schemas import FoodLookupResult, LabelFoodIn, LabelScanRequest, LabelScanResult
+from ..services.food_allergies import add_allergy_checks
 from ..services.gemini_client import (
     GeminiConfigError,
     GeminiError,
@@ -40,7 +41,9 @@ def save_my_food_for_barcode(
     saved = save_label_food(
         db, user_id=current_user.id, barcode=normalize_barcode(barcode), food=payload
     )
-    return label_food_out(saved)
+    food = label_food_out(saved)
+    add_allergy_checks(db, current_user.id, [food], looked_up=True)
+    return food
 
 
 @router.post(

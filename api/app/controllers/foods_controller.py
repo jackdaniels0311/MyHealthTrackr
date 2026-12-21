@@ -11,6 +11,7 @@ from ..schemas import (
     RestaurantChainInfo,
     RestaurantChainMatch,
 )
+from ..services.food_allergies import add_allergy_checks
 from ..services.generic_foods import GenericFoodService
 from ..services.nutrition_labels import find_label_food, label_food_out
 from ..services.open_food_facts import OpenFoodFactsError, OpenFoodFactsService
@@ -34,15 +35,18 @@ def lookup_food_by_barcode(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ):
-    """Signed-in users get the food they added from its label first, if any."""
+    """Signed-in users get the food they added from its label first, if any, and
+    allergy_check for the allergies in their profile."""
     normalized_barcode = normalize_barcode(barcode)
     if current_user is not None:
         saved = find_label_food(db, user_id=current_user.id, barcode=normalized_barcode)
         if saved is not None:
-            return label_food_out(saved)
+            product = label_food_out(saved)
+            add_allergy_checks(db, current_user.id, [product], looked_up=True)
+            return product
 
     try:
-        return OpenFoodFactsService().lookup_product(normalized_barcode)
+        product = OpenFoodFactsService().lookup_product(normalized_barcode)
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except OpenFoodFactsError as exc:
@@ -50,6 +54,10 @@ def lookup_food_by_barcode(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
+
+    if current_user is not None:
+        add_allergy_checks(db, current_user.id, [product], looked_up=True)
+    return product
 
 
 @router.get("/foods/search", response_model=list[FoodSearchResult])
@@ -87,19 +95,29 @@ def search_my_foods(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    query = q.strip()
+    results = _search_for_user(db, current_user.id, q.strip(), meal_type, page_size)
+    return add_allergy_checks(db, current_user.id, results)
+
+
+def _search_for_user(
+    db: Session,
+    user_id: int,
+    query: str,
+    meal_type: str | None,
+    page_size: int,
+) -> list[FoodSearchResult]:
     if not query:
         # Nothing typed yet: favourites, then recent foods.
         return _food_history_service.quick_foods_for_user(
             db,
-            user_id=current_user.id,
+            user_id=user_id,
             limit=page_size,
             meal_type=meal_type,
         )
 
     history_results = _food_history_service.search_for_user(
         db,
-        user_id=current_user.id,
+        user_id=user_id,
         query=query,
         limit=page_size,
         meal_type=meal_type,

@@ -7,6 +7,7 @@ import 'package:myhealthtrackr/services/offline/pending_sync_queue.dart';
 import 'package:myhealthtrackr/themes/app_colours.dart';
 import 'package:myhealthtrackr/themes/app_text_styles.dart';
 import 'package:myhealthtrackr/themes/meal_visuals.dart';
+import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/widgets/app_snack.dart';
 import 'package:myhealthtrackr/widgets/app_surface.dart';
 import 'package:myhealthtrackr/widgets/pending_sync_indicator.dart';
@@ -168,6 +169,7 @@ class FavouriteFoodsSectionState extends State<FavouriteFoodsSection> {
                     fontSize: 14,
                   ),
                 ),
+                AllergyBadge(check: food.allergyCheck),
               ],
             ),
           ),
