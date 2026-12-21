@@ -78,6 +78,12 @@ USER_SCOPED_REQUESTS = {
     ("GET", "/users/{user_id}/meal-plans/preferences"): None,
     ("PUT", "/users/{user_id}/meal-plans/preferences"): {},
     ("POST", "/users/{user_id}/meal-plans/generate"): None,
+    ("POST", "/users/{user_id}/meal-estimates"): {"text": "Two eggs on toast"},
+    ("POST", "/users/{user_id}/meal-estimates/log"): {
+        "log_date": LOG_DATE,
+        "meal_type": "Lunch",
+        "items": [{"name": "Eggs", "amount": 120, "calories": 235}],
+    },
     ("GET", "/users/{user_id}/saved-meals"): None,
     ("POST", "/users/{user_id}/saved-meals"): {"name": "M", "meal_type": "Lunch", "items": [ITEM]},
     ("GET", "/users/{user_id}/saved-meals/{saved_meal_id}"): None,

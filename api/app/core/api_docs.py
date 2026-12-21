@@ -62,6 +62,10 @@ OPENAPI_TAGS = [
         "description": "Meal recommendation preferences and generated meal plan options.",
     },
     {
+        "name": "Meal Estimates",
+        "description": "Foods and nutrition estimated from a sentence or a photo of a meal, and logging them once checked.",
+    },
+    {
         "name": "Weight Entries",
         "description": "Weight history entries and profile weight synchronisation.",
     },
@@ -121,6 +125,15 @@ MEAL_PLAN_RESPONSES = {
     400: {"description": "The profile or goal data is incomplete for meal planning."},
     502: {"description": "The meal plan provider returned an error."},
     503: {"description": "The meal plan provider is not configured."},
+}
+
+MEAL_ESTIMATE_RESPONSES = {
+    **AUTHENTICATED_RESPONSES,
+    400: {"description": "The meal type is not one of the diary's meals."},
+    413: {"description": "The photo is too large."},
+    422: {"description": "The request or photo is invalid, or no food was found in it."},
+    502: {"description": "The estimate provider returned an error."},
+    503: {"description": "Meal estimates are not available right now."},
 }
 
 RATE_LIMITED_RESPONSES = {
