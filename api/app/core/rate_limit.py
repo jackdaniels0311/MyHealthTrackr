@@ -2,9 +2,9 @@
 
 Firebase sign-in (the exchange of a Firebase ID token for API tokens) and token
 refresh are limited per client address. Passwords themselves are checked by
-Firebase, which has its own brute-force protection. Meal plan generation is limited
-per user because every call spends Gemini API quota, and so is reading nutrition
-labels.
+Firebase, which has its own brute-force protection. Meal plan generation, meal
+estimates and label scans are limited per user because every call spends Gemini
+API quota.
 
 The counters live in this process's memory, which suits the single uvicorn
 process the Docker stack runs. They reset when the API restarts, and they would
@@ -110,6 +110,8 @@ MEAL_PLAN_SHORT = _limit_from_env("RATE_LIMIT_MEAL_PLAN_SHORT", "5/600")
 MEAL_PLAN_DAILY = _limit_from_env("RATE_LIMIT_MEAL_PLAN_DAILY", "30/86400")
 LABEL_SCAN_SHORT = _limit_from_env("RATE_LIMIT_LABEL_SCAN_SHORT", "10/600")
 LABEL_SCAN_DAILY = _limit_from_env("RATE_LIMIT_LABEL_SCAN_DAILY", "40/86400")
+MEAL_ESTIMATE_SHORT = _limit_from_env("RATE_LIMIT_MEAL_ESTIMATE_SHORT", "10/600")
+MEAL_ESTIMATE_DAILY = _limit_from_env("RATE_LIMIT_MEAL_ESTIMATE_DAILY", "40/86400")
 
 
 def _client_address(request: Request) -> str:
@@ -140,3 +142,12 @@ def limit_meal_plan_generation(
 def limit_label_scan(user: User) -> None:
     limiter.hit(f"label-scan:user:{user.id}:short", LABEL_SCAN_SHORT)
     limiter.hit(f"label-scan:user:{user.id}:daily", LABEL_SCAN_DAILY)
+
+
+def limit_meal_estimate(
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+) -> None:
+    enforce_user_scope(user_id, current_user)
+    limiter.hit(f"meal-estimate:user:{current_user.id}:short", MEAL_ESTIMATE_SHORT)
+    limiter.hit(f"meal-estimate:user:{current_user.id}:daily", MEAL_ESTIMATE_DAILY)

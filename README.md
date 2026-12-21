@@ -12,6 +12,7 @@ MyHealthTrackr is a full-stack health and nutrition tracking application built a
 - Saved meals that can be reused and logged quickly
 - Weight-history tracking with progress charts
 - Personalised AI-generated meal recommendations using Google Gemini
+- Meal logging from a photo or a sentence, estimated by Google Gemini and checked before saving
 - REST API with validation, user-scoped access control, health checks, and automatic API documentation
 - Docker-based deployment with PostgreSQL and Caddy HTTPS reverse proxy support
 
@@ -56,7 +57,7 @@ MyHealthTrackr is a full-stack health and nutrition tracking application built a
 
 - Flutter SDK 3.10 or later
 - Docker Desktop or Docker Engine with Docker Compose
-- A Google Gemini API key for AI meal recommendations
+- A Google Gemini API key for AI meal recommendations, meal estimates and label scanning
 - A public domain and DNS record if HTTPS deployment is required
 
 ### Configure the backend

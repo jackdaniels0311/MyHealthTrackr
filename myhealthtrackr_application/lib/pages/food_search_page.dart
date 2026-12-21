@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myhealthtrackr/widgets/add_food_sheet.dart';
+import 'package:myhealthtrackr/pages/describe_meal_page.dart';
 import 'package:myhealthtrackr/widgets/allergy_notice.dart';
 import 'package:myhealthtrackr/pages/log_saved_meal_page.dart';
 import 'package:myhealthtrackr/services/saved_meals_service.dart';
@@ -265,6 +266,23 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
             label: const Text('Scan a barcode instead'),
           ),
         ),
+        // Only where the search logs to the diary, not when it is picking a
+        // food for a saved meal.
+        if (widget.openProductDetailsOnSelect) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _isSearching ? null : _describeMeal,
+              icon: Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: AppColours.primary,
+              ),
+              label: const Text('Describe or photograph a meal'),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1103,6 +1121,20 @@ class _FoodSearchPageState extends State<FoodSearchPage> {
 
   void _openScanner() {
     Navigator.of(context).pop(const FoodSearchSelection.openScanner());
+  }
+
+  Future<void> _describeMeal() async {
+    FocusScope.of(context).unfocus();
+    final mealType = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (context) => DescribeMealPage(
+          initialMealType: _mealTypeForNewItem,
+          logDate: widget.logDate,
+        ),
+      ),
+    );
+    if (!mounted || mealType == null) return;
+    Navigator.of(context).pop(FoodSearchSelection.loggedMealType(mealType));
   }
 
   /// "139 kcal per 330ml" for a food with a serving size, else per 100 g
