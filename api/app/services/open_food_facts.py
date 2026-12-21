@@ -9,7 +9,12 @@ from dataclasses import dataclass
 from typing import Any
 from urllib import error, parse, request
 
-from ..schemas import FoodLookupResult, FoodNutrients, FoodSearchResult
+from ..schemas import (
+    FoodAllergenInfo,
+    FoodLookupResult,
+    FoodNutrients,
+    FoodSearchResult,
+)
 from .food_units import measure_unit, pack_size, parse_amount
 
 _OPEN_FOOD_FACTS_API_BASE = "https://world.openfoodfacts.org"
@@ -38,6 +43,11 @@ _PRODUCT_FIELDS = ",".join(
         "image_front_small_url",
         "image_small_url",
         "nutriments",
+        "lang",
+        "allergens_tags",
+        "traces_tags",
+        "ingredients_text",
+        "ingredients_text_en",
     ]
 )
 
@@ -345,6 +355,7 @@ class OpenFoodFactsService:
             "unit": unit,
             "pack_size": pack,
             "image_url": image_url,
+            "allergen_info": self._read_allergen_info(product),
             "nutrients": FoodNutrients(
                 calories_per_100g=self._read_float(
                     nutriments_map.get("energy-kcal_100g")
@@ -413,6 +424,24 @@ class OpenFoodFactsService:
             return None
         return round(value, 1)
 
+    def _read_allergen_info(self, product: dict[str, Any]) -> FoodAllergenInfo:
+        english = self._read_ingredients(product.get("ingredients_text_en"))
+        main = self._read_ingredients(product.get("ingredients_text"))
+        if english is None and self._read_str(product.get("lang")) == "en":
+            english = main
+        return FoodAllergenInfo(
+            declared=_read_tags(product.get("allergens_tags")),
+            traces=_read_tags(product.get("traces_tags")),
+            ingredients=english or main,
+            ingredients_in_english=english is not None,
+        )
+
+    def _read_ingredients(self, value: Any) -> str | None:
+        if isinstance(value, dict):
+            # Search can return a text per language.
+            value = value.get("en") or value.get("main")
+        return self._read_str(value) if isinstance(value, str) else None
+
     def _read_brands(self, value: Any) -> str | None:
         if isinstance(value, list):
             # Search-a-licious returns tags such as "xx:heinz".
@@ -457,6 +486,20 @@ class OpenFoodFactsService:
             return float(text)
         except ValueError:
             return None
+
+
+def _read_tags(value: Any) -> list[str]:
+    """Plain names from tags such as "en:sesame-seeds"."""
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, list):
+        return []
+    names = [
+        str(tag).strip().split(":", 1)[-1].replace("-", " ").strip()
+        for tag in value
+        if tag is not None
+    ]
+    return [name for name in names if name]
 
 
 _SEARCH_TERM_PATTERN = re.compile(r"[^\w\s'.]+", re.UNICODE)

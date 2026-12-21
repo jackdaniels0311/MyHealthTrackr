@@ -17,6 +17,7 @@ from .allergens import (
     blocks_for_term,
     describe_categories,
     normalize_for_matching,
+    split_user_food_terms,
 )
 from ..schemas import (
     MealPlanGenerateRequest,
@@ -187,7 +188,7 @@ class GeminiMealPlanService:
         )
         allergies = _as_untrusted_block(allergy_text)
         allergen_groups = (
-            describe_categories(_split_user_food_terms(allergy_text))
+            describe_categories(split_user_food_terms(allergy_text))
             or "None recognised"
         )
         goal_type = _resolved_goal_type(nutrition_target, preferences)
@@ -366,42 +367,11 @@ def _blocked_food_terms(
         ),
         _preference_text(preferences, "disliked_foods"),
     ):
-        for term in _split_user_food_terms(value):
+        for term in split_user_food_terms(value):
             for block in blocks_for_term(term):
                 if block not in blocks:
                     blocks.append(block)
     return blocks
-
-
-def _split_user_food_terms(value: str | None) -> list[str]:
-    cleaned = _blank_to_none(value)
-    if cleaned is None:
-        return []
-    return [
-        normalized
-        for term in re.split(r"[,;/\n]|\band\b", cleaned, flags=re.IGNORECASE)
-        if (normalized := _normalize_user_food_term(term))
-    ]
-
-
-def _normalize_user_food_term(value: str) -> str:
-    normalized = normalize_for_matching(value).strip()
-    if not normalized:
-        return ""
-
-    normalized = re.sub(r"^(i m|im|i am|i have|i ve got|i got)\s+(an?\s+)?", "", normalized)
-    normalized = re.sub(
-        r"^(allergic to|allergy to|intolerant to|intolerance to|avoid|no)\s+",
-        "",
-        normalized,
-    )
-    normalized = re.sub(
-        r"\s+(allergy|intolerance|product|food)$",
-        "",
-        normalized,
-    )
-    normalized = re.sub(r"\s+", " ", normalized).strip()
-    return normalized
 
 
 def _read_http_error_detail(exc: error.HTTPError) -> str:

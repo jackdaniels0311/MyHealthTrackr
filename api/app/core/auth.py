@@ -105,3 +105,13 @@ def get_current_user(
         raise HTTPException(status_code=403, detail="Inactive user")
 
     return user
+
+
+def get_optional_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """The signed-in user, or None without a token. A bad token is still a 401."""
+    if credentials is None or not credentials.credentials:
+        return None
+    return get_current_user(token=credentials.credentials, db=db)

@@ -23,6 +23,7 @@ from ..schemas import (
     QuickAddRequest,
     RecentFoodLogRequest,
 )
+from ..services.food_allergies import add_allergy_checks
 from ..services.food_logs import (
     find_food_log_for_day,
     find_or_create_food_log_for_datetime,
@@ -117,7 +118,8 @@ def list_favourite_foods(
 ):
     """Every food the user has starred, by name."""
     enforce_user_scope(user_id, current_user)
-    return _food_history_service.favourites_for_user(db, user_id=user_id)
+    favourites = _food_history_service.favourites_for_user(db, user_id=user_id)
+    return add_allergy_checks(db, user_id, favourites)
 
 
 @router.post(
@@ -147,6 +149,7 @@ def add_favourite_food(
     if history_item is None:
         raise HTTPException(status_code=400, detail="That food can't be a favourite")
     result = _food_history_service.to_search_result(history_item)
+    add_allergy_checks(db, user_id, [result])
     db.commit()
     return result
 
@@ -173,6 +176,7 @@ def set_favourite_food(
     if history_item is None:
         raise HTTPException(status_code=404, detail="Recent food not found")
     result = _food_history_service.to_search_result(history_item)
+    add_allergy_checks(db, user_id, [result])
     db.commit()
     return result
 
