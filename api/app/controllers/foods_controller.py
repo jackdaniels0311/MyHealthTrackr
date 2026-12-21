@@ -13,6 +13,7 @@ from ..schemas import (
 )
 from ..services.food_allergies import add_allergy_checks
 from ..services.generic_foods import GenericFoodService
+from ..services.nutrition_labels import find_label_food, label_food_out
 from ..services.open_food_facts import OpenFoodFactsError, OpenFoodFactsService
 from ..services.restaurant_chains import chain_in_query, filter_chain_products
 from ..services.user_food_history import UserFoodHistoryService
@@ -34,8 +35,15 @@ def lookup_food_by_barcode(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ):
-    """Signed-in users also get allergy_check, for the allergies in their profile."""
-    normalized_barcode = _normalize_barcode(barcode)
+    """Signed-in users get the food they added from its label first, if any, and
+    allergy_check for the allergies in their profile."""
+    normalized_barcode = normalize_barcode(barcode)
+    if current_user is not None:
+        saved = find_label_food(db, user_id=current_user.id, barcode=normalized_barcode)
+        if saved is not None:
+            product = label_food_out(saved)
+            add_allergy_checks(db, current_user.id, [product], looked_up=True)
+            return product
 
     try:
         product = OpenFoodFactsService().lookup_product(normalized_barcode)
@@ -174,7 +182,7 @@ def _search_all_sources(
     return combined_results
 
 
-def _normalize_barcode(value: str) -> str:
+def normalize_barcode(value: str) -> str:
     normalized = "".join(character for character in value if character.isdigit())
     if len(normalized) < 8 or len(normalized) > 32:
         raise HTTPException(

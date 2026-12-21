@@ -31,6 +31,8 @@ CURRENT_USER_ROUTES = {
     ("PUT", "/users/profile"),
     ("GET", "/users/me/nutrition-targets"),
     ("GET", "/users/me/foods/search"),
+    ("PUT", "/users/me/foods/barcode/{barcode}"),
+    ("POST", "/users/me/foods/label-scan"),
     ("GET", "/users/me/avatar"),
     ("PUT", "/users/me/avatar"),
     ("DELETE", "/users/me/avatar"),

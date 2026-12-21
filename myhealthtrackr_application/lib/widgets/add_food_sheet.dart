@@ -23,12 +23,14 @@ Future<String?> showAddFoodSheet(
   required FoodProduct product,
   String? initialMealType,
   DateTime? logDate,
+  VoidCallback? onEditLabel,
 }) async {
   final result = await showAddFoodSheetForResult(
     context,
     product: product,
     initialMealType: initialMealType,
     logDate: logDate,
+    onEditLabel: onEditLabel,
   );
   if (result == null) return null;
   if (result.outcome == LogOutcome.queued && context.mounted) {
@@ -48,6 +50,7 @@ Future<AddFoodResult?> showAddFoodSheetForResult(
   required FoodProduct product,
   String? initialMealType,
   DateTime? logDate,
+  VoidCallback? onEditLabel,
 }) {
   return showModalBottomSheet<AddFoodResult>(
     context: context,
@@ -62,6 +65,7 @@ Future<AddFoodResult?> showAddFoodSheetForResult(
       product: product,
       initialMealType: initialMealType,
       logDate: logDate,
+      onEditLabel: onEditLabel,
     ),
   );
 }
@@ -131,6 +135,7 @@ class AddFoodSheet extends StatefulWidget {
     this.initialMealType,
     this.logDate,
     this.editing,
+    this.onEditLabel,
   });
 
   final FoodProduct product;
@@ -139,6 +144,10 @@ class AddFoodSheet extends StatefulWidget {
 
   /// The diary item being changed. Null when adding [product].
   final DiaryMealItem? editing;
+
+  /// Shows an "Edit nutrition" button for a food the user added from its
+  /// label. Called after the sheet has closed itself.
+  final VoidCallback? onEditLabel;
 
   @override
   State<AddFoodSheet> createState() => _AddFoodSheetState();
@@ -382,6 +391,21 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                   ),
                 ),
               ),
+              if (widget.onEditLabel != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: _isBusy ? null : _editLabel,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColours.textMuted,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    label: const Text('Edit nutrition'),
+                  ),
+                ),
+              ],
               if (editing != null) ...[
                 const SizedBox(height: 8),
                 SizedBox(
@@ -417,6 +441,11 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
         ),
       ),
     );
+  }
+
+  void _editLabel() {
+    Navigator.of(context).pop();
+    widget.onEditLabel!();
   }
 
   Widget _buildHeader() {

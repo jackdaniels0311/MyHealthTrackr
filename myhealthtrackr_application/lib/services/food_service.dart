@@ -324,6 +324,9 @@ class FoodProduct {
   /// A plain food from the UK's CoFID list, such as "Bananas, flesh only".
   bool get isGenericFood => source == 'uk_generic';
 
+  /// Added by the user from its nutrition label.
+  bool get isFromMyLabel => source == 'my_label';
+
   /// Splits a logged name such as "Yoghurt (Brand)" into the food's name
   /// and its brand, if it has one.
   static ({String name, String? brand}) splitLoggedName(String value) =>
@@ -379,6 +382,7 @@ class FoodProduct {
     if (isGenericFood) {
       return unit.isLiquid ? 'Generic drink (UK)' : 'Generic food (UK)';
     }
+    if (isFromMyLabel) return brand ?? 'Added from its label';
     if (brand != null && quantity != null) {
       return '$brand • $quantity';
     }
@@ -618,8 +622,9 @@ class FoodService {
       ? value.toStringAsFixed(0)
       : value.toStringAsFixed(1);
 
-  /// With a [session], the food is also checked against the allergies in the
-  /// user's profile.
+  /// The product with [barcode]. With a [session], a food the user added
+  /// from its label comes first, and the food is checked against the
+  /// allergies in their profile.
   Future<FoodProduct> lookupFoodByBarcode(
     String barcode, {
     AuthSession? session,
