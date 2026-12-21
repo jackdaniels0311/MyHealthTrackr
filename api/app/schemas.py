@@ -441,6 +441,39 @@ class FoodNutrients(BaseModel):
     sugar_per_serving: float | None = Field(default=None, ge=0, le=100000)
 
 
+class FoodAllergenInfo(BaseModel):
+    """What the food database says about a product's allergens."""
+
+    # Declared allergens and traces, such as "milk" and "sesame seeds".
+    declared: list[str] = Field(default_factory=list)
+    traces: list[str] = Field(default_factory=list)
+    ingredients: str | None = None
+    # Only English ingredients can show that something isn't in the food.
+    ingredients_in_english: bool = False
+
+
+class FoodAllergyCheck(BaseModel):
+    """A food checked against the allergies in the user's profile.
+
+    Each of the user's allergies is in one list. None of them means "safe":
+    the food database can be incomplete or out of date.
+    """
+
+    # Declared as an allergen or in the ingredients.
+    contains: list[str] = Field(default_factory=list)
+    # Guessed from the food's name, such as milk for a cheese sandwich.
+    likely: list[str] = Field(default_factory=list)
+    # On the label as "may contain", or a related food was declared.
+    may_contain: list[str] = Field(default_factory=list)
+    # The food has allergen details, and they don't mention these.
+    not_listed: list[str] = Field(default_factory=list)
+    # Nothing is known about these for this food.
+    unknown: list[str] = Field(default_factory=list)
+    # False when looking the barcode up can give a better answer, because
+    # search results don't always include the ingredients.
+    complete: bool = True
+
+
 class FoodSearchResult(BaseModel):
     source: FoodSource = "open_food_facts"
     source_id: str = Field(min_length=1, max_length=64)
@@ -466,6 +499,10 @@ class FoodSearchResult(BaseModel):
     # The meal this history entry was last logged in.
     meal_type: str | None = Field(default=None, max_length=100)
     nutrients: FoodNutrients = Field(default_factory=FoodNutrients)
+    # Kept on the server, to work out allergy_check for each user.
+    allergen_info: FoodAllergenInfo | None = Field(default=None, exclude=True)
+    # Null when signed out, or when the user has no allergies in their profile.
+    allergy_check: FoodAllergyCheck | None = None
 
 
 class FoodLookupResult(FoodSearchResult):
