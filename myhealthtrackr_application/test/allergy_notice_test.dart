@@ -139,7 +139,11 @@ void main() {
       tester,
       AllergyNotice(
         product: _product(
-          const FoodAllergyCheck(mayContain: ['nuts'], isComplete: false),
+          const FoodAllergyCheck(
+            mayContain: ['nuts'],
+            notListed: ['eggs'],
+            isComplete: false,
+          ),
         ),
         lookUp: () async => throw Exception('offline'),
       ),
@@ -147,7 +151,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('May contain nuts'), findsOneWidget);
-    expect(find.text('Always check the label.'), findsOneWidget);
+    expect(find.textContaining('No eggs listed'), findsNothing);
+    expect(
+      find.text(
+        "Couldn't get the full allergen details. Always check the label.",
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('list badge only shows for a warning', (tester) async {

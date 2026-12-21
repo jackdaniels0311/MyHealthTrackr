@@ -470,7 +470,7 @@ class FoodAllergyCheck(BaseModel):
     # Nothing is known about these for this food.
     unknown: list[str] = Field(default_factory=list)
     # False when looking the barcode up can give a better answer, because
-    # search results don't always include the ingredients.
+    # search results don't include the declared allergens and traces.
     complete: bool = True
 
 

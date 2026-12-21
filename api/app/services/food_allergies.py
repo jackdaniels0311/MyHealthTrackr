@@ -103,8 +103,9 @@ def add_allergy_checks(
         return foods
     for food in foods:
         check = check_food(terms, food.name, food.allergen_info)
-        if looked_up:
-            check.complete = True
+        # Search leaves out the declared allergens and traces, even for
+        # products with ingredients, so only a barcode lookup has it all.
+        check.complete = looked_up or food.allergen_info is None
         food.allergy_check = check
     return foods
 
@@ -122,9 +123,7 @@ def check_food(
     terms: list[str], name: str, info: FoodAllergenInfo | None
 ) -> FoodAllergyCheck:
     """Checks one food. info is None for foods known only by their name."""
-    check = FoodAllergyCheck(
-        complete=info is None or info.ingredients_in_english,
-    )
+    check = FoodAllergyCheck()
     details = _FoodDetails(name, info or FoodAllergenInfo())
     # Strongest first, so "lactose, milk" doesn't list milk twice.
     seen: set[str] = set()

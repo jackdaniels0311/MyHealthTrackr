@@ -260,9 +260,10 @@ class FoodAllergyApiTests(support.ApiTestCase):
         self.client.headers["Authorization"] = "Bearer nope"
         self.assertStatus(self.client.get("/foods/barcode/50000000"), 401)
 
-    def test_search_without_ingredients_is_incomplete(self):
-        self._set_allergies("Dairy, Eggs")
-        hit = {k: v for k, v in self.product.items() if "ingredients" not in k}
+    def test_search_is_incomplete_even_with_ingredients(self):
+        # Search never returns the declared allergens or traces.
+        self._set_allergies("Dairy, Tree nuts")
+        hit = {k: v for k, v in self.product.items() if not k.endswith("_tags")}
         self.fetch.return_value = {"hits": [hit]}
 
         response = self.client.get("/users/me/foods/search", params={"q": "choc bar"})
@@ -270,6 +271,9 @@ class FoodAllergyApiTests(support.ApiTestCase):
         check = next(f for f in response.json() if f["name"] == "Choc bar")["allergy_check"]
         self.assertEqual(check["contains"], ["dairy"])
         self.assertFalse(check["complete"])
+
+        # Looking the barcode up finds the traces search left out.
+        self.assertEqual(self._scan()["allergy_check"]["may_contain"], ["tree nuts"])
 
     def test_history_and_favourites_are_checked(self):
         self._set_allergies("Peanuts")

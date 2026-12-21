@@ -52,8 +52,8 @@ class AllergyBadge extends StatelessWidget {
 }
 
 /// What is known about the user's allergies for the food they are about to
-/// add. Search results can lack the ingredients, so for those it looks the
-/// barcode up for a fuller answer.
+/// add. Search results lack the declared allergens and traces, so for those it
+/// looks the barcode up for a fuller answer.
 ///
 /// Shows nothing when the user has no allergies in their profile.
 class AllergyNotice extends StatefulWidget {
@@ -189,7 +189,11 @@ class _AllergyNoticeState extends State<AllergyNotice> {
     if (_isLookingUp) return 'Checking the ingredients…';
     return [
       if (check.likely.isNotEmpty) 'Based on its name.',
-      ?check.note,
+      // What a search result leaves out can't be called "not listed".
+      if (check.isComplete)
+        ?check.note
+      else
+        "Couldn't get the full allergen details.",
       'Always check the label.',
     ].join(' ');
   }
